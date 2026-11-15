@@ -1,3 +1,4 @@
+import { adoptInOrder, makeSheet, splitLayered } from "./adopted-sheets.ts";
 import { ensureThemeStyle } from "./theme-styles.ts";
 
 /**
@@ -7,42 +8,58 @@ import { ensureThemeStyle } from "./theme-styles.ts";
  */
 const SHARED_STYLE_PATH = "style.css";
 
-let sharedCss: string | null = null;
-let sharedCssLoad: Promise<string | null> | null = null;
+export const SHARED_SHEET_RANK = 0;
 
-function loadSharedCss(): Promise<string | null> {
-  sharedCssLoad ??= (async () => {
+interface SharedStyles {
+  sheet: CSSStyleSheet | null;
+  inlineCss: string;
+}
+
+let shared: SharedStyles | null = null;
+let sharedLoad: Promise<SharedStyles | null> | null = null;
+
+function buildShared(css: string): SharedStyles {
+  const sheet = makeSheet(css, SHARED_SHEET_RANK);
+  if (!sheet) return { sheet: null, inlineCss: css };
+  return { sheet, inlineCss: splitLayered(sheet) };
+}
+
+function loadShared(): Promise<SharedStyles | null> {
+  sharedLoad ??= (async () => {
     try {
       const res = await fetch(chrome.runtime.getURL(SHARED_STYLE_PATH));
       if (!res.ok) return null;
-      sharedCss = await res.text();
-      return sharedCss;
+      shared = buildShared(await res.text());
+      return shared;
     } catch {
       return null;
     }
   })();
-  return sharedCssLoad;
+  return sharedLoad;
 }
 
 /** Warm the shared sheet before the first shadow root is created. */
 export function primeSharedStyles(): void {
-  void loadSharedCss();
+  void loadShared();
 }
 
-function injectSharedStyle(root: ShadowRoot, css: string): void {
-  if (root.querySelector("style[data-ft-shared]")) return;
+function injectShared(root: ShadowRoot, styles: SharedStyles): void {
+  if (styles.sheet) adoptInOrder(root, styles.sheet);
+  if (!styles.inlineCss || root.querySelector("style[data-ft-shared]")) return;
+  // First in the root, where the whole sheet used to be: feature styles that
+  // follow keep overriding these rules as before.
   const style = document.createElement("style");
   style.setAttribute("data-ft-shared", "1");
-  style.textContent = css;
+  style.textContent = styles.inlineCss;
   root.prepend(style);
 }
 
 function ensureSharedStyle(root: ShadowRoot): void {
-  if (sharedCss) {
-    injectSharedStyle(root, sharedCss);
+  if (shared) {
+    injectShared(root, shared);
   } else {
-    void loadSharedCss().then((css) => {
-      if (css) injectSharedStyle(root, css);
+    void loadShared().then((styles) => {
+      if (styles) injectShared(root, styles);
     });
   }
   ensureThemeStyle(root);

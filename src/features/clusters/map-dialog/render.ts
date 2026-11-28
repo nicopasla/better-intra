@@ -15,6 +15,23 @@ import { attachSeatActions } from "./seat-actions";
 
 const PROFILE_BASE = "https://profile.intra.42.fr/users";
 
+/**
+ * Sets an avatar's `src` so the image loads as the intra page, not the
+ * extension. In Firefox an `img.src` set from a content script loads with the
+ * extension's principal: the request goes out cross-site with no intra cookies
+ * and no Referer, and Cloudflare in front of cdn.intra.42.fr answers 403 for
+ * some campuses (e.g. Vienna). Setting it through `wrappedJSObject` runs the
+ * setter in the page's realm, so the load matches Intra's own cluster map.
+ * Chrome has no `wrappedJSObject` and already loads it as the page.
+ */
+function setAvatarSrc(img: HTMLImageElement, url: string): void {
+  const pageImg = (
+    img as HTMLImageElement & { wrappedJSObject?: HTMLImageElement }
+  ).wrappedJSObject;
+  if (pageImg) pageImg.src = url;
+  else img.src = url;
+}
+
 export interface OccupancyEntry {
   host: string;
   login: string;
@@ -260,7 +277,8 @@ function updateSeatLink(link: HTMLAnchorElement, seat: OccupancyEntry): void {
   const avatar = link.firstElementChild as HTMLImageElement | null;
   if (!avatar) return;
   avatar.alt = seat.login;
-  if (avatar.getAttribute("src") !== seat.cdn_uri) avatar.src = seat.cdn_uri;
+  if (avatar.getAttribute("src") !== seat.cdn_uri)
+    setAvatarSrc(avatar, seat.cdn_uri);
 }
 
 function placeSeatLink(
@@ -572,9 +590,9 @@ export function renderActiveList(
     });
 
     const avatar = Object.assign(document.createElement("img"), {
-      src: user.cdn_uri,
       alt: user.login,
     });
+    setAvatarSrc(avatar, user.cdn_uri);
     avatar.style.cssText =
       "width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;";
 

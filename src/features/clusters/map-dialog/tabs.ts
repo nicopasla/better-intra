@@ -1,7 +1,7 @@
 import { render } from "lit-html";
 import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
 import { adoptShadowStyles } from "../../../utils/shadow-styles.ts";
-import { clusterLabel, type DialogState } from "./context";
+import { clusterLabel, type ClusterInfo, type DialogState } from "./context";
 import { renderTemplate } from "./template";
 import { normalizeSeatId } from "./seats";
 import { noComputerSeatCount } from "./reports";
@@ -39,6 +39,8 @@ const MEASURE_THROTTLE = 500;
 /** Wait for a resize to settle before re-measuring the tab bar. */
 const RESIZE_DEBOUNCE = 150;
 
+const TAB_CLASS = "font-bold text-xs px-4 whitespace-nowrap";
+
 let overflowTimer: ReturnType<typeof setTimeout> | null = null;
 
 function tabsSignature(state: DialogState): string {
@@ -51,32 +53,51 @@ function tabsSignature(state: DialogState): string {
   );
 }
 
+/** One tab, shared by the row and the overflow measurement, counts included. */
+function tabButton(
+  state: DialogState,
+  c: ClusterInfo,
+  mode: "tab" | "menu",
+): HTMLButtonElement {
+  const active = c.id === state.activeCluster.id;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className =
+    mode === "tab"
+      ? `tab ${TAB_CLASS}${active ? " tab-active" : ""}`
+      : `whitespace-nowrap${active ? " menu-active" : ""}`;
+  btn.dataset.clusterId = c.id;
+  btn.dataset.clusterName = clusterLabel(c);
+  btn.textContent = clusterLabel(c);
+  if (active) btn.setAttribute("aria-current", "page");
+  const count = clusterCountLabel(state, c.id);
+  if (count) {
+    const num = document.createElement("span");
+    num.className = "tab-count";
+    num.textContent = count;
+    btn.appendChild(num);
+  }
+  return btn;
+}
+
 function measureTabsOverflow(state: DialogState): boolean {
   const host = state.shadow.querySelector<HTMLElement>(".clusters-tabs-host");
   if (!host || host.clientWidth === 0 || state.clusters.length === 0)
     return false;
+  // On screen: the real tab row already knows whether it overflows.
+  const tabs = host.querySelector<HTMLElement>(".tabs-scroll");
+  if (tabs) return tabs.scrollWidth - tabs.clientWidth > OVERFLOW_TOLERANCE;
+  // Collapsed to the dropdown: lay the same buttons out off-screen to learn
+  // whether they fit again.
   const probe = document.createElement("div");
   probe.className = "tabs tabs-border border-accent";
   probe.style.cssText =
-    "position:absolute;top:0;left:-9999px;visibility:hidden;white-space:nowrap;display:flex;width:max-content;";
-  for (const c of state.clusters) {
-    const item = document.createElement("span");
-    item.className = "tab font-bold text-xs px-4 whitespace-nowrap";
-    item.textContent = clusterLabel(c);
-    const count = clusterCountLabel(state, c.id);
-    if (count) {
-      const num = document.createElement("span");
-      num.textContent = count;
-      num.style.cssText =
-        "font-weight:400;opacity:0.55;font-size:11px;margin-left:6px;font-family:var(--font-sans);";
-      item.appendChild(num);
-    }
-    probe.appendChild(item);
-  }
+    "position:absolute;top:0;left:-9999px;visibility:hidden;display:flex;width:max-content;";
+  for (const c of state.clusters) probe.appendChild(tabButton(state, c, "tab"));
   host.appendChild(probe);
-  const overflows = probe.scrollWidth - host.clientWidth > OVERFLOW_TOLERANCE;
+  const contentWidth = probe.scrollWidth;
   probe.remove();
-  return overflows;
+  return contentWidth - host.clientWidth > OVERFLOW_TOLERANCE;
 }
 
 export function renderTabsRegion(state: DialogState) {
@@ -88,16 +109,7 @@ export function renderTabsRegion(state: DialogState) {
     const tabs = document.createElement("div");
     tabs.className = "tabs tabs-border border-accent tabs-scroll";
     tabs.style.cssText = "flex:1 1 auto;min-width:0;";
-    for (const c of clusters) {
-      const btn = document.createElement("button");
-      btn.className = `tab font-bold text-xs px-4 whitespace-nowrap${
-        c.id === activeCluster.id ? " tab-active" : ""
-      }`;
-      btn.dataset.clusterId = c.id;
-      btn.dataset.clusterName = clusterLabel(c);
-      btn.textContent = clusterLabel(c);
-      tabs.appendChild(btn);
-    }
+    for (const c of clusters) tabs.appendChild(tabButton(state, c, "tab"));
     host.appendChild(tabs);
     return;
   }
@@ -127,15 +139,7 @@ export function renderTabsRegion(state: DialogState) {
   list.style.cssText = "width:max-content;min-width:13rem;max-width:16rem;";
   for (const c of clusters) {
     const li = document.createElement("li");
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `whitespace-nowrap${
-      c.id === activeCluster.id ? " menu-active" : ""
-    }`;
-    btn.dataset.clusterId = c.id;
-    btn.dataset.clusterName = clusterLabel(c);
-    btn.textContent = clusterLabel(c);
-    li.appendChild(btn);
+    li.appendChild(tabButton(state, c, "menu"));
     list.appendChild(li);
   }
   details.appendChild(summary);

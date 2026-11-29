@@ -206,3 +206,42 @@ details[data-hub-tabs-compact][open]>summary .hub-tabs-chevron {
   cursor: grabbing;
   pointer-events: none;
 }
+/* macOS-style window controls: maximize and close share one card, colored like
+   traffic lights and only softening on hover. Used by the cluster-map and
+   students dialogs. */
+.window-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px;
+  border-radius: var(--radius-field);
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-200);
+}
+
+.window-controls .window-max {
+  background: #28c840;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+/* Maximized: the same button now restores, so macOS yellow. */
+.window-controls .window-max.is-maximized {
+  background: #febc2e;
+}
+
+.window-controls .window-close {
+  background: #ff5f57;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.window-controls .window-max:hover {
+  background: color-mix(in srgb, #28c840 65%, transparent);
+}
+
+.window-controls .window-max.is-maximized:hover {
+  background: color-mix(in srgb, #febc2e 65%, transparent);
+}
+
+.window-controls .window-close:hover {
+  background: color-mix(in srgb, #ff5f57 65%, transparent);
+}

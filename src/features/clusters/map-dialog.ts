@@ -5,12 +5,16 @@ import {
   getIsLight,
 } from "../profile/theme/theme-manager.ts";
 import { bindTooltips } from "../../utils/tooltip.ts";
+import {
+  lockPageScroll,
+  unlockPageScroll,
+} from "../../utils/modal-scroll-lock.ts";
 import { makeResizable } from "../../utils/resizable-dialog.ts";
 import {
   ACTIVE_SORT_DEFAULT,
   type ActiveSortMode,
 } from "./map-dialog/render.ts";
-import type { DialogState } from "./map-dialog/context.ts";
+import type { ActiveFilter, DialogState } from "./map-dialog/context.ts";
 import { keyOf } from "./map-dialog/context.ts";
 import {
   buildClusters,
@@ -21,8 +25,8 @@ import {
 } from "./map-dialog/map-load.ts";
 import { loadOccupancy, reapplyOccupancy } from "./map-dialog/occupancy.ts";
 import {
+  setActiveFilter,
   toggleActiveSort,
-  toggleActiveWifi,
 } from "./map-dialog/active-sort.ts";
 import { flashSeat } from "./map-dialog/glow.ts";
 import { rerender } from "./map-dialog/tabs.ts";
@@ -57,6 +61,35 @@ function positionMenu(menu: HTMLElement, trigger: HTMLElement): void {
   }
 }
 
+/** Closes every header/map popover and restores its trigger's aria state. */
+function closeAllPopovers(shadow: ShadowRoot): void {
+  for (const [menuId, triggerId] of [
+    ["campus-menu", "campus-trigger"],
+    ["settings-panel", "settings-btn"],
+    ["legend-menu", "legend-btn"],
+  ] as const) {
+    const menu = shadow.getElementById(menuId) as HTMLElement | null;
+    if (menu) menu.style.display = "none";
+    const trigger = shadow.getElementById(triggerId) as HTMLElement | null;
+    trigger?.setAttribute("aria-expanded", "false");
+    if (triggerId === "legend-btn") {
+      trigger?.setAttribute("data-tip", "What the markers mean");
+    }
+  }
+}
+
+/** True while any header/map popover is open. */
+function anyPopoverOpen(shadow: ShadowRoot): boolean {
+  return (["campus-menu", "settings-panel", "legend-menu"] as const).some((id) =>
+    isPopoverOpen(shadow.getElementById(id) as HTMLElement | null),
+  );
+}
+
+/** Popovers start hidden from CSS, so only an inline `block` counts as open. */
+function isPopoverOpen(el: HTMLElement | null): boolean {
+  return el !== null && el.style.display === "block";
+}
+
 let opening: Promise<void> | null = null;
 
 export function openClusterDialog(opts?: { seatId?: string }): Promise<void> {
@@ -86,7 +119,7 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
   let activeSortMode: ActiveSortMode = ACTIVE_SORT_DEFAULT.mode;
   let activeNameDir: "asc" | "desc" = ACTIVE_SORT_DEFAULT.nameDir;
   let activeSinceDir: "asc" | "desc" = ACTIVE_SORT_DEFAULT.sinceDir;
-  let activeWifiOnly = false;
+  let activeFilter: ActiveFilter = "all";
 
   const savedActiveSort = (await chrome.storage.local.get(
     "MAP_ACTIVE_SORT",
@@ -119,9 +152,7 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
   const savedActiveWifi = (await chrome.storage.local.get(
     "MAP_ACTIVE_WIFI",
   )) as { MAP_ACTIVE_WIFI?: boolean };
-  if (typeof savedActiveWifi.MAP_ACTIVE_WIFI === "boolean") {
-    activeWifiOnly = savedActiveWifi.MAP_ACTIVE_WIFI;
-  }
+  if (savedActiveWifi.MAP_ACTIVE_WIFI === true) activeFilter = "wifi";
 
   let campusOptions: { id: string; name: string; timezone?: string }[] = [];
   try {
@@ -227,13 +258,13 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
     activeSortMode,
     activeNameDir,
     activeSinceDir,
-    activeWifiOnly,
+    activeFilter,
+    activeQuery: "",
     hasCloudAuth: cloudAuth,
     canReport,
     reportMode: false,
     friends: clusterFriends.list,
     me: clusterFriends.me,
-    settingsInline: false,
   };
   state.onSeatReportSaved = () => reapplyOccupancy(state);
 
@@ -264,9 +295,19 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
 
   const abortController = new AbortController();
 
+  // Active-tab cards jump to the seat's map and pulse it, like a deep link.
+  state.onOpenSeat = (seat) => {
+    const cluster = findClusterForSeat(state.clusters, seat);
+    if (!cluster) return;
+    void loadCluster(state, cluster, abortController.signal).then(() => {
+      if (abortController.signal.aborted) return;
+      flashSeat(state, seat);
+    });
+  };
+
   let resizeObserver: ResizeObserver | null = null;
-  let settingsObserver: ResizeObserver | null = null;
   let cleanedUp = false;
+  let scrollLocked = false;
 
   const cleanup = () => {
     if (cleanedUp) return;
@@ -287,19 +328,12 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
       resizeObserver.disconnect();
       resizeObserver = null;
     }
-    if (settingsObserver) {
-      settingsObserver.disconnect();
-      settingsObserver = null;
-    }
     state.overlay = null;
     abortController.abort();
-  };
-
-  const updateSettingsLayout = () => {
-    const inline = dialog.clientWidth >= 1080;
-    if (inline === state.settingsInline) return;
-    state.settingsInline = inline;
-    rerender(state);
+    if (scrollLocked) {
+      scrollLocked = false;
+      unlockPageScroll();
+    }
   };
 
   const onPageHide = () => {
@@ -330,6 +364,14 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
     if (e.target === dialog) dialog.close();
   });
 
+  // Escape closes the dialog natively; use the first press to dismiss an open
+  // popover so the map does not disappear under the user.
+  dialog.addEventListener("cancel", (e) => {
+    if (!anyPopoverOpen(shadow)) return;
+    closeAllPopovers(shadow);
+    e.preventDefault();
+  });
+
   shadow.addEventListener("click", (e) => {
     const path = e.composedPath();
     const campusMenu = shadow.getElementById(
@@ -338,9 +380,7 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
     const campusTrigger = shadow.getElementById(
       "campus-trigger",
     ) as HTMLElement | null;
-    const settingsMenu = shadow.getElementById(
-      "settings-menu",
-    ) as HTMLElement | null;
+    const settingsPanel = shadow.getElementById("settings-panel") as HTMLElement | null;
     const settingsBtn = shadow.getElementById(
       "settings-btn",
     ) as HTMLElement | null;
@@ -351,17 +391,30 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
       "legend-btn",
     ) as HTMLElement | null;
 
+    /** Shows/hides a popover and keeps its trigger's aria-expanded honest. */
+    const setMenuOpen = (
+      menu: HTMLElement | null,
+      trigger: HTMLElement | null,
+      open: boolean,
+    ) => {
+      if (menu) menu.style.display = open ? "block" : "none";
+      trigger?.setAttribute("aria-expanded", open ? "true" : "false");
+    };
+    const closeCampusMenu = () => setMenuOpen(campusMenu, campusTrigger, false);
+    const closeSettingsMenu = () =>
+      setMenuOpen(settingsPanel, settingsBtn, false);
+
     if (legendBtn && path.includes(legendBtn)) {
       if (legendMenu) {
-        const willOpen = legendMenu.style.display === "none";
+        const willOpen = !isPopoverOpen(legendMenu);
         legendMenu.style.display = willOpen ? "block" : "none";
         legendBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
         // No tooltip while the panel is open: it would sit on top of it.
         if (willOpen) legendBtn.removeAttribute("data-tip");
         else legendBtn.setAttribute("data-tip", "What the markers mean");
       }
-      if (settingsMenu) settingsMenu.style.display = "none";
-      if (campusMenu) campusMenu.style.display = "none";
+      closeSettingsMenu();
+      closeCampusMenu();
       return;
     }
 
@@ -369,35 +422,31 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
       (el) => el instanceof HTMLElement && el.hasAttribute("data-campus-id"),
     ) as HTMLElement | undefined;
     if (campusOption && campusOption.dataset.campusId) {
-      if (campusMenu) campusMenu.style.display = "none";
-      if (settingsMenu) settingsMenu.style.display = "none";
+      closeCampusMenu();
+      closeSettingsMenu();
       closeLegendMenu(state);
       loadCampus(state, campusOption.dataset.campusId, abortController.signal);
       return;
     }
     if (campusTrigger && path.includes(campusTrigger)) {
-      if (campusMenu) {
-        campusMenu.style.display =
-          campusMenu.style.display === "none" ? "block" : "none";
-      }
-      if (settingsMenu) settingsMenu.style.display = "none";
+      const willOpen = !isPopoverOpen(campusMenu);
+      setMenuOpen(campusMenu, campusTrigger, willOpen);
+      closeSettingsMenu();
       closeLegendMenu(state);
       return;
     }
     if (settingsBtn && path.includes(settingsBtn)) {
-      if (settingsMenu) {
-        const willOpen = settingsMenu.style.display === "none";
-        settingsMenu.style.display = willOpen ? "block" : "none";
-        if (willOpen) positionMenu(settingsMenu, settingsBtn);
-      }
-      if (campusMenu) campusMenu.style.display = "none";
+      const willOpen = !isPopoverOpen(settingsPanel);
+      setMenuOpen(settingsPanel, settingsBtn, willOpen);
+      if (willOpen && settingsPanel) positionMenu(settingsPanel, settingsBtn);
+      closeCampusMenu();
       closeLegendMenu(state);
       return;
     }
 
     const tourBtn = shadow.getElementById("map-tour-btn");
     if (tourBtn && path.includes(tourBtn)) {
-      if (settingsMenu) settingsMenu.style.display = "none";
+      closeSettingsMenu();
       closeLegendMenu(state);
       void startClusterDialogTour(state);
       return;
@@ -410,26 +459,18 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
       setReportMode(state, !state.reportMode);
       return;
     }
-    if (
-      legendMenu &&
-      legendMenu.style.display !== "none" &&
-      !path.includes(legendMenu)
-    ) {
+    if (legendMenu && isPopoverOpen(legendMenu) && !path.includes(legendMenu)) {
       closeLegendMenu(state);
     }
-    if (
-      campusMenu &&
-      campusMenu.style.display !== "none" &&
-      !path.includes(campusMenu)
-    ) {
-      campusMenu.style.display = "none";
+    if (campusMenu && isPopoverOpen(campusMenu) && !path.includes(campusMenu)) {
+      closeCampusMenu();
     }
     if (
-      settingsMenu &&
-      settingsMenu.style.display !== "none" &&
-      !path.includes(settingsMenu)
+      settingsPanel &&
+      isPopoverOpen(settingsPanel) &&
+      !path.includes(settingsPanel)
     ) {
-      settingsMenu.style.display = "none";
+      closeSettingsMenu();
     }
     const btn = path.find(
       (el) => el instanceof HTMLElement && el.hasAttribute("data-cluster-id"),
@@ -438,7 +479,7 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
       const id = btn.dataset.clusterId;
       const cluster = state.clusters.find((c) => c.id === id);
       if (cluster) loadCluster(state, cluster, abortController.signal);
-      if (settingsMenu) settingsMenu.style.display = "none";
+      closeSettingsMenu();
       const dd = btn.closest<HTMLDetailsElement>("details.dropdown");
       if (dd) dd.open = false;
       return;
@@ -454,13 +495,6 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
       if (cluster) loadCluster(state, cluster, abortController.signal);
       return;
     }
-    const reloadBtn = path.find(
-      (el) => el instanceof HTMLElement && el.id === "updated-badge",
-    );
-    if (reloadBtn) {
-      loadOccupancy(state, abortController.signal);
-      return;
-    }
     const markersBtn = path.find(
       (el) => el instanceof HTMLElement && el.id === "markers-btn",
     );
@@ -472,8 +506,13 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
         mBtn.classList.toggle("btn-accent", state.showMarkers);
         mBtn.classList.toggle("btn-ghost", !state.showMarkers);
         mBtn.style.borderColor = state.showMarkers ? "var(--color-accent)" : "";
+        mBtn.setAttribute("aria-pressed", state.showMarkers ? "true" : "false");
         const stateEl = mBtn.lastElementChild as HTMLElement | null;
-        if (stateEl) stateEl.textContent = state.showMarkers ? "ON" : "OFF";
+        if (stateEl) {
+          stateEl.textContent = state.showMarkers ? "ON" : "OFF";
+          stateEl.classList.toggle("badge-accent", state.showMarkers);
+          stateEl.classList.toggle("badge-ghost", !state.showMarkers);
+        }
       }
       const mapEl = shadow.getElementById("map-area");
       if (mapEl) {
@@ -521,11 +560,11 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
       toggleActiveSort(state, "since");
       return;
     }
-    const wifiToggle = path.find(
-      (el) => el instanceof HTMLElement && el.id === "active-wifi-toggle",
-    );
-    if (wifiToggle) {
-      toggleActiveWifi(state);
+    const filterBtn = path.find(
+      (el) => el instanceof HTMLElement && el.dataset.activeFilter,
+    ) as HTMLElement | undefined;
+    if (filterBtn?.dataset.activeFilter) {
+      setActiveFilter(state, filterBtn.dataset.activeFilter as ActiveFilter);
       return;
     }
     const maximizeBtn = path.find(
@@ -567,6 +606,15 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
 
   shadow.addEventListener("keydown", (e) => {
     const key = (e as KeyboardEvent).key;
+    // Escape peels off the open popover before the native dialog closes.
+    if (key === "Escape") {
+      if (anyPopoverOpen(shadow)) {
+        closeAllPopovers(shadow);
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      return;
+    }
     if (key !== "Enter" && key !== " ") return;
     if (!(e.target instanceof Element)) return;
     const zone = e.target.closest("[data-cluster]");
@@ -604,10 +652,10 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
     }
   }
   document.body.appendChild(dialog);
+  // Modal dialogs still let the wheel chain to the page behind them.
+  lockPageScroll();
+  scrollLocked = true;
   dialog.showModal();
-  updateSettingsLayout();
-  settingsObserver = new ResizeObserver(() => updateSettingsLayout());
-  settingsObserver.observe(dialog);
   void maybeStartClusterDialogTour(state, { seatId: opts?.seatId });
   await Promise.all([
     ensureClusterData(

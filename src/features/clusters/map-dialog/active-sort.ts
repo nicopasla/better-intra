@@ -1,15 +1,13 @@
 import { render } from "lit-html";
 import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
-import type { DialogState } from "./context";
+import type { ActiveFilter, DialogState } from "./context";
 import {
+  activeSortIcon,
   renderActiveList,
   sortActiveUsers,
   type ActiveSortMode,
 } from "./render";
-import SORT_AZ_SVG from "../../../assets/svg/sort-az.svg?raw";
-import SORT_ZA_SVG from "../../../assets/svg/sort-za.svg?raw";
-import CAL_DOWN_SVG from "../../../assets/svg/calendar-arrow-down.svg?raw";
-import CAL_UP_SVG from "../../../assets/svg/calendar-arrow-up.svg?raw";
+import { pickActiveUsers } from "./occupancy";
 
 export function persistActiveSort(state: DialogState) {
   chrome.storage.local.set({
@@ -21,14 +19,10 @@ export function persistActiveSort(state: DialogState) {
   });
 }
 
+/** Paints the pressed state of the sort buttons and the user filter. */
 export function updateActiveSortControls(state: DialogState) {
-  const {
-    shadow,
-    activeSortMode,
-    activeNameDir,
-    activeSinceDir,
-    activeWifiOnly,
-  } = state;
+  const { shadow, activeSortMode, activeNameDir, activeSinceDir, activeFilter } =
+    state;
   const nameBtn = shadow.getElementById("sort-name");
   const sinceBtn = shadow.getElementById("sort-since");
   if (nameBtn) {
@@ -36,7 +30,7 @@ export function updateActiveSortControls(state: DialogState) {
     if (icon) {
       render(
         unsafeHTML(
-          (activeNameDir === "asc" ? SORT_AZ_SVG : SORT_ZA_SVG).replace(
+          activeSortIcon("name", activeNameDir).replace(
             "<svg",
             '<svg width="14" height="14"',
           ),
@@ -44,21 +38,22 @@ export function updateActiveSortControls(state: DialogState) {
         icon,
       );
     }
-    nameBtn.style.opacity = activeSortMode === "name" ? "1" : "0.45";
-    nameBtn.style.fontWeight = activeSortMode === "name" ? "700" : "";
-    nameBtn.dataset.tip =
-      activeSortMode === "name"
-        ? activeNameDir === "asc"
-          ? "Name A → Z (click to invert)"
-          : "Name Z → A (click to invert)"
-        : "Sort by login";
+    const on = activeSortMode === "name";
+    nameBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    nameBtn.classList.toggle("btn-accent", on);
+    nameBtn.classList.toggle("btn-ghost", !on);
+    nameBtn.dataset.tip = on
+      ? activeNameDir === "asc"
+        ? "Name A → Z (click to invert)"
+        : "Name Z → A (click to invert)"
+      : "Sort by login";
   }
   if (sinceBtn) {
     const icon = sinceBtn.querySelector<HTMLElement>(".sort-icon");
     if (icon) {
       render(
         unsafeHTML(
-          (activeSinceDir === "desc" ? CAL_DOWN_SVG : CAL_UP_SVG).replace(
+          activeSortIcon("since", activeSinceDir).replace(
             "<svg",
             '<svg width="14" height="14"',
           ),
@@ -66,45 +61,39 @@ export function updateActiveSortControls(state: DialogState) {
         icon,
       );
     }
-    sinceBtn.style.opacity = activeSortMode === "since" ? "1" : "0.45";
-    sinceBtn.style.fontWeight = activeSortMode === "since" ? "700" : "";
-    sinceBtn.dataset.tip =
-      activeSortMode === "since"
-        ? activeSinceDir === "desc"
-          ? "Newest first (click to invert)"
-          : "Oldest first (click to invert)"
-        : "Sort by connection time";
+    const on = activeSortMode === "since";
+    sinceBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    sinceBtn.classList.toggle("btn-accent", on);
+    sinceBtn.classList.toggle("btn-ghost", !on);
+    sinceBtn.dataset.tip = on
+      ? activeSinceDir === "desc"
+        ? "Newest first (click to invert)"
+        : "Oldest first (click to invert)"
+      : "Sort by connection time";
   }
-  const wifiBtn = shadow.getElementById("active-wifi-toggle");
-  if (wifiBtn) {
-    wifiBtn.style.opacity = activeWifiOnly ? "1" : "0.45";
-    wifiBtn.style.fontWeight = activeWifiOnly ? "700" : "";
-    wifiBtn.dataset.tip = activeWifiOnly
-      ? "Showing only Wi-Fi users (click to show all)"
-      : "Show only Wi-Fi users";
+  for (const btn of shadow.querySelectorAll<HTMLElement>(
+    "[data-active-filter]",
+  )) {
+    const on = btn.dataset.activeFilter === activeFilter;
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.classList.add("btn-accent");
+    btn.classList.toggle("btn-outline", !on);
   }
 }
 
-export function toggleActiveWifi(state: DialogState) {
-  const { shadow, activeCluster } = state;
-  state.activeWifiOnly = !state.activeWifiOnly;
-  chrome.storage.local.set({
-    MAP_ACTIVE_WIFI: state.activeWifiOnly,
-  });
-  state.activeUsers = sortActiveUsers(
-    state.activeWifiOnly
-      ? state.wifiUsers
-      : [...state.seatedUsers, ...state.wifiUsers],
-    state.activeSortMode,
-    state.activeNameDir,
-    state.activeSinceDir,
-  );
-  if (activeCluster.id === "active") renderActiveList(state, state.activeUsers);
+/** Switches the Active tab between all, seated and Wi-Fi users. */
+export function setActiveFilter(state: DialogState, filter: ActiveFilter) {
+  if (state.activeFilter === filter) return;
+  state.activeFilter = filter;
+  chrome.storage.local.set({ MAP_ACTIVE_WIFI: filter === "wifi" });
+  state.activeUsers = pickActiveUsers(state);
+  if (state.activeCluster.id === "active") {
+    renderActiveList(state, state.activeUsers);
+  }
   updateActiveSortControls(state);
 }
 
 export function toggleActiveSort(state: DialogState, mode: ActiveSortMode) {
-  const { shadow, activeCluster } = state;
   if (state.activeSortMode === mode) {
     if (mode === "name") {
       state.activeNameDir = state.activeNameDir === "asc" ? "desc" : "asc";
@@ -121,6 +110,8 @@ export function toggleActiveSort(state: DialogState, mode: ActiveSortMode) {
     state.activeNameDir,
     state.activeSinceDir,
   );
-  if (activeCluster.id === "active") renderActiveList(state, state.activeUsers);
+  if (state.activeCluster.id === "active") {
+    renderActiveList(state, state.activeUsers);
+  }
   updateActiveSortControls(state);
 }

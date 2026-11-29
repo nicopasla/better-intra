@@ -18,6 +18,9 @@ export interface ClusterInfo {
   svg?: string;
 }
 
+/** Active-tab user filter: everyone connected, cluster seats only, or Wi-Fi only. */
+export type ActiveFilter = "all" | "seats" | "wifi";
+
 export const CLUSTERS_JSON_URL = "https://meta.intra.42.fr/clusters.json";
 export const POLL_INTERVAL = 60_000;
 export const SEAT_TARGET_PX = 60;
@@ -126,7 +129,10 @@ export interface DialogState {
   activeSortMode: ActiveSortMode;
   activeNameDir: "asc" | "desc";
   activeSinceDir: "asc" | "desc";
-  activeWifiOnly: boolean;
+  /** Which connected users the Active tab lists. */
+  activeFilter: ActiveFilter;
+  /** Login/seat filter typed in the Active tab (not persisted). */
+  activeQuery: string;
 
   /** True when the extension has a Better Intra cloud session. */
   hasCloudAuth: boolean;
@@ -140,8 +146,8 @@ export interface DialogState {
   me: string | null;
   /** Redraws the map/counters after a report was saved. */
   onSeatReportSaved?: () => void;
-
-  settingsInline: boolean;
+  /** Opens the map on a seat (used by the Active tab's location badges). */
+  onOpenSeat?: (seat: string) => void;
 }
 
 export const keyOf = (campusId: string, clusterId: string) =>
@@ -153,4 +159,16 @@ export function clusterLabel(c: ClusterInfo): string {
     (c.svg ? getSvgSlug(c.svg) : "") ||
     `Cluster ${c.id}`
   ).toUpperCase();
+}
+
+/** The clusters plus the synthetic Active tab, as the default-cluster select wants them. */
+export function clusterSelectOptions(state: DialogState): ClusterInfo[] {
+  return state.clusters.some((c) => c.id === "active")
+    ? state.clusters
+    : [...state.clusters, { id: "active", name: "Active" }];
+}
+
+/** True while the campus picker shows the student's own campus. */
+export function isOwnCampus(state: DialogState): boolean {
+  return !state.detectedCampus || state.activeCampusId === state.detectedCampus;
 }

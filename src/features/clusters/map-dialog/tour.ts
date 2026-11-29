@@ -15,7 +15,7 @@ async function markTourSeen(): Promise<void> {
 export function startClusterDialogTour(state: DialogState): Promise<void> {
   const { shadow, dialog } = state;
 
-  const menu = () => shadow.getElementById("settings-menu");
+  const menu = () => shadow.getElementById("settings-panel");
   const openMenu = () => {
     const el = menu();
     if (el) el.style.display = "block";
@@ -49,13 +49,11 @@ export function startClusterDialogTour(state: DialogState): Promise<void> {
     {
       target: () => shadow.getElementById("updated-badge"),
       title: "Live occupancy",
-      body: "The map refreshes automatically. Click the badge to reload it now.",
+      body: "The map refreshes on its own every minute; the badge counts down to the next refresh.",
       placement: "left",
     },
     {
-      target: () =>
-        shadow.getElementById("settings-btn") ??
-        shadow.getElementById("settings-inline"),
+      target: () => shadow.getElementById("settings-panel"),
       title: "Map settings",
       body: "Choose a default cluster and toggle the chair direction markers here.",
       placement: "bottom",

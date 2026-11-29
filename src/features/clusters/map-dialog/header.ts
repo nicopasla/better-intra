@@ -1,5 +1,9 @@
 import type { DialogState } from "./context";
-import { clusterLabel } from "./context";
+import {
+  clusterLabel,
+  clusterSelectOptions,
+  isOwnCampus,
+} from "./context";
 import { formatCampusClock } from "./helpers";
 import { renderTabsRegion, updateTabsOverflow, wireTabs } from "./tabs";
 
@@ -10,15 +14,17 @@ export function rebuildHeader(state: DialogState) {
     "default-cluster-select",
   ) as HTMLSelectElement | null;
   if (defSel) {
-    const options = state.clusters.some((c) => c.id === "active")
-      ? state.clusters
-      : [...state.clusters, { id: "active", name: "Active" }];
+    const options = clusterSelectOptions(state);
+    // Same fallback as the template: the stored default may not exist here.
+    const selected = options.some((c) => c.id === state.defaultId)
+      ? state.defaultId
+      : state.activeCluster.id;
     defSel.replaceChildren(
       ...options.map((c) => {
         const opt = document.createElement("option");
         opt.value = c.id;
         opt.textContent = clusterLabel(c);
-        opt.selected = c.id === state.activeCluster.id;
+        opt.selected = c.id === selected;
         return opt;
       }),
     );
@@ -32,14 +38,17 @@ export function updateDefaultSelect(state: DialogState) {
     "default-cluster-row",
   ) as HTMLElement | null;
   if (!row) return;
-  const ownCampus =
-    !state.detectedCampus || state.activeCampusId === state.detectedCampus;
-  row.style.display = ownCampus ? "" : "none";
+  row.style.display = isOwnCampus(state) ? "" : "none";
 }
 
 export function updateCampusTime(state: DialogState) {
   const el = state.shadow.getElementById("campus-time");
   if (!el) return;
+  // The Active tab is campus-wide, so the campus clock only belongs to rooms.
+  if (state.activeCluster.id === "active") {
+    el.style.display = "none";
+    return;
+  }
   const tz = state.campusOptions.find(
     (o) => o.id === state.activeCampusId,
   )?.timezone;

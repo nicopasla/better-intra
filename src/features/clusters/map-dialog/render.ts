@@ -2,7 +2,11 @@ import { html, render } from "lit-html";
 import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
 import USBC_SVG from "../../../assets/svg/usbc.svg?raw";
 import FRIENDS_SVG from "../../../assets/svg/friends.svg?raw";
-import type { DialogState, SeatGeom, SeatOverlay } from "./context";
+import SORT_AZ_SVG from "../../../assets/svg/sort-az.svg?raw";
+import SORT_ZA_SVG from "../../../assets/svg/sort-za.svg?raw";
+import CAL_DOWN_SVG from "../../../assets/svg/calendar-arrow-down.svg?raw";
+import CAL_UP_SVG from "../../../assets/svg/calendar-arrow-up.svg?raw";
+import type { ActiveFilter, DialogState, SeatGeom, SeatOverlay } from "./context";
 import { keyOf } from "./context";
 import { normalizeSeatId } from "./seats";
 import { seatIssueTooltipHtml } from "./seat-icons";
@@ -536,6 +540,205 @@ function placeSeatBox(el: HTMLElement, geom: SeatGeom, scale: number): void {
   if (geom.round) el.style.borderRadius = "50%";
 }
 
+const ACTIVE_FILTERS: { key: ActiveFilter; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "seats", label: "Seats" },
+  { key: "wifi", label: "Wi-Fi" },
+];
+
+/** Icon for a sort button, shared with the control sync in active-sort.ts. */
+export function activeSortIcon(
+  mode: ActiveSortMode,
+  dir: "asc" | "desc",
+): string {
+  if (mode === "name") return dir === "asc" ? SORT_AZ_SVG : SORT_ZA_SVG;
+  return dir === "desc" ? CAL_DOWN_SVG : CAL_UP_SVG;
+}
+
+function sortButton(
+  state: DialogState,
+  id: "sort-name" | "sort-since",
+  mode: ActiveSortMode,
+  label: string,
+): HTMLButtonElement {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = id;
+  const on = state.activeSortMode === mode;
+  btn.className = `btn btn-sm gap-1 ${on ? "btn-accent" : "btn-ghost"}`;
+  btn.setAttribute("aria-pressed", on ? "true" : "false");
+  const icon = document.createElement("span");
+  icon.className =
+    "sort-icon size-3.5 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full";
+  render(
+    unsafeHTML(
+      activeSortIcon(
+        mode,
+        mode === "name" ? state.activeNameDir : state.activeSinceDir,
+      ).replace("<svg", '<svg width="14" height="14"'),
+    ),
+    icon,
+  );
+  const text = document.createElement("span");
+  text.className = "sort-label";
+  text.textContent = label;
+  btn.append(icon, text);
+  return btn;
+}
+
+/** Builds the Active tab chrome (search, filter, sort, grid) once per mount. */
+function buildActiveView(state: DialogState): HTMLElement {
+  const view = document.createElement("div");
+  view.className = "active-view";
+
+  const toolbar = document.createElement("div");
+  toolbar.className = "active-toolbar";
+
+  const row = document.createElement("div");
+  row.className = "active-toolbar-row";
+
+  const search = document.createElement("input");
+  search.type = "search";
+  search.className = "input input-sm active-search";
+  search.placeholder = "Filter by login or seat…";
+  search.value = state.activeQuery;
+  search.setAttribute("aria-label", "Filter connected users");
+  search.addEventListener("input", () => {
+    state.activeQuery = search.value;
+    renderActiveList(state, state.activeUsers);
+  });
+
+  const filters = document.createElement("div");
+  filters.className = "join shrink-0";
+  for (const { key, label } of ACTIVE_FILTERS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const on = state.activeFilter === key;
+    btn.className = `btn btn-sm join-item btn-accent${
+      on ? "" : " btn-outline"
+    }`;
+    btn.dataset.activeFilter = key;
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.textContent = label;
+    filters.appendChild(btn);
+  }
+
+  const count = document.createElement("span");
+  count.className = "active-count badge badge-sm badge-accent shrink-0";
+
+  const sorts = document.createElement("div");
+  sorts.className = "flex items-center gap-1 shrink-0";
+  sorts.append(
+    sortButton(state, "sort-name", "name", "Name"),
+    sortButton(state, "sort-since", "since", "Time"),
+  );
+
+  row.append(search, filters, count, sorts);
+  toolbar.append(row);
+  const grid = document.createElement("div");
+  grid.className = "active-grid";
+  view.append(toolbar, grid);
+  return view;
+}
+
+/** A cluster seat, or the Wi-Fi label for wireless sessions. */
+function isWifiHost(host: string): boolean {
+  return host.trim().toLowerCase().startsWith("wifi-");
+}
+
+function activeCard(state: DialogState, user: OccupancyEntry): HTMLElement {
+  const card = document.createElement("div");
+  card.className = "active-card";
+
+  const since = new Date(user.begin_at);
+  const connectedAt = since.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const profile = `${PROFILE_BASE}/${user.login}`;
+  const wifi = isWifiHost(user.host);
+
+  const avatarLink = document.createElement("a");
+  avatarLink.className = "active-avatar-link";
+  avatarLink.href = profile;
+  avatarLink.target = "_blank";
+  avatarLink.rel = "noopener noreferrer";
+  avatarLink.setAttribute("aria-label", `Open ${user.login}'s profile`);
+  const avatar = document.createElement("img");
+  avatar.className = "active-avatar";
+  avatar.alt = "";
+  setAvatarSrc(avatar, user.cdn_uri);
+
+  const isFriend = (() => {
+    const loginKey = user.login.trim().toLowerCase();
+    return Boolean(
+      loginKey && loginKey !== state.me && state.friends.has(loginKey),
+    );
+  })();
+  avatar.classList.toggle("is-friend", isFriend);
+  avatarLink.appendChild(avatar);
+
+  const login = document.createElement("a");
+  login.className = "active-login";
+  login.href = profile;
+  login.target = "_blank";
+  login.rel = "noopener noreferrer";
+  const loginText = document.createElement("span");
+  loginText.className = "active-login-text";
+  loginText.textContent = user.login;
+  login.appendChild(loginText);
+
+  // The seat itself is the way onto the map: a Wi-Fi session has no seat.
+  const location = document.createElement(wifi ? "span" : "button");
+  location.className = "active-location";
+  if (wifi) {
+    location.classList.add("is-static");
+    location.textContent = "Wi-Fi";
+    location.setAttribute("data-tip", `Connected over Wi-Fi · since ${connectedAt}`);
+  } else if (location instanceof HTMLButtonElement) {
+    location.type = "button";
+    location.textContent = user.host;
+    location.setAttribute("data-tip", "Show this seat on the map");
+    location.addEventListener("click", () => state.onOpenSeat?.(user.host));
+  }
+  location.dataset.tipSize = "13px";
+
+  const age = document.createElement("span");
+  age.className = "active-since";
+  age.textContent = formatTimeAgo(since.getTime());
+  age.setAttribute("data-tip", `Connected since ${connectedAt}`);
+  age.dataset.tipSize = "13px";
+
+  const badges = document.createElement("div");
+  badges.className = "active-badges";
+  badges.append(location, age);
+
+  const info = document.createElement("div");
+  info.className = "active-info";
+  info.append(login, badges);
+  card.append(avatarLink, info);
+
+  if (isFriend) {
+    const friend = document.createElement("span");
+    friend.className = "active-friend-icon";
+    friend.title = "Friend";
+    friend.setAttribute("aria-label", "Friend");
+    render(
+      unsafeHTML(
+        FRIENDS_SVG.replace(
+          "<svg",
+          'fill="currentColor" width="13" height="13"',
+        ),
+      ),
+      friend,
+    );
+    // Sit the glyph on the avatar's corner: the card body belongs to the info
+    // column now.
+    avatarLink.appendChild(friend);
+  }
+  return card;
+}
+
 export function renderActiveList(
   state: DialogState,
   users: OccupancyEntry[],
@@ -545,108 +748,43 @@ export function renderActiveList(
   if (!mapArea) return;
   mapArea.style.position = "";
 
-  if (users.length === 0) {
-    const emptyDiv = document.createElement("div");
-    emptyDiv.className =
-      "flex items-center justify-center p-12 text-base-content/50";
-    emptyDiv.textContent = "No one connected";
-    mapArea.replaceChildren(emptyDiv);
+  let view = mapArea.querySelector<HTMLElement>(".active-view");
+  if (!view) {
+    view = buildActiveView(state);
+    mapArea.replaceChildren(view);
+  }
+  const grid = view.querySelector<HTMLElement>(".active-grid");
+  if (!grid) return;
+
+  const query = state.activeQuery.trim().toLowerCase();
+  const shown = query
+    ? users.filter(
+        (user) =>
+          user.login.toLowerCase().includes(query) ||
+          user.host.toLowerCase().includes(query),
+      )
+    : users;
+
+  const input = view.querySelector<HTMLInputElement>(".active-search");
+  if (input && input.value !== state.activeQuery) input.value = state.activeQuery;
+  const count = view.querySelector<HTMLElement>(".active-count");
+  if (count) {
+    count.textContent = query
+      ? `${shown.length} / ${users.length}`
+      : `${users.length} online`;
+  }
+
+  if (shown.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "active-empty";
+    empty.textContent =
+      users.length === 0
+        ? "No one connected"
+        : `No one matches \u201c${state.activeQuery.trim()}\u201d`;
+    grid.replaceChildren(empty);
     return;
   }
-
-  const grid = document.createElement("div");
-  grid.style.cssText = [
-    "display:grid;",
-    "grid-template-columns:repeat(auto-fill,minmax(120px,1fr));",
-    "gap:8px;",
-    "padding:72px 16px 16px;",
-    "align-content:start;",
-  ].join("");
-
-  for (const user of users) {
-    const card = Object.assign(document.createElement("a"), {
-      href: `${PROFILE_BASE}/${user.login}`,
-      target: "_blank",
-      rel: "noopener noreferrer",
-    });
-    card.style.cssText = [
-      "display:flex;",
-      "flex-direction:column;",
-      "align-items:center;",
-      "gap:4px;",
-      "padding:10px 8px;",
-      "border-radius:10px;",
-      "background:var(--color-base-200);",
-      "text-align:center;",
-      "text-decoration:none;",
-      "min-width:0;",
-      "position:relative;",
-    ].join("");
-    card.addEventListener("mouseenter", () => {
-      card.style.background = "var(--color-base-300)";
-    });
-    card.addEventListener("mouseleave", () => {
-      card.style.background = "var(--color-base-200)";
-    });
-
-    const avatar = Object.assign(document.createElement("img"), {
-      alt: user.login,
-    });
-    setAvatarSrc(avatar, user.cdn_uri);
-    avatar.style.cssText =
-      "width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;";
-
-    const login = document.createElement("span");
-    login.textContent = user.login;
-    login.style.cssText =
-      "font-size:13px;font-weight:600;color:var(--color-base-content);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-
-    const since = document.createElement("span");
-    since.className = "badge badge-sm";
-    since.textContent = formatTimeAgo(new Date(user.begin_at).getTime());
-    since.style.cssText = [
-      "max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;",
-      "background:#fff;color:#000;border-color:#fff;font-family:var(--font-sans);",
-    ].join("");
-    since.setAttribute(
-      "data-tip",
-      `since ${new Date(user.begin_at).toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      })}`,
-    );
-
-    card.appendChild(avatar);
-    card.appendChild(login);
-    card.appendChild(since);
-
-    const isFriend = (() => {
-      const loginKey = user.login.trim().toLowerCase();
-      return Boolean(
-        loginKey && loginKey !== state.me && state.friends.has(loginKey),
-      );
-    })();
-    if (isFriend) {
-      avatar.style.boxShadow = "0 0 0 2.5px var(--color-info)";
-      const friend = document.createElement("span");
-      friend.className = "active-friend-icon";
-      friend.title = "Friend";
-      friend.setAttribute("aria-label", "Friend");
-      render(
-        unsafeHTML(
-          FRIENDS_SVG.replace(
-            "<svg",
-            '<svg fill="currentColor" width="13" height="13"',
-          ),
-        ),
-        friend,
-      );
-      card.appendChild(friend);
-    }
-
-    grid.appendChild(card);
-  }
-  mapArea.replaceChildren(grid);
+  grid.replaceChildren(...shown.map((user) => activeCard(state, user)));
 }
 
 export function formatTimeAgo(ts: number): string {

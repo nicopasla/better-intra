@@ -265,11 +265,9 @@ export async function loadCluster(
   if (badge) badge.style.display = isOverview || isPlan ? "none" : "";
   const zoomCtrls = state.shadow.getElementById("zoom-controls");
   if (zoomCtrls) zoomCtrls.style.display = isOverview ? "none" : "";
-  const sortCtrls = state.shadow.getElementById("active-sort");
-  if (sortCtrls)
-    sortCtrls.style.display = cluster.id === "active" ? "" : "none";
-  const topBadges = state.shadow.getElementById("top-left-badges");
-  topBadges?.classList.toggle("active-tab", cluster.id === "active");
+  // The campus clock is room context only: the Active tab is campus-wide.
+  const timeChip = state.shadow.getElementById("campus-time");
+  if (timeChip) timeChip.style.display = isOverview ? "none" : "flex";
   const id = ++state.loadId;
   state.retryCount = 0;
 

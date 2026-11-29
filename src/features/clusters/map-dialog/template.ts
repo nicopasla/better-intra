@@ -1,14 +1,21 @@
 import { html, TemplateResult } from "lit-html";
 import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
 import { getCampusFlag } from "../../profile/campus-flags.ts";
-import { type DialogState } from "./context";
-import RELOAD_SVG from "../../../assets/svg/reload.svg?raw";
+import {
+  clusterLabel,
+  clusterSelectOptions,
+  isOwnCampus,
+  type DialogState,
+} from "./context";
 import CLOCK_SVG from "../../../assets/svg/clock.svg?raw";
+import CHEVRON_DOWN_SVG from "../../../assets/svg/chevron-down.svg?raw";
 import MAXIMIZE_SVG from "../../../assets/svg/maximize.svg?raw";
 import MINIMIZE_SVG from "../../../assets/svg/minimize.svg?raw";
 import SETTINGS_SVG from "../../../assets/svg/settings_gear.svg?raw";
 import X_SVG from "../../../assets/svg/x.svg?raw";
-import RESET_SVG from "../../../assets/svg/reset.svg?raw";
+import FIT_SVG from "../../../assets/svg/fit.svg?raw";
+import MINUS_SVG from "../../../assets/svg/minus.svg?raw";
+import ZOOM_PLUS_SVG from "../../../assets/svg/zoom-plus.svg?raw";
 import BUG_SVG from "../../../assets/svg/bug.svg?raw";
 import CIRCLE_QUESTION_SVG from "../../../assets/svg/circle-question-mark.svg?raw";
 
@@ -38,6 +45,11 @@ const LEGEND_SWATCHES = [
       '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="18" height="18" rx="3" fill="var(--color-success)" fill-opacity="0.3" stroke="var(--color-success)" stroke-width="1.5"/></svg>',
     label: "Newer computer",
   },
+  {
+    swatch:
+      '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="var(--color-info)" stroke-width="2.5"/></svg>',
+    label: "Friend seated",
+  },
 ] as const;
 
 function renderLegendItems(): TemplateResult {
@@ -53,29 +65,78 @@ function renderLegendItems(): TemplateResult {
 }
 
 function renderDefaultOptions(state: DialogState) {
-  const { clusters, defaultId } = state;
-  return [...clusters, { id: "active", name: "Active" }]
-    .filter((c, i, arr) => arr.findIndex((x) => x.id === c.id) === i)
-    .map(
-      (c) =>
-        html`<option value="${c.id}" ?selected="${c.id === defaultId}">
-          ${c.name.toUpperCase()}
-        </option>`,
-    );
+  const options = clusterSelectOptions(state);
+  // The configured default may not exist on the campus on screen (the picker
+  // can show another campus); fall back to the cluster actually open.
+  const selected = options.some((c) => c.id === state.defaultId)
+    ? state.defaultId
+    : state.activeCluster.id;
+  return options.map(
+    (c) =>
+      html`<option value="${c.id}" ?selected="${c.id === selected}">
+        ${clusterLabel(c)}
+      </option>`,
+  );
+}
+
+/** Map settings: inline in the header on wide dialogs, behind the gear on narrow. */
+function renderSettingsPanel(state: DialogState): TemplateResult {
+  const markersOn = state.showMarkers;
+  return html`<div id="settings-panel" class="ft-popover settings-panel">
+    <div
+      id="default-cluster-row"
+      style="display:${isOwnCampus(state) ? "" : "none"}"
+    >
+      <span
+        class="settings-label text-xs font-semibold uppercase tracking-wide opacity-60"
+        >Default cluster</span
+      >
+      <select
+        class="select select-accent select-sm w-full"
+        id="default-cluster-select"
+        data-tip="Default cluster"
+        data-tip-size="14px"
+      >
+        ${renderDefaultOptions(state)}
+      </select>
+    </div>
+    <button
+      type="button"
+      class="btn btn-sm w-full mt-2 justify-between gap-2 ${markersOn
+        ? "btn-accent"
+        : "btn-ghost"}"
+      style="display:${state.markersAvailable
+        ? ""
+        : "none"};${markersOn ? "border-color: var(--color-accent)" : ""}"
+      id="markers-btn"
+      aria-pressed=${markersOn ? "true" : "false"}
+      data-tip="Toggle chair markers"
+      data-tip-size="14px"
+    >
+      <span>Markers</span>
+      <span class="badge badge-xs ${markersOn ? "badge-accent" : "badge-ghost"}"
+        >${markersOn ? "ON" : "OFF"}</span
+      >
+    </button>
+    <button
+      type="button"
+      class="btn btn-sm w-full mt-2 justify-between gap-2 btn-ghost"
+      id="map-tour-btn"
+      aria-label="How to use the map"
+      data-tip="How to use the map"
+      data-tip-size="14px"
+    >
+      <span>How to use the map</span>
+      <span
+        class="size-5 rounded-full bg-base-300 text-base-content text-xs font-bold flex items-center justify-center"
+        >?</span
+      >
+    </button>
+  </div>`;
 }
 
 export function renderTemplate(state: DialogState): TemplateResult {
-  const {
-    currentTheme,
-    campusOptions,
-    activeCampusId,
-    clusters,
-    defaultId,
-    showMarkers,
-  } = state;
-
-  const ownCampus =
-    !state.detectedCampus || state.activeCampusId === state.detectedCampus;
+  const { currentTheme, campusOptions, activeCampusId } = state;
 
   return html`
     <style>
@@ -93,6 +154,24 @@ export function renderTemplate(state: DialogState): TemplateResult {
       #maximize-btn .minimize-icon {
         display: none;
       }
+      /* Max + close live in their own little card, macOS-style. */
+      /* Same 36px circle as the traffic lights, but a neutral disc so the gear
+         does not read as a fourth window button. */
+      #settings-btn {
+        background: color-mix(
+          in oklab,
+          var(--color-base-content) 12%,
+          transparent
+        );
+        color: var(--color-base-content);
+      }
+      #settings-btn:hover {
+        background: color-mix(
+          in oklab,
+          var(--color-base-content) 20%,
+          transparent
+        );
+      }
       #maximize-btn.is-maximized .maximize-icon {
         display: none;
       }
@@ -107,6 +186,7 @@ export function renderTemplate(state: DialogState): TemplateResult {
         flex: 1;
         min-height: 0;
         overflow: auto;
+        overscroll-behavior: contain;
         scrollbar-width: thin;
         scrollbar-color: color-mix(
             in oklch,
@@ -410,11 +490,14 @@ export function renderTemplate(state: DialogState): TemplateResult {
       }
       .active-friend-icon {
         position: absolute;
-        top: 6px;
-        right: 6px;
+        right: -2px;
+        bottom: -2px;
         display: flex;
         align-items: center;
         justify-content: center;
+        padding: 1px;
+        border-radius: 50%;
+        background: var(--color-base-100);
         color: var(--color-info);
       }
       #map-area svg text,
@@ -435,13 +518,35 @@ export function renderTemplate(state: DialogState): TemplateResult {
         letter-spacing: 0.08em;
         dominant-baseline: middle;
       }
-      .spinning {
-        animation: btn-spin 0.8s linear infinite;
+      /* Overlay pills over the map: the same 2rem height as the Report and
+         Legend buttons, so the corners line up. */
+      .ft-overlay-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 2rem;
+        padding: 0 10px;
+        border-radius: var(--radius-field);
+        border: 1px solid var(--color-accent);
+        background: var(--color-accent);
+        color: var(--color-accent-content);
+        font-size: 12px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        box-shadow: 0 2px 8px
+          color-mix(in oklab, var(--color-accent) 30%, transparent);
       }
-      @keyframes btn-spin {
-        to {
-          transform: rotate(360deg);
-        }
+      .ft-overlay-pill.is-static {
+        pointer-events: none;
+      }
+      /* Ghost buttons inside an accent pill need an accent-content hover,
+         not the default base-content wash. */
+      .ft-overlay-pill .btn-ghost:hover {
+        background: color-mix(
+          in oklab,
+          var(--color-accent-content) 18%,
+          transparent
+        );
       }
       .campus-option {
         display: flex;
@@ -472,8 +577,8 @@ export function renderTemplate(state: DialogState): TemplateResult {
         text-overflow: ellipsis;
       }
       #campus-time svg {
-        width: 12px;
-        height: 12px;
+        width: 15px;
+        height: 15px;
         display: block;
         flex-shrink: 0;
         fill: currentColor;
@@ -522,41 +627,223 @@ export function renderTemplate(state: DialogState): TemplateResult {
       .clusters-tabs-host details.dropdown[open] .clusters-nav-chevron {
         transform: rotate(180deg);
       }
-      #top-left-badges.active-tab #seat-count-badge {
-        padding: 5px 12px;
+      /* Active tab: an in-flow toolbar above the user grid, so nothing floats
+         over the list and no padding hack is needed. */
+      .active-view {
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
       }
-      #top-left-badges.active-tab #campus-time {
-        font-size: 14px;
-        padding: 5px 12px;
+      .active-toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 6;
+        padding: 8px 16px;
+        background: color-mix(
+          in oklab,
+          var(--color-base-100) 92%,
+          transparent
+        );
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--color-base-300);
       }
-      #top-left-badges.active-tab #campus-time-icon {
-        width: 14px;
-        height: 14px;
+      .active-toolbar-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
       }
-      #top-left-badges.active-tab #active-sort {
-        gap: 2px;
-        padding: 2px 6px;
+      .active-search {
+        flex: 1 1 10rem;
+        min-width: 8rem;
       }
-      #top-left-badges.active-tab #active-sort .btn {
-        min-height: 1.375rem;
-        height: 1.375rem;
+      /* Keep the count chip on the same 2rem line as the input and buttons. */
+      .active-count {
+        height: 2rem;
         font-size: 12px;
-        padding: 0 8px;
-        border-radius: 6px;
       }
-      #top-left-badges.active-tab #active-sort .sort-icon {
-        width: 15px;
-        height: 15px;
+      .active-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 8px;
+        padding: 8px;
+        align-content: start;
       }
-      #top-left-badges.active-tab #active-sort .sort-icon svg {
-        width: 15px;
-        height: 15px;
+      .active-card {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 12px 2px;
+        border-radius: var(--radius-field);
+        background: var(--color-base-200);
+        text-align: left;
+        min-width: 0;
+        position: relative;
       }
-      #top-left-badges.active-tab #active-sort .w-px {
-        height: 1.25rem;
+      .active-card:hover {
+        background: var(--color-base-300);
+      }
+      .active-avatar-link {
+        display: block;
+        line-height: 0;
+        border-radius: 50%;
+        flex-shrink: 0;
+        position: relative;
+      }
+      .active-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+      .active-avatar.is-friend {
+        box-shadow: 0 0 0 2.5px var(--color-info);
+      }
+      .active-info {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        align-self: stretch;
+        gap: 4px;
+        min-width: 0;
+        flex: 1;
+      }
+      .active-login {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        max-width: 100%;
+        min-height: 0;
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--color-base-content);
+        text-decoration: none;
+      }
+      .active-login-text {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .active-login:hover {
+        text-decoration: underline;
+      }
+      .active-badges {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        width: 100%;
+      }
+      /* The seat is a link onto the map, so it reads as a chip, not text. */
+      .active-location {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 1 auto;
+        min-width: 0;
+        padding: 4px 6px;
+        border-radius: var(--radius-field);
+        border: 1px solid var(--color-accent);
+        background: color-mix(
+          in oklab,
+          var(--color-accent) 15%,
+          transparent
+        );
+        color: var(--color-accent);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .active-location:hover {
+        background: var(--color-accent);
+        color: var(--color-accent-content);
+      }
+      .active-location.is-static {
+        border-color: var(--color-base-300);
+        background: transparent;
+        color: var(--color-base-content);
+        opacity: 0.7;
+        cursor: default;
+      }
+      .active-since {
+        display: inline-flex;
+        align-items: center;
+        flex: 0 0 auto;
+        padding: 4px 6px;
+        border-radius: var(--radius-field);
+        border: 1px solid var(--color-info);
+        background: color-mix(in oklab, var(--color-info) 15%, transparent);
+        color: var(--color-info);
+        font-size: 13px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .active-empty {
+        grid-column: 1 / -1;
+        padding: 32px 16px;
+        text-align: center;
+        font-size: 13px;
+        opacity: 0.6;
       }
       #campus-trigger {
+        border: 1px solid
+          color-mix(in oklab, var(--color-base-content) 30%, transparent);
+      }
+      #campus-trigger:hover {
+        border-color: color-mix(
+          in oklab,
+          var(--color-base-content) 55%,
+          transparent
+        );
+      }
+      /* One surface for every popover so the panels cannot drift apart. */
+      .ft-popover {
+        position: absolute;
+        z-index: 50;
+        border-radius: var(--radius-field);
+        background: var(--color-base-100);
         border: 1px solid var(--color-base-300);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+        padding: 8px;
+        display: none;
+      }
+      .campus-menu {
+        left: 0;
+        top: calc(100% + 4px);
+        width: 13rem;
+        max-height: min(18rem, 60vh);
+        overflow: auto;
+        padding: 4px;
+      }
+      .legend-menu {
+        left: 0;
+        bottom: calc(100% + 6px);
+        width: 15rem;
+      }
+      .settings-panel {
+        right: 12px;
+        top: calc(100% + 4px);
+        width: 15rem;
+      }
+      .settings-label {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .tab .tab-count,
+      .menu .tab-count {
+        font-weight: 400;
+        opacity: 0.55;
+        font-size: 11px;
+        margin-left: 6px;
+        font-family: var(--font-sans);
       }
     </style>
     <div
@@ -565,14 +852,17 @@ export function renderTemplate(state: DialogState): TemplateResult {
       style="display:flex;flex-direction:column;height:100%;overflow:hidden;"
     >
       <div
-        class="flex items-center justify-between shrink-0 p-3 pb-0 sticky top-0 z-30 bg-base-100 rounded-t-xl"
+        class="relative flex items-center justify-between gap-2 shrink-0 px-3 pt-2.5 pb-2 bg-base-100 border-b border-base-300"
       >
         <div class="flex items-center gap-2" style="flex:1 1 auto;min-width:0;">
           <div style="position:relative;">
             <button
               type="button"
               id="campus-trigger"
-              class="btn btn-sm btn-ghost gap-1.5 px-2"
+              class="btn btn-sm btn-ghost gap-1.5 px-2 max-w-[13rem]"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="campus-menu"
               data-tip="Campus"
               data-tip-size="14px"
             >
@@ -583,7 +873,7 @@ export function renderTemplate(state: DialogState): TemplateResult {
                 )}</span
               >
               <span
-                class="text-xs font-semibold uppercase tracking-wide"
+                class="text-xs font-semibold uppercase tracking-wide truncate"
                 id="campus-trigger-name"
                 >${(
                   campusOptions.find((o) => o.id === activeCampusId)?.name ||
@@ -591,17 +881,14 @@ export function renderTemplate(state: DialogState): TemplateResult {
                 ).toUpperCase()}</span
               >
               <span
-                id="totals-badge"
-                class="text-xs font-medium opacity-70 whitespace-nowrap tabular-nums font-mono"
-                style="display:none"
-                data-tip="Total taken / Total seats"
-                data-tip-size="14px"
-              ></span>
+                class="campus-nav-chevron size-3 flex-shrink-0 flex items-center justify-center opacity-60"
+                aria-hidden="true"
+                >${unsafeHTML(
+                  CHEVRON_DOWN_SVG.replace("<svg", '<svg width="12" height="12"'),
+                )}</span
+              >
             </button>
-            <div
-              id="campus-menu"
-              style="display:none;position:absolute;left:0;top:calc(100% + 4px);z-index:50;width:13rem;max-height:min(18rem,60vh);overflow:auto;border-radius:8px;background:var(--color-base-100);border:1px solid var(--color-base-300);box-shadow:0 6px 16px rgba(0,0,0,.28);padding:4px;"
-            >
+            <div id="campus-menu" class="ft-popover campus-menu">
               ${campusOptions.map(
                 (o) =>
                   html`<button
@@ -621,156 +908,70 @@ export function renderTemplate(state: DialogState): TemplateResult {
               )}
             </div>
           </div>
+          <span
+            id="totals-badge"
+            class="badge badge-sm font-mono tabular-nums opacity-70 whitespace-nowrap"
+            style="display:none"
+            data-tip="Total taken / Total usable seats"
+            data-tip-size="14px"
+          ></span>
           <div
             class="clusters-tabs-host"
             style="position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;"
           ></div>
-          ${state.settingsInline
-            ? html`<div
-                id="settings-inline"
-                class="flex items-center gap-2 shrink-0"
-              >
-                <div
-                  class="w-px h-5 bg-base-content/20 shrink-0"
-                  aria-hidden="true"
-                ></div>
-                <div
-                  id="default-cluster-row"
-                  style="display:${ownCampus ? "" : "none"}"
-                >
-                  <select
-                    class="select select-accent select-sm w-40"
-                    id="default-cluster-select"
-                    data-tip="Default cluster"
-                    data-tip-size="14px"
-                  >
-                    ${renderDefaultOptions(state)}
-                  </select>
-                </div>
-                <button
-                  class="btn btn-sm gap-2 ${showMarkers
-                    ? "btn-accent"
-                    : "btn-ghost"}"
-                  style="display:${state.markersAvailable
-                    ? ""
-                    : "none"};${showMarkers
-                    ? "border-color: var(--color-accent)"
-                    : ""}"
-                  id="markers-btn"
-                  data-tip="Toggle chair markers"
-                  data-tip-size="14px"
-                >
-                  <span>Markers</span>
-                  <span class="text-xs opacity-50"
-                    >${showMarkers ? "ON" : "OFF"}</span
-                  >
-                </button>
-                <button
-                  class="btn btn-circle btn-ghost btn-sm"
-                  id="map-tour-btn"
-                  data-tip="Show the map tour"
-                  data-tip-size="14px"
-                >
-                  <span
-                    class="size-5 rounded-full bg-base-300 text-base-content text-xs font-bold flex items-center justify-center"
-                    >?</span
-                  >
-                </button>
-              </div>`
-            : ""}
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          ${state.settingsInline
-            ? ""
-            : html`<div style="position:relative;">
-                <button
-                  type="button"
-                  id="settings-btn"
-                  class="btn btn-circle btn-ghost btn-sm"
-                  data-tip="Settings"
-                  data-tip-size="14px"
-                >
-                  ${unsafeHTML(
-                    SETTINGS_SVG.replace(
-                      "<svg",
-                      '<svg width="16" height="16"',
-                    ).replace('stroke="#fff"', 'stroke="currentColor"'),
-                  )}
-                </button>
-                <div
-                  id="settings-menu"
-                  style="display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:50;width:15rem;border-radius:8px;background:var(--color-base-100);border:1px solid var(--color-base-300);box-shadow:0 6px 16px rgba(0,0,0,.28);padding:10px 8px;"
-                >
-                  <div
-                    id="default-cluster-row"
-                    style="display:${ownCampus ? "" : "none"}"
-                  >
-                    <span
-                      class="text-xs font-semibold uppercase tracking-wide opacity-60 block mb-1"
-                      >Default cluster</span
-                    >
-                    <select
-                      class="select select-accent select-sm w-full"
-                      id="default-cluster-select"
-                      data-tip="Default cluster"
-                      data-tip-size="14px"
-                    >
-                      ${renderDefaultOptions(state)}
-                    </select>
-                  </div>
-                  <button
-                    class="btn btn-sm w-full mt-2 justify-between ${showMarkers
-                      ? "btn-accent"
-                      : "btn-ghost"}"
-                    style="display:${state.markersAvailable
-                      ? ""
-                      : "none"};${showMarkers
-                      ? "border-color: var(--color-accent)"
-                      : ""}"
-                    id="markers-btn"
-                    data-tip="Toggle chair markers"
-                    data-tip-size="14px"
-                  >
-                    <span>Show chair markers</span>
-                    <span class="text-xs opacity-50"
-                      >${showMarkers ? "ON" : "OFF"}</span
-                    >
-                  </button>
-                  <button
-                    class="btn btn-sm w-full mt-2 justify-between"
-                    id="map-tour-btn"
-                    data-tip="Show the map tour"
-                    data-tip-size="14px"
-                  >
-                    <span>How to use the map</span>
-                    <span
-                      class="size-5 rounded-full bg-base-300 text-base-content text-xs font-bold flex items-center justify-center"
-                      >?</span
-                    >
-                  </button>
-                </div>
-              </div>`}
           <button
+            type="button"
+            id="settings-btn"
             class="btn btn-circle btn-ghost btn-sm"
-            id="maximize-btn"
-            data-tip="Maximize"
+            aria-label="Map settings"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="settings-panel"
+            data-tip="Settings"
             data-tip-size="14px"
           >
-            <span class="maximize-icon">
-              ${unsafeHTML(
-                MAXIMIZE_SVG.replace("<svg", '<svg width="16" height="16"'),
-              )}
-            </span>
-            <span class="minimize-icon">
-              ${unsafeHTML(
-                MINIMIZE_SVG.replace("<svg", '<svg width="16" height="16"'),
-              )}
-            </span>
+            ${unsafeHTML(
+              SETTINGS_SVG.replace(
+                "<svg",
+                '<svg width="18" height="18"',
+              ).replace('stroke="#fff"', 'stroke="currentColor"'),
+            )}
           </button>
-          <button class="btn btn-circle btn-ghost btn-sm" id="close-btn">
-            ${unsafeHTML(X_SVG.replace("<svg", '<svg width="22" height="22"'))}
-          </button>
+          <div id="window-controls" class="window-controls">
+            <button
+              class="window-max btn btn-circle btn-ghost btn-sm"
+              id="maximize-btn"
+              aria-label="Maximize"
+              data-tip="Maximize"
+              data-tip-size="14px"
+            >
+              <span class="maximize-icon">
+                ${unsafeHTML(
+                  MAXIMIZE_SVG.replace("<svg", '<svg width="16" height="16"'),
+                )}
+              </span>
+              <span class="minimize-icon">
+                ${unsafeHTML(
+                  MINIMIZE_SVG.replace("<svg", '<svg width="16" height="16"'),
+                )}
+              </span>
+            </button>
+            <button
+              class="window-close btn btn-circle btn-ghost btn-sm"
+              id="close-btn"
+              aria-label="Close the cluster map"
+              data-tip="Close"
+              data-tip-size="14px"
+            >
+              ${unsafeHTML(
+                X_SVG.replace("<svg", '<svg width="22" height="22"'),
+              )}
+            </button>
+          </div>
         </div>
+        ${renderSettingsPanel(state)}
       </div>
       <div class="relative flex-1 min-h-0 mx-3 mb-3 mt-2">
         <div id="map-area-clip" class="rounded-lg overflow-hidden h-full">
@@ -813,10 +1014,7 @@ export function renderTemplate(state: DialogState): TemplateResult {
             >
             <span class="text-xs font-semibold leading-none">Legend</span>
           </button>
-          <div
-            id="legend-menu"
-            style="display:none;position:absolute;bottom:calc(100% + 6px);left:0;z-index:50;width:15rem;border-radius:8px;background:var(--color-base-100);border:1px solid var(--color-base-300);box-shadow:0 6px 16px rgba(0,0,0,.28);padding:8px;"
-          >
+          <div id="legend-menu" class="ft-popover legend-menu">
             ${renderLegendItems()}
           </div>
         </div>
@@ -827,114 +1025,77 @@ export function renderTemplate(state: DialogState): TemplateResult {
         >
           Tap a seat to report
         </div>
-        <button
+        <div
           id="updated-badge"
-          class="btn btn-accent btn-sm border border-base-content/20 absolute bottom-3 right-3 z-20"
-          style="display:none;width:80px;justify-content:flex-start"
-          data-tip="Reload occupancy"
-          data-tip-size="14px"
+          class="ft-overlay-pill is-static absolute bottom-3 right-3 z-20"
+          style="display:none"
         >
-          <span id="reload-icon" class="size-4 flex items-center justify-center"
-            >${unsafeHTML(RELOAD_SVG)}</span
-          >
-          <span
-            id="badge-text"
-            class="font-mono"
-            style="flex:1;text-align:center"
-          ></span>
-        </button>
+          <span id="badge-text">60s</span>
+        </div>
         <div
           id="top-left-badges"
           class="absolute top-2 left-2 z-20 flex items-center gap-2"
         >
-          <div
-            id="seat-count-badge"
-            class="text-xs tabular-nums font-mono font-medium bg-accent text-accent-content rounded-lg px-2 py-1 border border-accent"
-          >
+          <div id="seat-count-badge" class="ft-overlay-pill is-static">
             - / -
           </div>
           <div
             id="campus-time"
-            class="flex items-center gap-1 whitespace-nowrap text-xs tabular-nums font-mono font-medium bg-accent text-accent-content rounded-lg px-2 py-1 border border-accent"
+            class="ft-overlay-pill is-static gap-1 whitespace-nowrap"
             style="display:none"
           >
             <span
               id="campus-time-icon"
-              class="size-3 flex items-center justify-center"
+              class="size-4 flex items-center justify-center"
               >${unsafeHTML(CLOCK_SVG)}</span
             >
             <span id="campus-time-text"></span>
           </div>
-          <div
-            id="active-sort"
-            class="flex items-center gap-0.5 bg-accent text-accent-content rounded-lg px-1 py-0.5 border border-accent"
-            style="display:none"
-          >
-            <button
-              class="btn btn-ghost btn-xs text-accent-content gap-1"
-              id="sort-name"
-              data-tip="Sort by login"
-              data-tip-size="14px"
-            >
-              <span
-                class="sort-icon size-3 flex items-center justify-center"
-              ></span>
-              <span class="sort-label">Name</span>
-            </button>
-            <button
-              class="btn btn-ghost btn-xs text-accent-content gap-1"
-              id="sort-since"
-              data-tip="Sort by connection time"
-              data-tip-size="14px"
-            >
-              <span
-                class="sort-icon size-3 flex items-center justify-center"
-              ></span>
-              <span class="sort-label">Time</span>
-            </button>
-            <div class="w-px h-4 bg-accent-content/40"></div>
-            <button
-              class="btn btn-ghost btn-xs text-accent-content gap-1"
-              id="active-wifi-toggle"
-              data-tip="Show only Wi-Fi users"
-              data-tip-size="14px"
-            >
-              <span class="sort-label">Wi-Fi</span>
-            </button>
-          </div>
         </div>
         <div
           id="zoom-controls"
-          class="absolute top-2 right-6 z-20 flex items-center gap-1 bg-accent text-accent-content rounded-lg px-1 py-0.5 border border-accent"
+          class="ft-overlay-pill absolute top-2 right-2 z-20 gap-0.5 px-1"
         >
           <button
-            class="btn btn-ghost btn-xs text-xs text-accent-content"
+            class="btn btn-ghost btn-xs text-accent-content"
             id="zoom-reset"
-            data-tip="Reset zoom"
+            aria-label="Fit the map"
+            data-tip="Fit the map"
             data-tip-size="14px"
           >
-            <span class="size-3 flex items-center justify-center"
-              >${unsafeHTML(RESET_SVG)}</span
+            <span
+              class="size-4 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+              >${unsafeHTML(FIT_SVG)}</span
             >
           </button>
+          <div class="w-px h-4 bg-accent-content/40"></div>
           <button
-            class="btn btn-ghost btn-xs text-xs text-accent-content"
+            class="btn btn-ghost btn-xs text-accent-content"
             id="zoom-out"
+            aria-label="Zoom out"
             data-tip="Zoom out"
             data-tip-size="14px"
           >
-            −
+            <span
+              class="size-4 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+              >${unsafeHTML(MINUS_SVG)}</span
+            >
           </button>
-          <span class="zoom-pct text-xs tabular-nums font-mono w-10 text-center"
+          <span
+            class="zoom-pct text-xs tabular-nums font-mono w-9 text-center"
             >100%</span
           >
           <button
-            class="btn btn-ghost btn-xs text-xs text-accent-content"
+            class="btn btn-ghost btn-xs text-accent-content"
             id="zoom-in"
+            aria-label="Zoom in"
             data-tip="Zoom in"
             data-tip-size="14px"
           >
-            +
+            <span
+              class="size-4 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+              >${unsafeHTML(ZOOM_PLUS_SVG)}</span
+            >
           </button>
         </div>
       </div>

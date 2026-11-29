@@ -22,6 +22,22 @@ import { syncReportControls } from "./report-ui";
 import { loadClusterFriends } from "./friends";
 import { applyPlanCounts, PLAN_CLUSTER_ID } from "./plan";
 
+/** Connected users for the current Active-tab filter, sorted as configured. */
+export function pickActiveUsers(state: DialogState): OccupancyEntry[] {
+  const base =
+    state.activeFilter === "wifi"
+      ? state.wifiUsers
+      : state.activeFilter === "seats"
+        ? state.seatedUsers
+        : [...state.seatedUsers, ...state.wifiUsers];
+  return sortActiveUsers(
+    base,
+    state.activeSortMode,
+    state.activeNameDir,
+    state.activeSinceDir,
+  );
+}
+
 async function fetchOccupancy(
   campusId: string,
   signal?: AbortSignal,
@@ -61,15 +77,8 @@ export function applyOccupancy(
       workCopy.delete(host);
     }
   }
-  state.activeUsers = sortActiveUsers(
-    state.activeWifiOnly
-      ? state.wifiUsers
-      : [...workCopy.values(), ...state.wifiUsers],
-    state.activeSortMode,
-    state.activeNameDir,
-    state.activeSinceDir,
-  );
   state.seatedUsers = [...workCopy.values()];
+  state.activeUsers = pickActiveUsers(state);
   const activeVisible = state.activeUsers.length > 0;
   let clustersChanged = false;
   const activeChange = applyActivePresence(state.clusters, activeVisible);
@@ -201,27 +210,21 @@ export function applyOccupancy(
 }
 
 export async function loadOccupancy(state: DialogState, signal?: AbortSignal) {
-  const reloadIcon = state.shadow.getElementById("reload-icon");
-  if (reloadIcon) reloadIcon.classList.add("spinning");
-  try {
-    const [occupancy, reportsOk, friends] = await Promise.all([
-      fetchOccupancy(state.activeCampusId, signal),
-      state.canReport ? loadSeatReports() : Promise.resolve(false),
-      loadClusterFriends().catch(() => null),
-    ]);
-    if (friends) {
-      state.friends = friends.list;
-      state.me = friends.me;
-    }
-    // A rejected session (or a failed first read) hides the report layer.
-    if (state.canReport && !reportsOk) state.canReport = false;
-    state.occupancyCache = occupancy;
-    state.lastUpdated = Date.now();
-    applyOccupancy(state, occupancy);
-    syncReportControls(state);
-  } finally {
-    if (reloadIcon) reloadIcon.classList.remove("spinning");
+  const [occupancy, reportsOk, friends] = await Promise.all([
+    fetchOccupancy(state.activeCampusId, signal),
+    state.canReport ? loadSeatReports() : Promise.resolve(false),
+    loadClusterFriends().catch(() => null),
+  ]);
+  if (friends) {
+    state.friends = friends.list;
+    state.me = friends.me;
   }
+  // A rejected session (or a failed first read) hides the report layer.
+  if (state.canReport && !reportsOk) state.canReport = false;
+  state.occupancyCache = occupancy;
+  state.lastUpdated = Date.now();
+  applyOccupancy(state, occupancy);
+  syncReportControls(state);
 }
 
 function updateBadge(state: DialogState) {

@@ -798,28 +798,26 @@ export function renderTemplate(state: DialogState): TemplateResult {
               >Report</span
             >
           </button>
-          <div style="position:relative;">
-            <button
-              id="legend-btn"
-              type="button"
-              class="btn btn-sm btn-ghost gap-1 px-2 bg-base-100/90 backdrop-blur shadow"
-              aria-controls="legend-menu"
-              aria-expanded="false"
-              data-tip="What the markers mean"
-              data-tip-size="14px"
+          <button
+            id="legend-btn"
+            type="button"
+            class="btn btn-sm btn-ghost gap-1 px-2 bg-base-100/90 backdrop-blur shadow"
+            aria-controls="legend-menu"
+            aria-expanded="false"
+            data-tip="What the markers mean"
+            data-tip-size="14px"
+          >
+            <span
+              class="size-4 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+              >${unsafeHTML(CIRCLE_QUESTION_SVG)}</span
             >
-              <span
-                class="size-4 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
-                >${unsafeHTML(CIRCLE_QUESTION_SVG)}</span
-              >
-              <span class="text-xs font-semibold leading-none">Legend</span>
-            </button>
-            <div
-              id="legend-menu"
-              style="display:none;position:absolute;bottom:calc(100% + 6px);left:0;z-index:50;width:15rem;border-radius:8px;background:var(--color-base-100);border:1px solid var(--color-base-300);box-shadow:0 6px 16px rgba(0,0,0,.28);padding:8px;"
-            >
-              ${renderLegendItems()}
-            </div>
+            <span class="text-xs font-semibold leading-none">Legend</span>
+          </button>
+          <div
+            id="legend-menu"
+            style="display:none;position:absolute;bottom:calc(100% + 6px);left:0;z-index:50;width:15rem;border-radius:8px;background:var(--color-base-100);border:1px solid var(--color-base-300);box-shadow:0 6px 16px rgba(0,0,0,.28);padding:8px;"
+          >
+            ${renderLegendItems()}
           </div>
         </div>
         <div

@@ -7,6 +7,10 @@ import {
   showFloatingTooltip,
 } from "../../../utils/tooltip.ts";
 import { makeResizable } from "../../../utils/resizable-dialog.ts";
+import {
+  lockPageScroll,
+  unlockPageScroll,
+} from "../../../utils/modal-scroll-lock.ts";
 import { adoptShadowStyles } from "../../../utils/shadow-styles.ts";
 import { getEffectiveTheme } from "../theme/theme-manager.ts";
 import {
@@ -227,6 +231,7 @@ async function openStudentsDialogImpl() {
     }
     if (searchTimeout !== null) window.clearTimeout(searchTimeout);
     cleanupResize();
+    unlockPageScroll();
     dialog.close();
     dialog.remove();
   };
@@ -578,6 +583,7 @@ async function openStudentsDialogImpl() {
 
   rerender();
   document.body.appendChild(dialog);
+  lockPageScroll();
   dialog.showModal();
   await load();
 }

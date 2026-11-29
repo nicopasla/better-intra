@@ -994,24 +994,33 @@ export function renderStudentsDialogTemplate(
                 >Updated ${ago === "now" ? ago : ago + " ago"}</span
               >`
             : ""}
-          <button
-            class="btn btn-circle btn-ghost btn-sm"
-            data-tip="${isMaximized ? "Restore size" : "Maximize"}"
-            @click="${handlers.onToggleMaximize}"
-          >
-            ${unsafeHTML(
-              (isMaximized ? MINIMIZE_SVG : MAXIMIZE_SVG).replace(
-                "<svg",
-                '<svg width="16" height="16"',
-              ),
-            )}
-          </button>
-          <button
-            class="btn btn-circle btn-ghost btn-sm ml-auto"
-            @click="${handlers.onClose}"
-          >
-            ${unsafeHTML(X_SVG.replace("<svg", '<svg width="22" height="22"'))}
-          </button>
+          <div class="window-controls ml-auto">
+            <button
+              class="window-max btn btn-circle btn-ghost btn-sm ${isMaximized
+                ? "is-maximized"
+                : ""}"
+              data-tip="${isMaximized ? "Restore size" : "Maximize"}"
+              aria-label="${isMaximized ? "Restore size" : "Maximize"}"
+              @click="${handlers.onToggleMaximize}"
+            >
+              ${unsafeHTML(
+                (isMaximized ? MINIMIZE_SVG : MAXIMIZE_SVG).replace(
+                  "<svg",
+                  '<svg width="16" height="16"',
+                ),
+              )}
+            </button>
+            <button
+              class="window-close btn btn-circle btn-ghost btn-sm"
+              aria-label="Close"
+              data-tip="Close"
+              @click="${handlers.onClose}"
+            >
+              ${unsafeHTML(
+                X_SVG.replace("<svg", '<svg width="22" height="22"'),
+              )}
+            </button>
+          </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 px-3 pb-3">
           <input

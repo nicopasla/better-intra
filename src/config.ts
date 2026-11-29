@@ -4,6 +4,8 @@
  * their types, default values, and the logic for retrieving them from storage.
  */
 
+import { readStored } from "./utils/storage-cache.ts";
+
 /** A single mode's custom theme palette: role id -> hex color ("" = use default). */
 export type CustomThemePalette = Record<string, string>;
 
@@ -488,22 +490,23 @@ export const STATE_KEYS = {
 export const getConfig = async <T extends ConfigKey>(
   key: T,
 ): Promise<BetterIntraConfig[T]> => {
-  const res = await chrome.storage.local.get(key);
-  return normalizeConfigValue(key, res ? res[key] : undefined);
+  const res = await readStored([key]);
+  return normalizeConfigValue(key, res[key]);
 };
 
 /**
- * Batched variant of getConfig(): one storage round-trip for several keys.
+ * Batched variant of getConfig(): at most one storage round-trip for several
+ * keys (none once they are cached, see utils/storage-cache.ts).
  * Prefer it when a feature needs many settings at once; awaiting getConfig()
  * fifteen times in a row used to add fifteen serial IPC calls on start-up.
  */
 export const getConfigMany = async <K extends ConfigKey>(
   keys: readonly K[],
 ): Promise<Pick<BetterIntraConfig, K>> => {
-  const res = await chrome.storage.local.get([...keys]);
+  const res = await readStored(keys);
   const out = {} as Pick<BetterIntraConfig, K>;
   for (const key of keys) {
-    out[key] = normalizeConfigValue(key, res ? res[key] : undefined);
+    out[key] = normalizeConfigValue(key, res[key]);
   }
   return out;
 };

@@ -34,7 +34,7 @@ import {
 } from "./map-dialog/tour.ts";
 import { hasCloudSession, SEAT_REPORT_CAMPUS } from "./map-dialog/reports.ts";
 import { loadClusterFriends } from "./map-dialog/friends.ts";
-import { setReportMode } from "./map-dialog/report-ui.ts";
+import { closeLegendMenu, setReportMode } from "./map-dialog/report-ui.ts";
 import { findClusterForPlanZone } from "./map-dialog/plan.ts";
 
 export {
@@ -350,11 +350,6 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
     const legendBtn = shadow.getElementById(
       "legend-btn",
     ) as HTMLElement | null;
-    const closeLegend = () => {
-      if (legendMenu) legendMenu.style.display = "none";
-      legendBtn?.setAttribute("aria-expanded", "false");
-      legendBtn?.setAttribute("data-tip", "What the markers mean");
-    };
 
     if (legendBtn && path.includes(legendBtn)) {
       if (legendMenu) {
@@ -376,7 +371,7 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
     if (campusOption && campusOption.dataset.campusId) {
       if (campusMenu) campusMenu.style.display = "none";
       if (settingsMenu) settingsMenu.style.display = "none";
-      closeLegend();
+      closeLegendMenu(state);
       loadCampus(state, campusOption.dataset.campusId, abortController.signal);
       return;
     }
@@ -386,7 +381,7 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
           campusMenu.style.display === "none" ? "block" : "none";
       }
       if (settingsMenu) settingsMenu.style.display = "none";
-      closeLegend();
+      closeLegendMenu(state);
       return;
     }
     if (settingsBtn && path.includes(settingsBtn)) {
@@ -396,14 +391,14 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
         if (willOpen) positionMenu(settingsMenu, settingsBtn);
       }
       if (campusMenu) campusMenu.style.display = "none";
-      closeLegend();
+      closeLegendMenu(state);
       return;
     }
 
     const tourBtn = shadow.getElementById("map-tour-btn");
     if (tourBtn && path.includes(tourBtn)) {
       if (settingsMenu) settingsMenu.style.display = "none";
-      closeLegend();
+      closeLegendMenu(state);
       void startClusterDialogTour(state);
       return;
     }
@@ -411,7 +406,7 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
       (el) => el instanceof HTMLElement && el.id === "report-btn",
     );
     if (reportBtn) {
-      closeLegend();
+      closeLegendMenu(state);
       setReportMode(state, !state.reportMode);
       return;
     }
@@ -420,7 +415,7 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
       legendMenu.style.display !== "none" &&
       !path.includes(legendMenu)
     ) {
-      closeLegend();
+      closeLegendMenu(state);
     }
     if (
       campusMenu &&

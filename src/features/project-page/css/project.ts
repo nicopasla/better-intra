@@ -256,16 +256,19 @@ export const PROJECT_CSS = `
   overflow: hidden;
 }
 .ft-pp-charts-toggle {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 8px 0 14px;
-  padding: 6px 12px;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 2.4rem;
+  margin: 12px auto 16px;
+  padding: 8px 18px;
   border-radius: 10px;
   border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
   background: color-mix(in srgb, Canvas 88%, CanvasText 12%);
   color: inherit;
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -275,8 +278,8 @@ export const PROJECT_CSS = `
 .ft-pp-charts-toggle::after {
   content: "";
   flex: none;
-  width: 0.9rem;
-  height: 0.9rem;
+  width: 1rem;
+  height: 1rem;
   background: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
     center / contain no-repeat;
@@ -286,5 +289,57 @@ export const PROJECT_CSS = `
 }
 .ft-pp-charts-toggle[aria-expanded="true"]::after {
   transform: rotate(180deg);
+}
+
+/* Registration statistics under the project ("N attempts / by M students…"):
+   one card, hairline-separated rows, the "never subscribed" link as a chip. */
+.ft-pp-registrations {
+  margin: 16px 0;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 14%, transparent);
+  background: color-mix(in srgb, Canvas 94%, CanvasText 6%);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.ft-pp-registrations hr {
+  display: none;
+}
+.ft-pp-registrations p {
+  margin: 0;
+  padding: 8px 0;
+}
+.ft-pp-registrations p + p {
+  border-top: 1px solid color-mix(in srgb, CanvasText 10%, transparent);
+}
+.ft-pp-registrations p:empty {
+  display: none;
+}
+/* Leave the icons exactly as Intra draws them (font/SVG); only add the gap
+   between each icon and the text that follows it. */
+.ft-pp-registrations p > span[class*="icon-"]:empty {
+  margin-right: 7px;
+}
+.ft-pp-registrations p > span[class*="icon-"]:not(:empty)::before {
+  margin-right: 7px;
+}
+.ft-pp-registrations p > span[class*="icon-"] > svg {
+  margin-right: 7px;
+  vertical-align: middle;
+}
+.ft-pp-registrations a {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--theme-color, #00babc) 55%, transparent);
+  background: color-mix(in srgb, var(--theme-color, #00babc) 14%, transparent);
+  color: var(--theme-color, #00babc) !important;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.ft-pp-registrations a:hover {
+  background: color-mix(in srgb, var(--theme-color, #00babc) 24%, transparent);
 }
 `;

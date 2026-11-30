@@ -7,6 +7,7 @@ import { SIDEBAR_CSS } from "./css/sidebar.ts";
 import { initChartCollapse } from "./decorators/chart-collapse.ts";
 import { initNavbarPin } from "./decorators/navbar-pin.ts";
 import { decorateOutstandingRatings } from "./decorators/outstanding-star.ts";
+import { decorateRegistrationsStats } from "./decorators/registrations-stats.ts";
 import { decorateSummaryFacts } from "./decorators/summary-facts.ts";
 import { initGraphFit } from "./graph/fit.ts";
 import { initGraphHelp } from "./graph/help.ts";
@@ -29,6 +30,7 @@ let watching = false;
 function refresh(): void {
   initNavbarPin();
   decorateSummaryFacts();
+  decorateRegistrationsStats();
   decorateOutstandingRatings();
   initChartCollapse();
   initGraphHelp();

@@ -309,6 +309,11 @@ export const PROJECT_CSS = `
   transform: rotate(180deg);
 }
 
+/* The project panel follows the same corner language as the cards. */
+#project-show {
+  border-radius: 10px;
+}
+
 /* Project header: owner link, project name and the settings gear on one row. */
 .project-header {
   margin: 0 0 18px;

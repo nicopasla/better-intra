@@ -291,6 +291,59 @@ export const PROJECT_CSS = `
   transform: rotate(180deg);
 }
 
+/* Project header: owner link, project name and the settings gear on one row. */
+.project-header {
+  margin: 0 0 18px;
+}
+.project-header h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.project-header h3 > a {
+  color: inherit;
+  text-decoration: none;
+}
+/* "USER's" is the owner: keep it small and muted, the project name carries. */
+.project-header h3 > a:first-child {
+  font-size: 0.9rem;
+  font-weight: 600;
+  opacity: 0.6;
+}
+.project-header h3 > a:first-child:hover {
+  opacity: 1;
+}
+.project-header .grey {
+  display: none;
+}
+/* Settings gear: same chip language as the other action buttons. */
+.project-header .project-dropdown {
+  margin-left: auto;
+}
+.project-header .project-dropdown > .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  color: inherit;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+.project-header .project-dropdown > .btn:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
 /* Project description: small section labels and comfortable copy. */
 .project-description {
   line-height: 1.6;

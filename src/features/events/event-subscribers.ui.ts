@@ -121,6 +121,17 @@ function pinCloseLeft(row: HTMLElement): HTMLElement | null {
   return closeBtn;
 }
 
+/** Keeps the remaining actions on the right once Close sits on the left. */
+function pushActionsRight(
+  row: HTMLElement,
+  closeBtn: HTMLElement | null,
+): void {
+  const firstOther = Array.from(
+    row.querySelectorAll<HTMLElement>("button, a"),
+  ).find((el) => el !== closeBtn);
+  firstOther?.style.setProperty("margin-left", "auto", "important");
+}
+
 /** Fallback for dialogs without a Subscribe button (e.g. exams). */
 function findCloseRow(): { row: HTMLElement } | null {
   for (const btn of document.querySelectorAll<HTMLElement>("button, a")) {
@@ -542,12 +553,7 @@ export function scanEventDialog(): void {
     // Dialogs with no Subscribe button (exams) still get Close on the left.
     const closeRow = findCloseRow();
     const closeBtn = closeRow ? pinCloseLeft(closeRow.row) : null;
-    if (closeRow && closeBtn) {
-      const firstOther = Array.from(
-        closeRow.row.querySelectorAll<HTMLElement>("button, a"),
-      ).find((el) => el !== closeBtn);
-      firstOther?.style.setProperty("margin-left", "auto", "important");
-    }
+    if (closeRow) pushActionsRight(closeRow.row, closeBtn);
     return;
   }
 
@@ -565,6 +571,8 @@ export function scanEventDialog(): void {
     actions.row.parentElement
       ?.querySelector<HTMLElement>(`#${PANEL_ID}`)
       ?.remove();
+    // Nothing pins the remaining buttons right now that ours is gone.
+    pushActionsRight(actions.row, closeBtn);
   } else {
     if (!button) {
       button = document.createElement("button");

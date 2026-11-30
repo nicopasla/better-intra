@@ -489,14 +489,66 @@ export const PROJECT_CSS = `
   text-transform: uppercase;
   opacity: 0.55;
 }
-/* Git repository: one pill holding the clone URL and the copy button. */
-.team-repo .input-group {
+/* Git URL field, wherever Intra renders it: the URL takes the whole row. */
+.input-group:has(> input[data-git-url]) {
   display: flex;
   align-items: stretch;
+  width: 100%;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
   border-radius: 10px;
   background: color-mix(in srgb, CanvasText 4%, transparent);
+}
+input[data-git-url] {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.2rem;
+  padding: 6px 10px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: inherit;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+}
+.input-group:has(> input[data-git-url]) > .input-group-addon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0 !important;
+  border-left: 1px solid color-mix(in srgb, CanvasText 12%, transparent) !important;
+  border-radius: 0 !important;
+  padding: 0 12px;
+  background: color-mix(in srgb, CanvasText 8%, transparent) !important;
+  color: inherit;
+  cursor: pointer;
+}
+.input-group:has(> input[data-git-url]) > .input-group-addon:hover {
+  background: color-mix(in srgb, CanvasText 14%, transparent) !important;
+}
+
+/* Git repository: one pill holding the clone URL and the copy button. */
+.team-repo {
+  width: 100%;
+}
+.team-repo .input-group {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, CanvasText 4%, transparent);
+}
+.team-repo a {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .team-repo .form-control {
   flex: 1 1 auto;

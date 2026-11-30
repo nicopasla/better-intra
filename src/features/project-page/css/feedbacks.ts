@@ -130,35 +130,55 @@ export const FEEDBACKS_CSS = `
   opacity: 0.85;
 }
 
-/* Team members: rounded avatar chips with the leader / role marks beside. */
+/* Team members: small cards with the picture and the login. */
+.ft-pp-team-users {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.ft-pp-team-users .team-user-item {
+  margin: 0;
+}
 .team-user-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 12px;
+  min-width: 12rem;
+  margin: 0 10px 10px 0;
+  padding: 10px 16px 10px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 14%, transparent);
+  background: color-mix(in srgb, Canvas 94%, CanvasText 6%);
+  vertical-align: middle;
+  cursor: pointer;
 }
 .team-user-item .bg-image-item {
   display: block;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 10px !important;
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 12px !important;
   background-size: cover;
   background-position: center;
+}
+.ft-pp-user-name {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 .team-user-item-actions {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  margin-left: auto;
 }
 .team-user-item .leader-user {
   color: #f0c419;
-  font-size: 0.9rem;
+  font-size: 1.05rem;
   line-height: 1;
-}
-.team-user-item .team-user-role {
-  width: 1.4rem;
-  height: 1.4rem;
-  border-radius: 8px !important;
-  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
 /* Pagination: chips instead of Bootstrap's glued blocks. */

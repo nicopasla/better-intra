@@ -11,6 +11,7 @@ import { decorateRegistrationsStats } from "./decorators/registrations-stats.ts"
 import { decorateSkillLists } from "./decorators/skill-chips.ts";
 import { decorateSummaryFacts } from "./decorators/summary-facts.ts";
 import { decorateTeamFeedback } from "./decorators/team-feedback.ts";
+import { decorateTeamUsers } from "./decorators/team-users.ts";
 import { initGraphFit } from "./graph/fit.ts";
 import { initGraphHelp } from "./graph/help.ts";
 import { initGraphDescription } from "./graph/description.ts";
@@ -36,6 +37,7 @@ function refresh(): void {
   decorateRegistrationsStats();
   decorateSkillLists();
   decorateTeamFeedback();
+  decorateTeamUsers();
   decorateOutstandingRatings();
   initChartCollapse();
   initGraphHelp();

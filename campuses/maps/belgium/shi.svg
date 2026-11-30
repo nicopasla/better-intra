@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="47 -57 488 961">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="33 -57 516 961">
 
   <style>
     .zone{fill:var(--zone-fill,#d5d5d5);stroke:var(--zone-stroke,#a5a8ab);stroke-width:1}
@@ -9,6 +9,8 @@
     .door{fill:var(--door-fill,#c98a2b)}
     .window{fill:var(--window-fill,#cfe9f7);stroke:var(--window-stroke,#5aa1c8);stroke-width:1}
     .pillar{fill:var(--pillar-fill,#7a8794)}
+    .entrance circle{fill:var(--entrance-fill,#00babc)}
+    .entrance text{fill:#fff;font-family:sans-serif;font-weight:700;text-anchor:middle;pointer-events:none}
     .exit rect{fill:var(--exit-fill,#2e9e5b)}
     .chair rect{fill:var(--chair-fill,#cfd8e0);stroke:var(--seat-stroke,#7b8896);stroke-width:1}
     .zone-text{fill:var(--zone-text,#4b5866);font-family:sans-serif;font-weight:600;text-anchor:middle;pointer-events:none}
@@ -374,19 +376,19 @@
   </g>
 
   <g class="text">
-    <text fill="#ccc" x="483" y="-14" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R12</text>
-    <text fill="#ccc" x="63" y="721" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">C1</text>
-    <text fill="#ccc" x="63" y="266" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">C2</text>
-    <text fill="#ccc" x="483" y="77" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R11</text>
-    <text fill="#ccc" x="483" y="154" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R10</text>
-    <text fill="#ccc" x="483" y="231" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R9</text>
-    <text fill="#ccc" x="483" y="308" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R8</text>
-    <text fill="#ccc" x="483" y="385" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R7</text>
-    <text fill="#ccc" x="483" y="462" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R6</text>
-    <text fill="#ccc" x="483" y="539" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R5</text>
-    <text fill="#ccc" x="483" y="616" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R4</text>
-    <text fill="#ccc" x="483" y="693" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R3</text>
-    <text fill="#ccc" x="483" y="770" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R2</text>
-    <text fill="#ccc" x="483" y="847" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R1</text>
+    <text fill="#ccc" x="497" y="-14" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R12</text>
+    <text fill="#ccc" x="49" y="721" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">C1</text>
+    <text fill="#ccc" x="49" y="266" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">C2</text>
+    <text fill="#ccc" x="497" y="77" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R11</text>
+    <text fill="#ccc" x="497" y="154" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R10</text>
+    <text fill="#ccc" x="497" y="231" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R9</text>
+    <text fill="#ccc" x="497" y="308" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R8</text>
+    <text fill="#ccc" x="497" y="385" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R7</text>
+    <text fill="#ccc" x="497" y="462" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R6</text>
+    <text fill="#ccc" x="497" y="539" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R5</text>
+    <text fill="#ccc" x="497" y="616" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R4</text>
+    <text fill="#ccc" x="497" y="693" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R3</text>
+    <text fill="#ccc" x="497" y="770" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R2</text>
+    <text fill="#ccc" x="497" y="847" font-size="20" font-family="Source Code Pro, Helvetica, Arial, sans-serif" xml:space="preserve" font-weight="bold">R1</text>
   </g>
 </svg>

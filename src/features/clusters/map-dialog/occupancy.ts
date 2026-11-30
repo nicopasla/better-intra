@@ -24,12 +24,20 @@ import { applyPlanCounts, PLAN_CLUSTER_ID } from "./plan";
 
 /** Connected users for the current Active-tab filter, sorted as configured. */
 export function pickActiveUsers(state: DialogState): OccupancyEntry[] {
+  const everyone = [...state.seatedUsers, ...state.wifiUsers];
   const base =
     state.activeFilter === "wifi"
       ? state.wifiUsers
       : state.activeFilter === "seats"
         ? state.seatedUsers
-        : [...state.seatedUsers, ...state.wifiUsers];
+        : state.activeFilter === "friends"
+          ? everyone.filter((user) => {
+              const login = user.login.trim().toLowerCase();
+              return Boolean(
+                login && login !== state.me && state.friends.has(login),
+              );
+            })
+          : everyone;
   return sortActiveUsers(
     base,
     state.activeSortMode,

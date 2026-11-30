@@ -18,8 +18,8 @@ export interface ClusterInfo {
   svg?: string;
 }
 
-/** Active-tab user filter: everyone connected, cluster seats only, or Wi-Fi only. */
-export type ActiveFilter = "all" | "seats" | "wifi";
+/** Active-tab user filter: everyone connected, cluster seats, Wi-Fi or friends. */
+export type ActiveFilter = "all" | "seats" | "wifi" | "friends";
 
 export const CLUSTERS_JSON_URL = "https://meta.intra.42.fr/clusters.json";
 export const POLL_INTERVAL = 60_000;

@@ -544,6 +544,7 @@ const ACTIVE_FILTERS: { key: ActiveFilter; label: string }[] = [
   { key: "all", label: "All" },
   { key: "seats", label: "Seats" },
   { key: "wifi", label: "Wi-Fi" },
+  { key: "friends", label: "Friends" },
 ];
 
 /** Icon for a sort button, shared with the control sync in active-sort.ts. */
@@ -727,7 +728,7 @@ function activeCard(state: DialogState, user: OccupancyEntry): HTMLElement {
       unsafeHTML(
         FRIENDS_SVG.replace(
           "<svg",
-          'fill="currentColor" width="13" height="13"',
+          '<svg fill="currentColor" width="13" height="13"',
         ),
       ),
       friend,

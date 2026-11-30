@@ -59,7 +59,7 @@ describe("active list", () => {
     expect(root.querySelector(".active-toolbar")).not.toBeNull();
     expect(root.querySelectorAll(".active-toolbar-row")).toHaveLength(1);
     expect(root.querySelector(".active-search")).not.toBeNull();
-    expect(root.querySelectorAll("[data-active-filter]")).toHaveLength(3);
+    expect(root.querySelectorAll("[data-active-filter]")).toHaveLength(4);
     expect(root.querySelector(".active-count")?.textContent).toBe("2 online");
     expect(root.querySelector("#sort-name")).not.toBeNull();
     expect(root.querySelector("#sort-since")).not.toBeNull();

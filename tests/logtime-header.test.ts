@@ -61,7 +61,7 @@ describe("renderHeaderContent view switcher", () => {
     expect(dropdown?.classList.contains("lt-view-dropdown")).toBe(true);
   });
 
-  it("marks the switcher collapsed and shows 4 dropdown items when collapsed", () => {
+  it("marks the switcher collapsed and lists every view when collapsed", () => {
     const shadow = renderHeader({ collapsed: true });
     const switcher = shadow.querySelector(".lt-view-switcher");
     expect(switcher?.classList.contains("collapsed")).toBe(true);
@@ -72,7 +72,7 @@ describe("renderHeaderContent view switcher", () => {
       CALENDAR_VIEWS.length,
     );
     expect(menu?.textContent).toContain("Normal");
-    expect(menu?.textContent).toContain("Carousel");
+    expect(menu?.textContent).toContain("Heatmap");
   });
 
   it("marks the active view in the dropdown menu", () => {

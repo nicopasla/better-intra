@@ -10,12 +10,12 @@ import {
   setupScrollHandlers,
 } from "./dom.ts";
 import {
+  CALENDAR_VIEWS,
   renderContainer,
   renderHeaderContent,
   renderMonthCard,
   renderLoadMoreCard,
   renderYearLabel,
-  renderCarouselView,
 } from "./render.ts";
 import { renderCompactMonthGroup, MonthEntry, chunkMonths } from "./compact.ts";
 import { renderHeatmapCard } from "./heatmap.ts";
@@ -54,7 +54,6 @@ let loadMoreBefore: string | undefined;
 let loadMoreLoading = false;
 let restoreScrollLeft = -1;
 let skipScroll = false;
-let carouselYm: string | null = null;
 let viewOverflow = false;
 let headerResizeObserver: ResizeObserver | null = null;
 /** Events from the last full render, reused by view/settings re-renders. */
@@ -165,7 +164,11 @@ const getConfigs = async () => {
     rainbow_colors: resolveRainbowColors(c.LOGTIME_RAINBOW_PALETTE),
     disable_animations: c.DISABLE_ANIMATIONS,
     max_earnings: c.LOGTIME_MAX_EARNINGS,
-    calendar_view: c.LOGTIME_CALENDAR_VIEW,
+    calendar_view: CALENDAR_VIEWS.some(
+      (view) => view.id === c.LOGTIME_CALENDAR_VIEW,
+    )
+      ? c.LOGTIME_CALENDAR_VIEW
+      : "normal",
     show_streak: c.LOGTIME_SHOW_STREAK,
     font_scale: c.GENERAL_FONT_SCALE,
   };
@@ -447,38 +450,6 @@ function renderLogtime(
 
   if (CONFIG.calendar_view === "heatmap") {
     monthCards.push(renderHeatmapCard(stats, CONFIG));
-  } else if (CONFIG.calendar_view === "carousel" && monthKeys.length > 0) {
-    if (!carouselYm || !monthKeys.includes(carouselYm)) {
-      carouselYm = monthKeys[monthKeys.length - 1];
-    }
-    const index = monthKeys.indexOf(carouselYm);
-    const goTo = (ym: string) => {
-      carouselYm = ym;
-      skipScroll = true;
-      renderLogtime(stats, events);
-    };
-
-    monthCards.push(
-      renderCarouselView(
-        renderMonthCard(
-          carouselYm,
-          byMonth[carouselYm],
-          index === monthKeys.length - 1,
-          CONFIG,
-          events,
-        ),
-        {
-          canPrev: index > 0 || (!!loadOlder && !loadMoreLoading),
-          canNext: index < monthKeys.length - 1,
-          prevLabel: index > 0 ? "Previous month" : "Load older months",
-          nextLabel: "Next month",
-          loading: loadMoreLoading && index === 0,
-          onPrev: () =>
-            index > 0 ? goTo(monthKeys[index - 1]) : loadOlder?.(),
-          onNext: () => goTo(monthKeys[index + 1]),
-        },
-      ),
-    );
   } else if (CONFIG.calendar_view === "compact" && monthKeys.length > 1) {
     const lastYm = monthKeys[monthKeys.length - 1];
     const pastMonthEntries: MonthEntry[] = monthKeys
@@ -573,11 +544,7 @@ function renderLogtime(
     }
   }
 
-  if (
-    loadOlder &&
-    monthCards.length > 0 &&
-    CONFIG.calendar_view !== "carousel"
-  ) {
+  if (loadOlder && monthCards.length > 0) {
     monthCards.unshift(renderLoadMoreCard(loadOlder, loadMoreLoading));
   }
 
@@ -629,13 +596,7 @@ function renderLogtime(
     cancelAnimationFrame(heatmapScrollFrame);
     heatmapScrollFrame = null;
   }
-  if (scrollWrapper && CONFIG.calendar_view === "carousel") {
-    if (scrollHandlersCleanup) {
-      scrollHandlersCleanup();
-      scrollHandlersCleanup = null;
-    }
-    scrollWrapper.scrollLeft = 0;
-  } else if (scrollWrapper) {
+  if (scrollWrapper) {
     if (scrollHandlersCleanup) {
       scrollHandlersCleanup();
       scrollHandlersCleanup = null;

@@ -17,17 +17,6 @@
   touch-action: pan-x;
 }
 
-.log-slider-fixed.is-carousel {
-  overflow-x: hidden !important;
-  cursor: default;
-  touch-action: auto;
-}
-
-.log-slider-fixed.is-carousel .grid-centering-container {
-  width: 100%;
-  justify-content: center;
-}
-
 .grid-centering-container {
   display: flex;
   gap: 16px;
@@ -176,51 +165,6 @@
 
 .compact-month .day-cell {
   font-size: inherit;
-}
-
-.lt-carousel {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  width: 100%;
-}
-
-.lt-carousel-arrow {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  border: 1px solid var(--card-hairline);
-  background: var(--card-surface);
-  color: var(--color-base-content);
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    opacity 0.2s ease,
-    transform 0.15s ease;
-}
-
-.lt-carousel-arrow:hover:not(:disabled) {
-  background: var(--card-surface-strong);
-  transform: scale(1.06);
-}
-
-.lt-carousel-arrow:disabled {
-  opacity: 0.25;
-  cursor: default;
-}
-
-.lt-carousel-stage {
-  display: flex;
-  align-items: center;
-}
-
-.lt-carousel .month-card {
-  opacity: 1 !important;
 }
 
 .lt-view-switcher {

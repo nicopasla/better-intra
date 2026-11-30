@@ -37,6 +37,23 @@ export const PROJECT_CSS = `
 }
 
 
+/* Big actions on the projects landing page (HOLY GRAPH / LIST). */
+.btn.btn-xl,
+.text-center > .btn.btn-xl {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.6rem 1.4rem !important;
+  border-radius: 10px !important;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+.btn.btn-xl:hover {
+  filter: brightness(1.08);
+}
+
 /* Status box (subscribed / fail / success): same corner as every other chip. */
 .project-status-box,
 #project-show .project-status-box {

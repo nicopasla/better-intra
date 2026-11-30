@@ -305,7 +305,7 @@ function buildRouletteSection(
     for (const [dateStr, totalSum] of grouped) {
       const badge = document.createElement("span");
       badge.style.cssText =
-        "display: inline-flex; align-items: center; gap: 8px; background: rgba(34,197,94,0.1); color: rgb(34,197,94); font-size: 14px; font-weight: 600; padding: 6px 16px; border-radius: 999px; white-space: nowrap; font-family: var(--font-sans);";
+        "display: inline-flex; align-items: center; gap: 8px; background: rgba(34,197,94,0.1); color: rgb(34,197,94); font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 10px; white-space: nowrap; font-family: var(--font-sans);";
       const datePart = document.createElement("span");
       datePart.style.cssText =
         "opacity: 0.65; font-size: 13px; font-weight: 600;";

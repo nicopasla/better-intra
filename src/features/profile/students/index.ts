@@ -16,8 +16,6 @@ import { getEffectiveTheme } from "../theme/theme-manager.ts";
 import {
   INITIAL_VISIBLE_COUNT,
   WINDOW_STEP,
-  fetchPiscines,
-  fetchPisciners,
   fetchStudentsPage,
   fetchFutureStudents,
   poolIntakes,
@@ -31,7 +29,6 @@ import {
 } from "./template.ts";
 import type {
   FilterKey,
-  PiscineEntry,
   SortField,
   SortDir,
   StudentEntry,
@@ -100,7 +97,6 @@ async function openStudentsDialogImpl() {
   let filter: StudentsFilter = "none";
   let poolIntake: { month: number; year: number } | null = null;
   let poolYear: number | null = null;
-  let selectedPiscine: { year: number; month: number } | null = null;
 
   const toggleFilter = (key: FilterKey) => {
     filter = filter === key ? "none" : key;
@@ -165,9 +161,6 @@ async function openStudentsDialogImpl() {
   };
 
   let entries: StudentEntry[] = [];
-  let piscineList: PiscineEntry[] = [];
-  let piscineListLoading = false;
-  let piscineListLoaded = false;
   let loading = true;
   let loadingMore = false;
   let lastFetched = 0;
@@ -334,14 +327,7 @@ async function openStudentsDialogImpl() {
     loading = true;
     authError = false;
     rerender();
-    let res: Awaited<ReturnType<typeof fetchPisciners>>;
-    if (tab === "pisciners" && selectedPiscine) {
-      res = await fetchPisciners(selectedPiscine.year, selectedPiscine.month);
-    } else if (tab === "pisciners") {
-      res = null;
-    } else {
-      res = await fetchFutureStudents();
-    }
+    const res = await fetchFutureStudents();
     if (res?.unauthorized) {
       entries = [];
       lastFetched = 0;
@@ -364,27 +350,6 @@ async function openStudentsDialogImpl() {
     rerender();
   };
 
-  const loadPiscineList = async () => {
-    if (piscineListLoaded) {
-      rerender();
-      return;
-    }
-    piscineListLoading = true;
-    rerender();
-    const res = await fetchPiscines();
-    if (res?.unauthorized) {
-      piscineList = [];
-      authError = true;
-    } else if (res?.data) {
-      piscineList = res.data.data || [];
-    } else {
-      piscineList = [];
-    }
-    piscineListLoading = false;
-    piscineListLoaded = true;
-    rerender();
-  };
-
   const switchTab = async (t: StudentsTab) => {
     if (tab === t) return;
     tab = t;
@@ -393,12 +358,6 @@ async function openStudentsDialogImpl() {
     poolIntake = null;
     poolYear = null;
     visibleCount = INITIAL_VISIBLE_COUNT;
-    if (tab === "pisciners") {
-      selectedPiscine = null;
-      rerender();
-      await loadPiscineList();
-      return;
-    }
     rerender();
     await load();
   };
@@ -445,16 +404,6 @@ async function openStudentsDialogImpl() {
     },
     onLoadMore: () => {
       if (tab === "students") void loadStudentsPage(false);
-    },
-    onSelectPiscine: (year, month) => {
-      selectedPiscine = { year, month };
-      visibleCount = INITIAL_VISIBLE_COUNT;
-      void load();
-    },
-    onBackToPiscines: () => {
-      selectedPiscine = null;
-      visibleCount = INITIAL_VISIBLE_COUNT;
-      rerender();
     },
     onPoolIntake: (value) => {
       const intakes =
@@ -510,9 +459,6 @@ async function openStudentsDialogImpl() {
     filter,
     poolIntake,
     poolYear,
-    piscineList,
-    piscineListLoading,
-    selectedPiscine,
     entries,
     loading,
     loadingMore,

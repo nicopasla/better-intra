@@ -8,7 +8,7 @@ export const WINDOW_STEP = 90;
 
 export type SortField = "name" | "date";
 export type SortDir = "asc" | "desc";
-export type StudentsTab = "students" | "pisciners" | "new";
+export type StudentsTab = "students" | "new";
 export type StudentsView = "grid" | "list";
 export type StudentsFilter = "none" | "blackhole" | "alumni" | "freeze";
 export type FilterKey = "blackhole" | "alumni" | "freeze";
@@ -59,16 +59,6 @@ export interface StudentsPageParams {
   poolIntake: { month: number; year: number } | null;
   poolYear: number | null;
   query: string;
-}
-
-export interface PiscineEntry {
-  year: number;
-  month: number;
-}
-
-export interface PiscinesResponse {
-  cached_at?: number;
-  data?: PiscineEntry[];
 }
 
 export interface Intake {
@@ -239,7 +229,7 @@ export function sortEntries(
   dateDir: SortDir,
 ): StudentEntry[] {
   return [...list].sort((a, b) => {
-    if (tab !== "pisciners" && sortField === "date") {
+    if (sortField === "date") {
       const at = tab === "new" ? poolTimestamp(a) : beginTimestamp(a);
       const bt = tab === "new" ? poolTimestamp(b) : beginTimestamp(b);
       const diff = bt - at;
@@ -275,7 +265,6 @@ export function poolYearOptions(
 }
 
 async function fetchEndpoint(
-  path: "students" | "pisciners",
   params: URLSearchParams,
 ): Promise<{ data?: StudentsResponse; unauthorized?: boolean } | null> {
   try {
@@ -286,7 +275,7 @@ async function fetchEndpoint(
     params.set("_", String(Date.now()));
     params.set("login", await hashLogin(cloudLogin));
 
-    const res = await workerFetch(`/api/v1/${path}?${params}`, { token });
+    const res = await workerFetch(`/api/v1/students?${params}`, { token });
     if (res.status === 401) return { unauthorized: true };
     if (!res.ok) return null;
     const json = (await res.json()) as StudentsResponse | StudentEntry[];
@@ -301,7 +290,7 @@ export async function fetchStudents(): Promise<{
   data?: StudentsResponse;
   unauthorized?: boolean;
 } | null> {
-  return fetchEndpoint("students", new URLSearchParams());
+  return fetchEndpoint(new URLSearchParams());
 }
 
 export async function fetchStudentsPage(params: StudentsPageParams): Promise<{
@@ -334,43 +323,6 @@ export async function fetchStudentsPage(params: StudentsPageParams): Promise<{
     if (res.status === 401) return { unauthorized: true };
     if (!res.ok) return null;
     return { data: (await res.json()) as StudentsPageResponse };
-  } catch {
-    return null;
-  }
-}
-
-export async function fetchPisciners(
-  year: number,
-  month: number,
-): Promise<{
-  data?: StudentsResponse;
-  unauthorized?: boolean;
-} | null> {
-  const params = new URLSearchParams({
-    year: String(year),
-    month: String(month),
-  });
-  return fetchEndpoint("pisciners", params);
-}
-
-export async function fetchPiscines(): Promise<{
-  data?: PiscinesResponse;
-  unauthorized?: boolean;
-} | null> {
-  try {
-    const cloudLogin = await getConfig("CLOUD_LOGIN");
-    const token = await getConfig("CLOUD_TOKEN");
-    if (!cloudLogin || !token) return { unauthorized: true };
-
-    const params = new URLSearchParams({
-      _: String(Date.now()),
-      login: await hashLogin(cloudLogin),
-    });
-
-    const res = await workerFetch(`/api/v1/piscines?${params}`, { token });
-    if (res.status === 401) return { unauthorized: true };
-    if (!res.ok) return null;
-    return { data: (await res.json()) as PiscinesResponse };
   } catch {
     return null;
   }

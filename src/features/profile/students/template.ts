@@ -42,7 +42,6 @@ import {
 } from "./data.ts";
 import type {
   FilterKey,
-  PiscineEntry,
   SortField,
   SortDir,
   StudentEntry,
@@ -62,9 +61,6 @@ export interface StudentsTemplateState {
   filter: StudentsFilter;
   poolIntake: { month: number; year: number } | null;
   poolYear: number | null;
-  piscineList: PiscineEntry[];
-  piscineListLoading: boolean;
-  selectedPiscine: { year: number; month: number } | null;
   entries: StudentEntry[];
   loading: boolean;
   loadingMore: boolean;
@@ -84,10 +80,9 @@ export interface StudentsTemplateState {
 export const STUDENTS_TAB_LABELS: Record<StudentsTab, string> = {
   students: "Students",
   new: "Future students",
-  pisciners: "Pisciners",
 };
 
-const STUDENTS_TAB_ORDER: StudentsTab[] = ["students", "new", "pisciners"];
+const STUDENTS_TAB_ORDER: StudentsTab[] = ["students", "new"];
 
 export interface StudentsTemplateHandlers {
   onSwitchTab: (tab: StudentsTab) => void;
@@ -96,8 +91,6 @@ export interface StudentsTemplateHandlers {
   onToggleFilter: (key: FilterKey) => void;
   onClose: () => void;
   onSearchInput: (value: string) => void;
-  onSelectPiscine: (year: number, month: number) => void;
-  onBackToPiscines: () => void;
   onPoolIntake: (value: number) => void;
   onPoolYear: (value: number) => void;
   onClearFilters: () => void;
@@ -263,60 +256,6 @@ function renderConnectBanner(onConnect: () => void): TemplateResult {
   `;
 }
 
-function renderPiscineCalendar(
-  state: StudentsTemplateState,
-  handlers: StudentsTemplateHandlers,
-): TemplateResult {
-  const { piscineList } = state;
-  const years = [...new Set(piscineList.map((p) => p.year))].sort(
-    (a, b) => b - a,
-  );
-
-  if (years.length === 0) {
-    return html`<div class="text-center p-6 text-base-content/50">
-      No piscine data
-    </div>`;
-  }
-
-  return html`
-    <div class="flex flex-col gap-5">
-      ${years.map((year) => {
-        const months = piscineList
-          .filter((p) => p.year === year)
-          .map((p) => p.month)
-          .sort((a, b) => a - b);
-        return html`<div>
-          <div class="piscine-cal-head flex items-center gap-2 mb-2 px-1">
-            <span
-              class="piscine-cal-year badge badge-lg badge-primary font-mono font-bold"
-            >
-              ${year}
-            </span>
-            <span
-              class="piscine-cal-count badge badge-lg badge-accent font-mono"
-              >${months.length} piscines</span
-            >
-          </div>
-          <div class="grid">
-            ${months.map(
-              (m) =>
-                html`<div
-                  class="row piscine-card"
-                  @click="${() => handlers.onSelectPiscine(year, m)}"
-                >
-                  <span class="piscine-card__month"
-                    >${piscineMonthName(m)}</span
-                  >
-                  <span class="piscine-card__year">${year}</span>
-                </div>`,
-            )}
-          </div>
-        </div>`;
-      })}
-    </div>
-  `;
-}
-
 export function renderStudentsDialogTemplate(
   state: StudentsTemplateState,
   handlers: StudentsTemplateHandlers,
@@ -324,9 +263,6 @@ export function renderStudentsDialogTemplate(
   const { currentTheme, tab, view, sortField, nameDir, dateDir, filter } =
     state;
   const {
-    piscineList,
-    piscineListLoading,
-    selectedPiscine,
     poolIntake,
     poolYear,
     entries,
@@ -348,7 +284,7 @@ export function renderStudentsDialogTemplate(
   const hasActiveFilters =
     filter !== "none" || poolIntake != null || poolYear != null;
   const showPoolFilter = tab === "students" || tab === "new";
-  const showRosterControls = tab !== "pisciners" || selectedPiscine != null;
+  const showRosterControls = true;
   const ago = lastFetched ? formatTimeAgo(lastFetched) : "";
   const normalize = (s: string) =>
     s
@@ -410,44 +346,22 @@ export function renderStudentsDialogTemplate(
     ? statusBadge.badgeClass
     : "badge-success";
   const activeBadgeTip = statusBadge ? statusBadge.tip : "Active students";
-  const showPiscineGrid = tab === "pisciners" && selectedPiscine == null;
-  const piscineCount = showPiscineGrid ? piscineList.length : 0;
-  const cursusLabel =
-    tab === "pisciners"
-      ? "Piscine Brussels"
-      : tab === "new"
-        ? "Future students"
-        : "42 Cursus";
-  const countLabel =
-    tab === "pisciners"
-      ? selectedPiscine
-        ? "pisciners"
-        : "piscines"
-      : tab === "new"
-        ? "future students"
-        : "students";
-  const countValue = showPiscineGrid
-    ? piscineCount
-    : isPaged
-      ? baseTotal
-      : intakeFiltered.length;
+  const cursusLabel = tab === "new" ? "Future students" : "42 Cursus";
+  const countLabel = tab === "new" ? "future students" : "students";
+  const countValue = isPaged ? baseTotal : intakeFiltered.length;
   const emptyBase = isPaged ? baseTotal === 0 : entries.length === 0;
   const dateLabel =
-    tab === "pisciners"
-      ? selectedPiscine
-        ? `${piscineMonthName(selectedPiscine.month)} ${selectedPiscine.year}`
-        : "all piscines"
-      : tab === "new"
-        ? futureGroups.length > 0
-          ? futureGroups.map((i) => i.label).join(" · ")
-          : "future students"
-        : "all students";
+    tab === "new"
+      ? futureGroups.length > 0
+        ? futureGroups.map((i) => i.label).join(" · ")
+        : "future students"
+      : "all students";
   const renderAvatar = (r: StudentEntry) => html`
     <img class="avatar" src="${r.image_url}" alt="${r.login}" loading="lazy" />
   `;
 
   const renderStatusBadges = (r: StudentEntry) =>
-    html`${isBlackholed(r) && tab !== "pisciners"
+    html`${isBlackholed(r)
       ? html`<span
           class="blackhole-badge${view === "list" ? " with-text" : ""}"
           data-tip="${formatBlackholeDate(r.blackholed_at)}"
@@ -457,7 +371,7 @@ export function renderStudentsDialogTemplate(
           )}
           ${view === "list" ? formatShortDate(r.blackholed_at) : ""}
         </span>`
-      : ""}${isFrozen(r) && tab !== "new" && tab !== "pisciners"
+      : ""}${isFrozen(r) && tab !== "new"
       ? html`<span
           class="freeze-badge${view === "list" ? " with-text" : ""}"
           data-tip="Frozen"
@@ -467,7 +381,7 @@ export function renderStudentsDialogTemplate(
           )}
           ${view === "list" ? "Frozen" : ""}
         </span>`
-      : ""}${r.alumni && tab !== "pisciners"
+      : ""}${r.alumni
       ? html`<span
           class="alumni-badge${view === "list" ? " with-text" : ""}"
           data-tip="${formatAlumniDate(r.alumnized_at)}"
@@ -497,7 +411,7 @@ export function renderStudentsDialogTemplate(
     tab !== "new" && typeof r.level === "number"
       ? html`<span
           class="level-badge"
-          data-tip="Level in ${tab === "pisciners" ? "piscine" : "42 cursus"}"
+          data-tip="Level in 42 cursus"
         >
           ${unsafeHTML(STAR_SVG.replace("<svg", '<svg width="12" height="12"'))}
           ${r.level.toFixed(2)}
@@ -505,7 +419,7 @@ export function renderStudentsDialogTemplate(
       : "";
 
   const renderPoolBadge = (r: StudentEntry) =>
-    tab !== "pisciners" && formatPool(r)
+    formatPool(r)
       ? html`<span class="pool-badge" data-tip="Pool in ${formatPoolFull(r)}">
           ${unsafeHTML(POOL_SVG.replace("<svg", '<svg width="14" height="14"'))}
           ${view === "list" ? formatPoolFull(r) : formatPool(r)}
@@ -513,7 +427,7 @@ export function renderStudentsDialogTemplate(
       : "";
 
   const renderDateBadge = (r: StudentEntry) =>
-    tab !== "pisciners" && formatMonthYear(r.begin_at)
+    formatMonthYear(r.begin_at)
       ? html`<span
           class="date-badge"
           data-tip="Entry on ${formatShortDate(r.begin_at)}"
@@ -840,21 +754,6 @@ export function renderStudentsDialogTemplate(
         width: 100%;
       }
 
-      .grid .piscine-card {
-        padding: 0.9rem 0.5rem;
-        gap: 0.15rem;
-      }
-      .piscine-cal-head .badge {
-        border-radius: 0.75rem;
-      }
-      .piscine-card__month {
-        font-size: 0.9rem;
-        font-weight: 700;
-      }
-      .piscine-card__year {
-        font-size: 0.8rem;
-        font-family: var(--font-sans);
-      }
       .list {
         display: flex;
         flex-direction: column;
@@ -980,12 +879,6 @@ export function renderStudentsDialogTemplate(
                     >
                       Future students
                     </button>
-                    <button
-                      class="tab-btn ${tab === "pisciners" ? "active" : ""}"
-                      @click="${() => handlers.onSwitchTab("pisciners")}"
-                    >
-                      Pisciners
-                    </button>
                   </div>
                 `}
           </div>
@@ -1099,17 +992,6 @@ export function renderStudentsDialogTemplate(
               >`
             : ""}
           <div class="ml-auto flex items-center gap-2">
-            ${tab === "pisciners" && selectedPiscine
-              ? html`
-                  <button
-                    class="btn btn-sm btn-outline"
-                    @click="${handlers.onBackToPiscines}"
-                  >
-                    ← Piscines
-                  </button>
-                  <div class="h-6 w-px bg-base-content/20 mx-0.5"></div>
-                `
-              : ""}
             ${showRosterControls
               ? html`<div class="join">
                   <button
@@ -1154,45 +1036,35 @@ export function renderStudentsDialogTemplate(
                       ),
                     )}
                   </button>
-                  ${tab !== "pisciners"
-                    ? html`<button
-                        class="btn btn-sm join-item ${sortField === "date"
-                          ? "btn-primary"
-                          : "btn-outline border-base-content/20"}"
-                        data-tip="${dateDir === "desc"
-                          ? "Date (newest first)"
-                          : "Date (oldest first)"}"
-                        @click="${() => handlers.onSetSort("date")}"
-                      >
-                        ${unsafeHTML(
-                          (dateDir === "desc"
-                            ? CAL_DOWN_SVG
-                            : CAL_UP_SVG
-                          ).replace("<svg", '<svg width="16" height="16"'),
-                        )}
-                      </button>`
-                    : ""}
+                  <button
+                    class="btn btn-sm join-item ${sortField === "date"
+                      ? "btn-primary"
+                      : "btn-outline border-base-content/20"}"
+                    data-tip="${dateDir === "desc"
+                      ? "Date (newest first)"
+                      : "Date (oldest first)"}"
+                    @click="${() => handlers.onSetSort("date")}"
+                  >
+                    ${unsafeHTML(
+                      (dateDir === "desc" ? CAL_DOWN_SVG : CAL_UP_SVG).replace(
+                        "<svg",
+                        '<svg width="16" height="16"',
+                      ),
+                    )}
+                  </button>
                 </div> `
               : ""}
           </div>
         </div>
       </div>
       <div class="scroll-area flex-1 min-h-0 overflow-y-auto p-3">
-        ${showPiscineGrid
-          ? piscineListLoading
-            ? html`<div class="flex items-center justify-center p-8">
-                <span class="loading loading-spinner loading-lg"></span>
-              </div>`
-            : authError
-              ? renderConnectBanner(handlers.onConnect)
-              : renderPiscineCalendar(state, handlers)
-          : loading
-            ? html`<div class="flex items-center justify-center p-8">
-                <span class="loading loading-spinner loading-lg"></span>
-              </div>`
-            : authError
-              ? renderConnectBanner(handlers.onConnect)
-              : filtered.length === 0
+        ${loading
+          ? html`<div class="flex items-center justify-center p-8">
+              <span class="loading loading-spinner loading-lg"></span>
+            </div>`
+          : authError
+            ? renderConnectBanner(handlers.onConnect)
+            : filtered.length === 0
                 ? html`<div class="text-center p-6 text-base-content/50">
                     ${emptyBase ? "No data" : "No results"}
                   </div>`

@@ -579,9 +579,7 @@ function renderCacheChip(state: WidgetState): unknown {
   const ago = formatTimeAgo(state.lastFetch);
   return html`<button
     type="button"
-    class="${base} ${stale
-      ? "btn-warning"
-      : "btn-ghost border-base-content/20"}"
+    class="${base} btn-warning"
     style="height:1.875rem;"
     aria-live="polite"
     data-tip="${stale

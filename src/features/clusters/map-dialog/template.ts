@@ -364,6 +364,12 @@ export function renderTemplate(state: DialogState): TemplateResult {
         object-fit: cover;
         display: block;
       }
+      /* The MI C2/C3 desks face sideways: turn their avatars a quarter turn so
+         the photo matches the seat. */
+      #seat-overlay .seat-link[data-host^="mic2"] img,
+      #seat-overlay .seat-link[data-host^="mic3"] img {
+        transform: rotate(90deg);
+      }
       .posts rect:not(.custom-screen),
       .posts polygon:not(.custom-screen),
       rect[id]:not(.custom-screen) {

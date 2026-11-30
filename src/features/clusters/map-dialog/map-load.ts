@@ -332,6 +332,7 @@ export async function loadCluster(
     const imported = document.importNode(svgDoc.documentElement, true);
     removeStaticCrosses(imported);
     const centeringWrap = document.createElement("div");
+    centeringWrap.className = "map-frame";
     centeringWrap.style.cssText =
       "display:flex;align-items:flex-start;min-height:100%;padding-top:2rem;";
     centeringWrap.appendChild(imported);

@@ -220,7 +220,10 @@ export function renderTemplate(state: DialogState): TemplateResult {
           transparent
         );
       }
-      #map-area svg {
+      /* Only the map SVG itself: the seat overlay appends its own SVGs (cross,
+         USB-C, warning) to #map-area, and a blanket rule stretched them past
+         their boxes. */
+      #map-area .map-frame svg {
         width: 100%;
         height: auto;
         display: block;

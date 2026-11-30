@@ -6,8 +6,8 @@ export const SIDEBAR_CSS = `
   padding: 10px 8px;
 }
 .app-sidebar-left .marked-title {
-  margin: 14px 8px 6px;
-  font-size: 0.7rem;
+  margin: 16px 10px 7px;
+  font-size: 0.78rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -16,17 +16,17 @@ export const SIDEBAR_CSS = `
 .app-sidebar-left .projects-menu-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 .app-sidebar-left .projects-menu-list .sidebar-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
+  gap: 10px;
+  padding: 9px 10px;
   border-radius: 10px;
   color: inherit;
   text-decoration: none;
-  font-size: 0.82rem;
+  font-size: 0.95rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -38,14 +38,42 @@ export const SIDEBAR_CSS = `
 .app-sidebar-left .projects-menu-list .sidebar-item.active {
   background: color-mix(in srgb, currentColor 16%, transparent);
 }
+/* "Have a problem?" link: the meta help article is not useful here. */
+.help-btn,
+.btn:has(> .help-btn),
+.btn:has(.help-btn),
+.help-btn-wrapper:has(.help-btn) {
+  display: none !important;
+}
+
+/* Top-right user menu: keep the bell and avatar in the same chip language. */
+.user-actions .user-action-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 4px;
+  border-radius: 10px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.user-profile-picture {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 10px;
+  background-size: cover;
+  background-position: center;
+}
 .app-sidebar-left .project-status-icon {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1rem;
-  height: 1rem;
-  opacity: 0.6;
+  width: 1.15rem;
+  height: 1.15rem;
+  opacity: 0.65;
 }
 
 `;

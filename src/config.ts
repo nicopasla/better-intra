@@ -195,6 +195,9 @@ export interface BetterIntraConfig {
     }
   >;
   SUBJECT_TRACKER_STATE_VERSION: number;
+
+  // Project graph
+  GRAPH_ZOOM_IN_PROGRESS: boolean;
 }
 
 /**
@@ -323,6 +326,7 @@ export const CONFIG_DEFAULT: BetterIntraConfig = {
   SUBJECT_TRACKER_STATE: {},
   SUBJECT_TRACKER_STATE_VERSION: 0,
   SUBJECT_TRACKER_ENABLED: true,
+  GRAPH_ZOOM_IN_PROGRESS: false,
 };
 
 /**

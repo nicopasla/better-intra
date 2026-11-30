@@ -40,7 +40,7 @@
     "#shortcuts-shadow-wrapper", "#logtime-shadow-wrapper", "#popup-root",
     "#project-badges-shadow", "#cluster-map-dialog", "#profile-modal-host",
     "#better-intra-sort-host", "#ft-transcript-dialog", "#ft-star-total-host",
-    "#ft-subject-update-host", "#welcome-shadow-wrapper", "#ft-project-page-host";
+    "#ft-subject-update-host", "#welcome-shadow-wrapper";
   themes: "light", "dark";
   include:
     [ "button",

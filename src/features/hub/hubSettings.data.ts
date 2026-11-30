@@ -136,7 +136,6 @@ export type FeatureCardOption = {
   dependsOn?: ConfigKey;
   requiresCloud?: boolean;
   big?: boolean;
-  experimental?: boolean;
   subToggle?: {
     label: string;
     value: string;
@@ -697,14 +696,6 @@ export const HUB_SETTING_DEFS: Record<FeatureId, readonly HubSettingDef[]> = {
             desc: 'Shows the remaining days under the date (e.g. "28 days left").',
             dependsOn: "PROFILE_V2_BLACKHOLE",
           },
-        },
-        {
-          label: "Project page",
-          value: "PROJECT_PAGE_REDESIGN",
-          color: "info",
-          big: true,
-          experimental: true,
-          desc: "Replaces the 42 project page with a cleaner Better Intra layout and compact stats.",
         },
       ],
     },

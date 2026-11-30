@@ -195,9 +195,6 @@ export interface BetterIntraConfig {
     }
   >;
   SUBJECT_TRACKER_STATE_VERSION: number;
-
-  // Project Page
-  PROJECT_PAGE_REDESIGN: boolean;
 }
 
 /**
@@ -326,7 +323,6 @@ export const CONFIG_DEFAULT: BetterIntraConfig = {
   SUBJECT_TRACKER_STATE: {},
   SUBJECT_TRACKER_STATE_VERSION: 0,
   SUBJECT_TRACKER_ENABLED: true,
-  PROJECT_PAGE_REDESIGN: false,
 };
 
 /**
@@ -424,7 +420,6 @@ export const CLOUD_SYNC_KEYS: ConfigKey[] = [
   "ADVANCED_OPEN_LINKS_NEW_TAB",
   "CLOUD_SYNC_ENABLED",
   "TRACKER_MODE",
-  "PROJECT_PAGE_REDESIGN",
 ];
 
 export const VISUAL_CLOUD_KEYS: ConfigKey[] = [

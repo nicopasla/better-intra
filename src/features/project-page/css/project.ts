@@ -291,6 +291,33 @@ export const PROJECT_CSS = `
   transform: rotate(180deg);
 }
 
+/* Project description: small section labels and comfortable copy. */
+.project-description {
+  line-height: 1.6;
+}
+.project-description .project-desc-item {
+  margin: 0 0 20px;
+}
+.project-description .project-desc-item:not(:has(*)) {
+  display: none;
+}
+.project-description .project-desc-item h4 {
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+.project-description .project-desc-item > p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  text-align: left !important;
+  opacity: 0.9;
+}
+
 /* Keywords / Skills under the description: the <br>-separated words are turned
    into chips by the skill-chips decorator. */
 p.skill-list {

@@ -200,7 +200,7 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
             m.initSubjectTracker(),
           );
           void import(
-            "./features/project-page/project-page-styles.ts"
+            "./features/project-page/index.ts"
           ).then((m) => m.initProjectPageStyles());
         }
 

@@ -1,0 +1,229 @@
+/** Holy Graph page: canvas, controls, help window, fit switch. */
+
+export const GRAPH_CSS = `
+/* The graph canvas is 2400px wide: never let it create a horizontal scroll. */
+html:has(.graph-canvas),
+body:has(.graph-canvas) {
+  overflow-x: hidden !important;
+  max-width: 100vw;
+  overscroll-behavior-x: none;
+}
+
+/* Graph controls: one aligned row of chips. */
+.graph_ui_left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  /* The row must span the graph width for margin-left:auto to reach the edge. */
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-right: 20px;
+}
+.graph_ui_left .twitter-typeahead {
+  align-items: center;
+}
+
+/* Graph controls: the cursus/layer selects and the search field share the
+   chip look with the ? button. */
+#graph_cursus,
+#graph_layer {
+  height: 2rem;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
+  background: color-mix(in srgb, Canvas 88%, CanvasText 12%);
+  color: CanvasText;
+  font-size: 0.8rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+#graph_cursus:hover,
+#graph_layer:hover {
+  background: color-mix(in srgb, CanvasText 12%, transparent);
+}
+#graph_search {
+  height: 2rem;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
+  background: color-mix(in srgb, Canvas 88%, CanvasText 12%) !important;
+  color: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+#graph_search_icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
+  background: color-mix(in srgb, Canvas 88%, CanvasText 12%);
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+/* Intra's help window (#graph_help) is visible on load: keep it closed until
+   our ? button opens it. Intra's own ? trigger is redundant with ours. */
+#graph_help {
+  display: none !important;
+  position: fixed !important;
+  top: 100px;
+  right: 12px;
+  left: auto !important;
+  z-index: 10000;
+  width: min(92vw, 26rem);
+  max-height: min(70vh, 34rem);
+  overflow: auto;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  font-size: 0.85rem;
+}
+#graph_help[data-ft-open] {
+  display: block !important;
+}
+#graph_help_icon {
+  display: none !important;
+}
+#graph_help table {
+  width: 100%;
+  border-collapse: collapse;
+}
+#graph_help th {
+  padding: 8px 0 4px;
+  text-align: left;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.6;
+}
+#graph_help td {
+  padding: 3px 8px 3px 0;
+  vertical-align: top;
+}
+#graph_help kbd {
+  display: inline-block;
+  min-width: 1.2rem;
+  padding: 0 4px;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
+  background: color-mix(in srgb, CanvasText 8%, transparent);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+  text-align: center;
+}
+#ft-graph-help {
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  backdrop-filter: blur(6px);
+  color: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+#ft-graph-fit {
+  width: auto;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
+  background: color-mix(in srgb, CanvasText 8%, transparent);
+  color: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#ft-graph-fit:hover {
+  background: color-mix(in srgb, CanvasText 16%, transparent);
+}
+/* Switch state: on = the graph zooms to the in-progress projects on load. */
+#ft-graph-fit[aria-pressed="true"],
+#ft-graph-fit.is-on {
+  border-color: color-mix(in srgb, var(--theme-color, #00babc) 70%, transparent);
+  background: color-mix(in srgb, var(--theme-color, #00babc) 20%, Canvas);
+  color: var(--theme-color, #00babc);
+}
+/* Inline in the graph's control row (fallback: top-right corner). */
+#ft-graph-fit.ft-graph-help-inline {
+  position: static;
+  flex: none;
+  margin-left: auto;
+}
+#ft-graph-fit.ft-graph-fit-canvas {
+  position: fixed;
+  top: 56px;
+  right: 12px;
+  left: auto;
+  bottom: auto;
+  z-index: 9999;
+  background: color-mix(in srgb, Canvas 92%, CanvasText 8%);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+#ft-graph-fit.ft-graph-fit-fixed {
+  position: fixed;
+  left: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 9999;
+  background: color-mix(in srgb, Canvas 92%, CanvasText 8%);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+#ft-graph-help:hover {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+/* Prefer the page's own control bar; fall back to a corner button. */
+#ft-graph-help.ft-graph-help-inline {
+  position: static;
+  flex: none;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+#ft-graph-help.ft-graph-help-fixed {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 9999;
+}
+
+.graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.graph-legend .legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+`;

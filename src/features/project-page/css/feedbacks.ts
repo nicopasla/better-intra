@@ -130,4 +130,83 @@ export const FEEDBACKS_CSS = `
   opacity: 0.85;
 }
 
+/* Team members: rounded avatar chips with the leader / role marks beside. */
+.team-user-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.team-user-item .bg-image-item {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px !important;
+  background-size: cover;
+  background-position: center;
+}
+.team-user-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.team-user-item .leader-user {
+  color: #f0c419;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+.team-user-item .team-user-role {
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 8px !important;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+/* Pagination: chips instead of Bootstrap's glued blocks. */
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin: 14px 0;
+}
+.pagination > li {
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-width: 2rem;
+  margin: 0;
+}
+.pagination > li > a,
+.pagination > li > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2rem;
+  margin: 0 !important;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 10px !important;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  color: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.pagination > li > a:hover,
+.pagination > li > span:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.pagination > li.active > a,
+.pagination > li.active > span {
+  border-color: transparent;
+  background: var(--theme-color, #00babc);
+  color: #fff;
+}
+.pagination > li.disabled > a,
+.pagination > li.disabled > span {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 `;

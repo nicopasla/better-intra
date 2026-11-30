@@ -199,6 +199,9 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
           void import("./features/subjects/tracker.ts").then((m) =>
             m.initSubjectTracker(),
           );
+          void import(
+            "./features/project-page/project-page-styles.ts"
+          ).then((m) => m.initProjectPageStyles());
         }
 
         void import("./features/back-to-v2.ts").then((m) =>

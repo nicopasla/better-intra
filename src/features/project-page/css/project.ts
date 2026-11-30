@@ -244,4 +244,47 @@ export const PROJECT_CSS = `
 :is(div, li, p):has(> .preview-icon):hover::after {
   opacity: 1;
 }
+
+/* Statistics (the four Highcharts panels): collapsed by default. The charts
+   keep their full width while hidden (max-height, not display) so Highcharts
+   still measures them correctly, then the toggle reveals the row. */
+.row:has(> #project-chart-success) {
+  margin-bottom: 0;
+}
+.row:has(> #project-chart-success):not(.ft-pp-charts-open) {
+  max-height: 0;
+  overflow: hidden;
+}
+.ft-pp-charts-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 14px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+  background: color-mix(in srgb, Canvas 88%, CanvasText 12%);
+  color: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ft-pp-charts-toggle:hover {
+  background: color-mix(in srgb, Canvas 82%, CanvasText 18%);
+}
+.ft-pp-charts-toggle::after {
+  content: "";
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transition: transform 120ms ease;
+}
+.ft-pp-charts-toggle[aria-expanded="true"]::after {
+  transform: rotate(180deg);
+}
 `;

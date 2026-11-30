@@ -1,8 +1,11 @@
 import { FEEDBACKS_CSS } from "./css/feedbacks.ts";
 import { GRAPH_CSS } from "./css/graph.ts";
 import { LIST_CSS } from "./css/list.ts";
+import { NAVBAR_CSS } from "./css/navbar.ts";
 import { PROJECT_CSS } from "./css/project.ts";
 import { SIDEBAR_CSS } from "./css/sidebar.ts";
+import { initChartCollapse } from "./decorators/chart-collapse.ts";
+import { initNavbarPin } from "./decorators/navbar-pin.ts";
 import { decorateOutstandingRatings } from "./decorators/outstanding-star.ts";
 import { decorateSummaryFacts } from "./decorators/summary-facts.ts";
 import { initGraphFit } from "./graph/fit.ts";
@@ -12,6 +15,7 @@ const STYLE_ID = "ft-project-page-styles";
 
 /** One stylesheet for every projects.intra.42.fr page. */
 const CSS = [
+  NAVBAR_CSS,
   SIDEBAR_CSS,
   PROJECT_CSS,
   LIST_CSS,
@@ -23,8 +27,10 @@ let watching = false;
 
 /** Re-runs the DOM-side tweaks (chips, graph buttons). */
 function refresh(): void {
+  initNavbarPin();
   decorateSummaryFacts();
   decorateOutstandingRatings();
+  initChartCollapse();
   initGraphHelp();
   initGraphFit();
 }

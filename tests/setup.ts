@@ -1,5 +1,10 @@
 import { vi } from "vitest";
 
+// `isolate: false` shares the module registry across files, so a file that
+// imports a module before another file's `vi.mock` would keep the real one.
+// Clearing the cache per file keeps per-file mocks effective.
+vi.resetModules();
+
 const store = new Map<string, unknown>();
 
 (globalThis as any).chrome = {

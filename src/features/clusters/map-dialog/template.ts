@@ -664,16 +664,20 @@ export function renderTemplate(state: DialogState): TemplateResult {
       }
       .active-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        /* Fixed card width: the size that fits five per row on a 1200px
+           dialog, whatever the number of users. */
+        grid-template-columns: repeat(auto-fill, 224px);
+        justify-content: start;
         gap: 8px;
         padding: 8px;
         align-content: start;
       }
       .active-card {
-        display: flex;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
         align-items: center;
         gap: 4px;
-        padding: 12px 2px;
+        padding: 12px 8px;
         border-radius: var(--radius-field);
         background: var(--color-base-200);
         text-align: left;
@@ -700,22 +704,20 @@ export function renderTemplate(state: DialogState): TemplateResult {
         box-shadow: 0 0 0 2.5px var(--color-info);
       }
       .active-info {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        align-items: center;
+        justify-items: stretch;
         align-self: stretch;
         gap: 4px;
         min-width: 0;
-        flex: 1;
       }
       .active-login {
-        flex: 1 1 auto;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        display: block;
         width: 100%;
         max-width: 100%;
         min-height: 0;
+        text-align: center;
         font-size: 17px;
         font-weight: 700;
         color: var(--color-base-content);
@@ -731,10 +733,10 @@ export function renderTemplate(state: DialogState): TemplateResult {
         text-decoration: underline;
       }
       .active-badges {
-        display: flex;
+        display: grid;
+        grid-auto-flow: column;
         align-items: center;
         justify-content: center;
-        flex-wrap: wrap;
         gap: 6px;
         width: 100%;
       }

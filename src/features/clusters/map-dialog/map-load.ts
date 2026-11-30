@@ -275,6 +275,10 @@ export async function loadCluster(
     const active = (el as HTMLElement).dataset.clusterId === cluster.id;
     (el as HTMLElement).classList.toggle("tab-active", active);
     (el as HTMLElement).classList.toggle("menu-active", active);
+    // daisyUI treats aria-current as active too, so it has to move with the
+    // class or the underline stays on the tab we just left.
+    if (active) el.setAttribute("aria-current", "page");
+    else el.removeAttribute("aria-current");
   });
 
   const summaryLabel = state.shadow.querySelector<HTMLElement>(

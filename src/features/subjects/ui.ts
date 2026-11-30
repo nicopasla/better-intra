@@ -42,9 +42,15 @@ export function renderSubjectBadge(
       : "var(--color-base-200, #e5e7eb)";
     badgeFg = "var(--color-base-content, #1f2937)";
   }
-  const borderColor = isDark
-    ? "var(--color-base-300, #3f3f46)"
-    : "var(--color-base-300, #d1d5db)";
+  // Borders have to read against the badge fill in both themes: lighten them
+  // in dark mode, darken them in light mode.
+  const edge = isDark ? "#fff" : "#000";
+  const borderColor =
+    useError || useWarning
+      ? `color-mix(in srgb, ${badgeBg} 65%, ${edge})`
+      : isDark
+        ? "color-mix(in srgb, var(--color-base-content, #fff) 28%, transparent)"
+        : "var(--color-base-300, #d1d5db)";
 
   render(
     html`<div

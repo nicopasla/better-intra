@@ -146,7 +146,11 @@ function findActions(): {
 } | null {
   for (const btn of document.querySelectorAll<HTMLButtonElement>("button")) {
     const text = label(btn);
-    if (text !== "subscribe" && text !== "unsubscribe") continue;
+    // Full events say "Subscribe"/"Unsubscribe", full ones offer
+    // "Subscribe to Waitlist"/"Unsubscribe from Waitlist".
+    const isJoin = text === "subscribe" || text.startsWith("subscribe ");
+    const isLeave = text === "unsubscribe" || text.startsWith("unsubscribe ");
+    if (!isJoin && !isLeave) continue;
     const row = btn.parentElement;
     if (!row) continue;
     const container = btn.closest<HTMLElement>(ACTIONS_SELECTOR);

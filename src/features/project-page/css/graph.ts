@@ -208,6 +208,102 @@ body:has(.graph-canvas) {
   z-index: 9999;
 }
 
+/* Project popup on the Holy Graph (#graph_description). */
+#graph_description {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+  max-width: 26rem;
+  font-size: 0.85rem;
+}
+#graph_description .header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
+  cursor: pointer;
+}
+#graph_description .header:hover {
+  background: color-mix(in srgb, CanvasText 5%, transparent);
+  border-radius: 8px;
+}
+#graph_description .header a {
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+#graph_description .header a:hover {
+  color: var(--theme-color, #00babc);
+}
+#graph_description .header .pull-right {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-left: auto;
+  padding: 2px 9px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--theme-color, #00babc) !important;
+  color: #fff !important;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+#graph_description .content {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  opacity: 0.8;
+}
+#graph_description .content.description {
+  margin-top: 8px;
+  opacity: 1;
+}
+#graph_description #ft-graph-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+#graph_description .ft-graph-open-project {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid
+    color-mix(in srgb, var(--theme-color, #00babc) 55%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--theme-color, #00babc) 16%,
+    transparent
+  );
+  color: var(--theme-color, #00babc);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+#graph_description .ft-graph-open-project:hover {
+  background: color-mix(
+    in srgb,
+    var(--theme-color, #00babc) 26%,
+    transparent
+  );
+}
+#graph_description .ft-graph-open-project--secondary {
+  border-color: color-mix(in srgb, CanvasText 20%, transparent);
+  background: color-mix(in srgb, CanvasText 6%, transparent);
+  color: CanvasText;
+}
+#graph_description .ft-graph-open-project--secondary:hover {
+  background: color-mix(in srgb, CanvasText 12%, transparent);
+}
+
 .graph-legend {
   display: flex;
   flex-wrap: wrap;

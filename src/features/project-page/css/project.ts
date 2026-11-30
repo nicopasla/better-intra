@@ -195,6 +195,24 @@ export const PROJECT_CSS = `
   opacity: 1;
 }
 
+/* External links (a YouTube playlist, a docs site…) open in a new window: swap
+   the download glyph for an "open externally" one and drop the link glyph. */
+.project-attachment-item
+  h4.attachment-name:has(> [class*="icon-link"])
+  > [class*="icon-link"] {
+  display: none !important;
+}
+.project-attachment-item
+  h4.attachment-name:has(> [class*="icon-link"])::after,
+:is(div, li, p):has(> .preview-icon):has(
+    > a[href^="http"]:not([href*="cdn.intra.42.fr"])
+  )::after {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
 /* The /mine page ships the file glyph as an inline Lucide SVG instead of the
    icon font, and its rows have no .attachment-name wrapper. Same row, same
    download affordance on the right. */
@@ -296,9 +314,11 @@ export const PROJECT_CSS = `
   margin: 0 0 18px;
 }
 .project-header h3 {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   margin: 0;
   font-size: 1.55rem;
@@ -310,21 +330,18 @@ export const PROJECT_CSS = `
   color: inherit;
   text-decoration: none;
 }
-/* "USER's" is the owner: keep it small and muted, the project name carries. */
-.project-header h3 > a:first-child {
-  font-size: 0.9rem;
-  font-weight: 600;
-  opacity: 0.6;
-}
-.project-header h3 > a:first-child:hover {
-  opacity: 1;
-}
+/* "USER's" and the project name share the title styling. */
 .project-header .grey {
   display: none;
 }
-/* Settings gear: same chip language as the other action buttons. */
+/* Settings gear: same chip language as the other action buttons. It is taken
+   out of the flow so the title can stay centred. */
 .project-header .project-dropdown {
-  margin-left: auto;
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 1000;
+  transform: translateY(-50%);
 }
 .project-header .project-dropdown > .btn {
   display: inline-flex;
@@ -342,6 +359,25 @@ export const PROJECT_CSS = `
 }
 .project-header .project-dropdown > .btn:hover {
   background: color-mix(in srgb, currentColor 12%, transparent);
+}
+/* Open the menu towards the page instead of past its right edge. */
+.project-header .project-dropdown .dropdown-menu {
+  right: 0;
+  left: auto;
+  min-width: 12rem;
+  margin-top: 6px;
+  padding: 6px;
+  border-radius: 10px;
+}
+.project-header .project-dropdown .dropdown-menu a {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.project-header .project-dropdown .dropdown-menu a:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
 /* Project description: small section labels and comfortable copy. */
@@ -369,6 +405,289 @@ export const PROJECT_CSS = `
   line-height: 1.65;
   text-align: left !important;
   opacity: 0.9;
+}
+
+/* Team card ("USER's group") inside the description. */
+.team-item {
+  margin-bottom: 10px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, CanvasText 14%, transparent) !important;
+  border-radius: 10px !important;
+  background: color-mix(in srgb, Canvas 94%, CanvasText 6%) !important;
+}
+.team-header {
+  display: block;
+  padding: 12px 14px;
+  color: inherit;
+  text-decoration: none;
+}
+.team-header:hover {
+  background: color-mix(in srgb, CanvasText 4%, transparent);
+}
+.team-header > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.team-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.team-mark {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.team-status-dot {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.team-content {
+  padding: 0 14px 14px;
+  border-top: 1px solid color-mix(in srgb, CanvasText 10%, transparent);
+}
+.team-lock-and-close {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0 0;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.team-lock-and-close b {
+  font-weight: 600;
+}
+.team-lock-and-close .pull-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+  background: color-mix(in srgb, CanvasText 6%, transparent);
+  color: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  opacity: 1;
+}
+.team-lock-and-close .pull-right:hover {
+  background: color-mix(in srgb, CanvasText 12%, transparent);
+}
+.team-content hr {
+  margin: 12px 0;
+  border-color: color-mix(in srgb, CanvasText 10%, transparent);
+}
+.team-title {
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+/* Git repository: one pill holding the clone URL and the copy button. */
+.team-repo .input-group {
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, CanvasText 4%, transparent);
+}
+.team-repo .form-control {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2.2rem;
+  padding: 6px 10px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: inherit;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+}
+.team-repo .input-group-addon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0 !important;
+  border-left: 1px solid color-mix(in srgb, CanvasText 12%, transparent) !important;
+  border-radius: 0 !important;
+  padding: 0 12px;
+  background: color-mix(in srgb, CanvasText 8%, transparent) !important;
+  color: inherit;
+  cursor: pointer;
+}
+.team-repo .input-group-addon:hover {
+  background: color-mix(in srgb, CanvasText 14%, transparent) !important;
+}
+.team-actions .btn {
+  min-height: 2.5rem;
+  border-radius: 10px;
+}
+/* Team mark (0% / status dots) and the evaluation recap. */
+.team-mark small {
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.team-subtitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.correction-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.correction-item > .corrected-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px;
+  padding: 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid color-mix(in srgb, CanvasText 12%, transparent) !important;
+  background: color-mix(in srgb, CanvasText 3%, transparent) !important;
+}
+/* Split cards (evaluator comment + own feedback) stack their two blocks. */
+.correction-item > .corrected-item[data-ft-split] {
+  display: block !important;
+}
+.corrected-item .ft-pp-eval-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.corrected-item .ft-pp-eval-row > .correction-comment-item,
+.corrected-item .ft-pp-eval-row > .correction-comment-header {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-top: 0;
+}
+.corrected-item .ft-pp-feedback {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, CanvasText 10%, transparent);
+}
+.corrected-item a.ft-pp-avatar-link {
+  flex: none;
+  display: block;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.corrected-item a.ft-pp-avatar-link:hover .bg-image-item {
+  filter: brightness(1.08);
+}
+.corrected-item .bg-image-item {
+  display: block;
+  flex: none;
+  align-self: center !important;
+  width: 4rem;
+  height: 4rem;
+  margin: 0 !important;
+  border-radius: 14px !important;
+  background-size: cover;
+  background-position: center;
+}
+.corrected-item-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.corrected-header {
+  display: block;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: CanvasText !important;
+  text-align: left !important;
+  opacity: 1;
+}
+.corrected-item .corrected-header,
+.corrected-item .corrected-header *:not(.text-danger):not(.text-success) {
+  color: CanvasText !important;
+}
+.corrected-header::after {
+  content: "";
+  display: block;
+  clear: both;
+}
+.corrected-header b {
+  font-weight: 700;
+}
+/* Evaluator names carry the accent. */
+.corrected-item
+  .corrected-header
+  a[href]:not(.text-danger):not(.text-success),
+.corrected-item
+  .corrected-header
+  span:not([data-long-date]):not(.text-danger):not(.text-success) {
+  color: var(--theme-color, #00babc) !important;
+  font-weight: 700;
+  text-decoration: none;
+}
+.corrected-header a:hover {
+  text-decoration: underline;
+}
+/* The mark sits at the end of the line. */
+.corrected-header .pull-right {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+/* Separate "Evaluated by" from "Your feedback" inside the same card. */
+.corrected-item-text .corrected-header ~ .corrected-header {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, CanvasText 10%, transparent);
+}
+.correction-comment-item {
+  margin-top: 8px;
+  padding: 10px 12px !important;
+  border-radius: 14px !important;
+  border: 1px solid color-mix(in srgb, CanvasText 10%, transparent) !important;
+  background: color-mix(in srgb, CanvasText 6%, transparent) !important;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  text-align: left;
+  overflow-wrap: anywhere;
+  opacity: 0.9;
+}
+.correction-comment-header {
+  margin: 0;
+}
+.correction-comment-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.feedback-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 /* Keywords / Skills under the description: the <br>-separated words are turned

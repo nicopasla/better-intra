@@ -8,6 +8,7 @@ import { initChartCollapse } from "./decorators/chart-collapse.ts";
 import { initNavbarPin } from "./decorators/navbar-pin.ts";
 import { decorateOutstandingRatings } from "./decorators/outstanding-star.ts";
 import { decorateRegistrationsStats } from "./decorators/registrations-stats.ts";
+import { decorateSkillLists } from "./decorators/skill-chips.ts";
 import { decorateSummaryFacts } from "./decorators/summary-facts.ts";
 import { initGraphFit } from "./graph/fit.ts";
 import { initGraphHelp } from "./graph/help.ts";
@@ -31,6 +32,7 @@ function refresh(): void {
   initNavbarPin();
   decorateSummaryFacts();
   decorateRegistrationsStats();
+  decorateSkillLists();
   decorateOutstandingRatings();
   initChartCollapse();
   initGraphHelp();

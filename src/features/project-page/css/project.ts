@@ -291,6 +291,28 @@ export const PROJECT_CSS = `
   transform: rotate(180deg);
 }
 
+/* Keywords / Skills under the description: the <br>-separated words are turned
+   into chips by the skill-chips decorator. */
+p.skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+  line-height: 1.5;
+}
+p.skill-list .ft-pp-skill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+  background: color-mix(in srgb, CanvasText 6%, transparent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
 /* Registration statistics under the project ("N attempts / by M students…"):
    one card, hairline-separated rows, the "never subscribed" link as a chip. */
 .ft-pp-registrations {

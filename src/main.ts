@@ -213,6 +213,9 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
           HOSTNAME === "events.intra.42.fr" ||
           HOSTNAME.startsWith("profile")
         ) {
+          void import("./features/events/event-calendar-styles.ts").then((m) =>
+            m.initEventCalendarStyles(),
+          );
           void import("./features/events/event-subscribers.ui.ts").then((m) =>
             m.initEventSubscribers(),
           );

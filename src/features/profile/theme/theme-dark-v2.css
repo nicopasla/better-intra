@@ -573,8 +573,8 @@ mark,
 /* skills chart */
 .highcharts-axis-labels text,
 .highcharts-xaxis-labels text {
-	color: var(--highcharts-axis-label-color) !important;
-	fill: var(--highcharts-axis-label-color) !important;
+	color: var(--highcharts-axis-label-color, #adadad) !important;
+	fill: var(--highcharts-axis-label-color, #adadad) !important;
 }
 
 .highcharts-legend-item>path[fill="#00BABC"],
@@ -596,26 +596,29 @@ mark,
 }
 
 .highcharts-grid>path {
-	stroke: var(--highcharts-grid-path-color) !important;
+	stroke: var(--highcharts-grid-path-color, #373c48) !important;
 }
 
 .highcharts-axis>path {
-	stroke: var(--highcharts-axis-path-color) !important;
+	stroke: var(--highcharts-axis-path-color, #434d54) !important;
 }
 
 /* project charts */
+/* Transparent, so the chart always sits on the card it lives in. Filling it
+   with a theme variable turned the whole plot black when that variable was
+   missing (custom themes, pages without the `dark` class). */
 .highcharts-background {
-	fill: var(--container-background-color) !important;
+	fill: transparent !important;
 }
 
 .highcharts-container svg>text,
 .highcharts-data-labels>g>text {
-	color: var(--highcharts-data-label-color) !important;
-	fill: var(--highcharts-data-label-color) !important;
+	color: var(--highcharts-data-label-color, #f2f2f2) !important;
+	fill: var(--highcharts-data-label-color, #f2f2f2) !important;
 }
 
 .highcharts-tooltip path:not([fill="none"]) {
-	fill: var(--highcharts-tooltip-background-color) !important;
+	fill: var(--highcharts-tooltip-background-color, rgba(25, 26, 28, 0.85)) !important;
 	stroke: var(--theme-color) !important;
 }
 
@@ -625,8 +628,8 @@ mark,
 .highcharts-axis-labels>text,
 .highcharts-axis-labels>text,
 .highcharts-axis>text {
-	color: var(--highcharts-tooltip-text-color) !important;
-	fill: var(--highcharts-tooltip-text-color) !important;
+	color: var(--highcharts-tooltip-text-color, #adadad) !important;
+	fill: var(--highcharts-tooltip-text-color, #adadad) !important;
 }
 
 .highcharts-tooltip>text>tspan[style="fill:#00BABC"] {
@@ -2154,6 +2157,8 @@ html.dark {
 
 .posts rect,
 .posts polygon,
-rect:not(.custom-screen) {
+/* Seat rectangles only: charts draw their own rects (background, legend,
+   tooltip), and recolouring them left the plot a solid #333 block. */
+rect:not(.custom-screen):not(.highcharts-container rect) {
 	fill: #333333 !important;
 }

@@ -199,9 +199,11 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
           void import("./features/subjects/tracker.ts").then((m) =>
             m.initSubjectTracker(),
           );
-          void import(
-            "./features/project-page/index.ts"
-          ).then((m) => m.initProjectPageStyles());
+          void import("./features/beta/features.ts").then(async (beta) => {
+            if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
+            const page = await import("./features/project-page/index.ts");
+            page.initProjectPageStyles();
+          });
         }
 
         void import("./features/back-to-v2.ts").then((m) =>

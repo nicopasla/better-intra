@@ -2,6 +2,12 @@
 
 export const SIDEBAR_CSS = `
 /* Left sidebar: section labels and rounded nav rows. */
+/* In light mode Intra keeps a dark #1e212a menu: put it back on the theme
+   surface so the adaptive text stays readable. */
+html:not(.dark) .page-sidebar-fixed-left,
+html:not(.dark) .app-sidebar-left {
+  background: var(--container-background-color, Canvas) !important;
+}
 .app-sidebar-left {
   padding: 10px 8px;
 }
@@ -24,7 +30,8 @@ export const SIDEBAR_CSS = `
   gap: 10px;
   padding: 9px 10px;
   border-radius: 10px;
-  color: inherit;
+  /* Inherited colours go grey in light mode: use the adaptive text colour. */
+  color: CanvasText !important;
   text-decoration: none;
   font-size: 0.95rem;
   font-weight: 600;
@@ -37,6 +44,7 @@ export const SIDEBAR_CSS = `
 }
 .app-sidebar-left .projects-menu-list .sidebar-item.active {
   background: color-mix(in srgb, currentColor 16%, transparent);
+  color: var(--theme-color, #00babc) !important;
 }
 /* "Have a problem?" link: the meta help article is not useful here. */
 .help-btn,

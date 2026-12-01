@@ -10,6 +10,7 @@ import { decorateOutstandingRatings } from "./decorators/outstanding-star.ts";
 import { decorateRegistrationsStats } from "./decorators/registrations-stats.ts";
 import { decorateSkillLists } from "./decorators/skill-chips.ts";
 import { decorateSummaryFacts } from "./decorators/summary-facts.ts";
+import { decorateTeamCorrectors } from "./decorators/team-correctors.ts";
 import { decorateTeamFeedback } from "./decorators/team-feedback.ts";
 import { decorateTeamUsers } from "./decorators/team-users.ts";
 import { initGraphFit } from "./graph/fit.ts";
@@ -36,6 +37,7 @@ function refresh(): void {
   decorateSummaryFacts();
   decorateRegistrationsStats();
   decorateSkillLists();
+  decorateTeamCorrectors();
   decorateTeamFeedback();
   decorateTeamUsers();
   decorateOutstandingRatings();

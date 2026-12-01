@@ -130,6 +130,30 @@ export const FEEDBACKS_CSS = `
   opacity: 0.85;
 }
 
+/* Evaluators' pictures in the collapsed team header. */
+.ft-pp-correctors {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+}
+.ft-pp-corrector {
+  display: inline-block;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-left: -6px;
+  border-radius: 8px;
+  border: 2px solid Canvas;
+  background-color: color-mix(in srgb, CanvasText 10%, transparent);
+  background-size: cover;
+  background-position: center;
+}
+.ft-pp-corrector:first-child {
+  margin-left: 0;
+}
+.ft-pp-correctors + .team-mark {
+  margin-left: 8px;
+}
+
 /* Team members: small cards with the picture and the login. */
 .ft-pp-team-users {
   display: flex;

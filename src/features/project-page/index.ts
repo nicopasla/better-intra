@@ -10,6 +10,7 @@ import { decorateOutstandingRatings } from "./decorators/outstanding-star.ts";
 import { decorateRegistrationsStats } from "./decorators/registrations-stats.ts";
 import { decorateSkillLists } from "./decorators/skill-chips.ts";
 import { decorateSummaryFacts } from "./decorators/summary-facts.ts";
+import { decorateMoulinetteResults } from "./decorators/moulinette-tests.ts";
 import { decorateTeamCorrectors } from "./decorators/team-correctors.ts";
 import { initTooltips } from "./decorators/tooltips.ts";
 import { decorateTeamFeedback } from "./decorators/team-feedback.ts";
@@ -39,6 +40,7 @@ function refresh(): void {
   decorateSummaryFacts();
   decorateRegistrationsStats();
   decorateSkillLists();
+  decorateMoulinetteResults();
   decorateTeamCorrectors();
   decorateTeamFeedback();
   decorateTeamUsers();

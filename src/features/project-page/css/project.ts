@@ -819,6 +819,77 @@ input[data-git-url] {
 .correction-comment-header {
   margin: 0;
 }
+.ft-pp-tests {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ft-pp-tests-title {
+  margin-bottom: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.ft-pp-tests-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ft-pp-test {
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.ft-pp-test.is-ok {
+  padding: 2px 10px;
+  border-radius: 8px;
+  border: 1px solid
+    color-mix(in srgb, var(--success-color, #5cb85c) 45%, transparent);
+  background: color-mix(in srgb, var(--success-color, #5cb85c) 12%, transparent);
+  color: var(--success-color, #5cb85c);
+  white-space: nowrap;
+}
+.ft-pp-tests-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ft-pp-tests-toggle {
+  align-self: flex-start;
+  padding: 2px 9px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+  background: color-mix(in srgb, CanvasText 6%, transparent);
+  color: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ft-pp-tests-toggle:hover {
+  background: color-mix(in srgb, CanvasText 12%, transparent);
+}
+.ft-pp-tests-original {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, CanvasText 5%, transparent);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ft-pp-test.is-ko {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid
+    color-mix(in srgb, var(--fail-color, #d8636f) 45%, transparent);
+  background: color-mix(in srgb, var(--fail-color, #d8636f) 12%, transparent);
+  color: var(--fail-color, #d8636f);
+  overflow-wrap: anywhere;
+}
+
 .correction-comment-body {
   display: flex;
   flex-wrap: wrap;

@@ -133,12 +133,19 @@ export const FEEDBACKS_CSS = `
 /* Evaluators' pictures in the collapsed team header. */
 .ft-pp-correctors {
   display: inline-flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex: 0 1 auto;
+  max-width: 55% !important;
+  min-width: 0;
   margin-left: auto;
+  overflow: hidden !important;
 }
 .ft-pp-corrector {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 8px;
   padding: 4px 10px 4px 4px;
@@ -148,12 +155,13 @@ export const FEEDBACKS_CSS = `
 }
 .ft-pp-corrector-pic {
   display: inline-block;
+  flex: none;
   width: 2.2rem;
   height: 2.2rem;
-  border-radius: 8px;
+  border-radius: 8px !important;
   background-color: color-mix(in srgb, CanvasText 10%, transparent);
-  background-size: cover;
-  background-position: center;
+  object-fit: cover;
+  object-position: center;
 }
 .ft-pp-corrector-note {
   font-size: 0.82rem;
@@ -174,6 +182,21 @@ export const FEEDBACKS_CSS = `
 .ft-pp-corrector.is-danger {
   border-color: color-mix(in srgb, var(--fail-color, #d8636f) 45%, transparent);
   background: color-mix(in srgb, var(--fail-color, #d8636f) 8%, transparent);
+}
+.ft-pp-correctors.is-compact .ft-pp-corrector {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.ft-pp-correctors.is-compact .ft-pp-corrector-note {
+  display: none;
+}
+.ft-pp-correctors.is-compact .ft-pp-corrector-pic {
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 10px !important;
+  border: 1px solid color-mix(in srgb, CanvasText 14%, transparent);
 }
 .ft-pp-correctors + .team-mark {
   margin-left: 10px;
@@ -209,8 +232,9 @@ export const FEEDBACKS_CSS = `
   width: 3.5rem;
   height: 3.5rem;
   border-radius: 12px !important;
-  background-size: cover;
+  background-size: cover !important;
   background-position: center;
+  background-repeat: no-repeat;
 }
 .ft-pp-user-name {
   font-size: 1rem;

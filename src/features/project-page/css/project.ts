@@ -357,6 +357,26 @@ html :is(body, #project-show) .tooltip.right .tooltip-arrow {
   border-radius: 10px;
 }
 
+/* Summary column + description: let the description take the rest of the row
+   instead of being sized to the full parent width and spilling right. */
+.project-main {
+  display: flex !important;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+.project-summary {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.project-description {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
 /* Project header: owner link, project name and the settings gear on one row. */
 .project-header {
   margin: 0 0 18px;
@@ -457,13 +477,19 @@ html :is(body, #project-show) .tooltip.right .tooltip-arrow {
 
 /* Team card ("USER's group") inside the description. */
 .team-item {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   margin-bottom: 10px;
+  padding: 0 !important;
   border: 1px solid color-mix(in srgb, CanvasText 14%, transparent) !important;
   border-radius: 10px !important;
   background: color-mix(in srgb, Canvas 94%, CanvasText 6%) !important;
 }
 .team-header {
   display: block;
+  overflow: hidden;
   padding: 12px 14px;
   border-radius: 10px 10px 0 0;
   color: inherit;
@@ -474,14 +500,22 @@ html :is(body, #project-show) .tooltip.right .tooltip-arrow {
 }
 .team-header > div {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 10px;
+  width: 100%;
+  min-width: 0;
 }
 .team-name {
+  min-width: 0;
+  overflow: hidden;
   font-size: 0.95rem;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .team-mark {
+  flex: none;
   margin-left: auto;
   display: inline-flex;
   align-items: center;
@@ -706,8 +740,9 @@ input[data-git-url] {
   height: 4rem;
   margin: 0 !important;
   border-radius: 14px !important;
-  background-size: cover;
+  background-size: cover !important;
   background-position: center;
+  background-repeat: no-repeat;
 }
 .corrected-item-text {
   flex: 1 1 auto;

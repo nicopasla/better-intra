@@ -8,6 +8,12 @@ html:not(.dark) .page-sidebar-fixed-left,
 html:not(.dark) .app-sidebar-left {
   background: var(--container-background-color, Canvas) !important;
 }
+.app-sidebar-left,
+.page-sidebar-fixed-left {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
 .app-sidebar-left {
   padding: 10px 8px;
 }
@@ -23,9 +29,11 @@ html:not(.dark) .app-sidebar-left {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 .app-sidebar-left .projects-menu-list .sidebar-item {
   display: flex;
+  max-width: 100%;
   align-items: center;
   gap: 10px;
   padding: 9px 10px;

@@ -48,11 +48,24 @@ body:has(.graph-canvas) {
   padding: 0 10px;
   border-radius: 10px;
   border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
-  background: color-mix(in srgb, Canvas 88%, CanvasText 12%) !important;
-  color: inherit;
+  /* The graph ships transparent inputs with grey text on black. */
+  background: Canvas !important;
+  color: CanvasText !important;
+  -webkit-text-fill-color: CanvasText !important;
+  caret-color: CanvasText;
   font-size: 0.8rem;
   font-weight: 600;
   vertical-align: middle;
+  opacity: 1 !important;
+}
+#graph_search::placeholder {
+  color: color-mix(in srgb, CanvasText 72%, transparent) !important;
+  -webkit-text-fill-color: color-mix(
+    in srgb,
+    CanvasText 72%,
+    transparent
+  ) !important;
+  opacity: 1;
 }
 #graph_search_icon {
   display: inline-flex;
@@ -62,7 +75,9 @@ body:has(.graph-canvas) {
   height: 2rem;
   border-radius: 10px;
   border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
-  background: color-mix(in srgb, Canvas 88%, CanvasText 12%);
+  /* Explicit contrast: the icon colour was inherited from the dark graph. */
+  background: Canvas !important;
+  color: CanvasText !important;
   vertical-align: middle;
   cursor: pointer;
 }
@@ -129,10 +144,10 @@ body:has(.graph-canvas) {
   justify-content: center;
   padding: 0;
   border-radius: 10px;
-  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-  background: color-mix(in srgb, currentColor 8%, transparent);
-  backdrop-filter: blur(6px);
-  color: inherit;
+  /* Same chip as the search icon next to it. */
+  border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
+  background: Canvas !important;
+  color: CanvasText !important;
   font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
@@ -147,15 +162,15 @@ body:has(.graph-canvas) {
   padding: 0 10px;
   border-radius: 10px;
   border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
-  background: color-mix(in srgb, CanvasText 8%, transparent);
-  color: inherit;
+  background: Canvas;
+  color: CanvasText;
   font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
 }
 #ft-graph-fit:hover {
-  background: color-mix(in srgb, CanvasText 16%, transparent);
+  background: color-mix(in srgb, Canvas 88%, CanvasText 12%);
 }
 /* Switch state: on = the graph zooms to the in-progress projects on load. */
 #ft-graph-fit[aria-pressed="true"],
@@ -192,7 +207,7 @@ body:has(.graph-canvas) {
 }
 
 #ft-graph-help:hover {
-  background: color-mix(in srgb, currentColor 16%, transparent);
+  background: color-mix(in srgb, Canvas 88%, CanvasText 12%) !important;
 }
 /* Prefer the page's own control bar; fall back to a corner button. */
 #ft-graph-help.ft-graph-help-inline {

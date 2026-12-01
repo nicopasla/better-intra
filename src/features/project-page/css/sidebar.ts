@@ -89,7 +89,17 @@ html:not(.dark) .app-sidebar-left {
   justify-content: center;
   width: 1.15rem;
   height: 1.15rem;
+  color: inherit;
   opacity: 0.65;
+}
+/* Inline SVG icons must fill the glyph box instead of their default size. */
+.app-sidebar-left .project-status-icon svg,
+.app-sidebar-left .sidebar-item svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
 }
 
 `;

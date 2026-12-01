@@ -26,7 +26,9 @@ function linkAvatar(item: HTMLElement): void {
   link.target = "_blank";
   link.rel = "noopener";
   const name = profile.textContent?.trim();
-  if (name) link.setAttribute("aria-label", `Open ${name}'s profile`);
+  if (name) {
+    link.setAttribute("aria-label", `Open ${name}'s profile`);
+  }
 
   avatar.replaceWith(link);
   link.appendChild(avatar);

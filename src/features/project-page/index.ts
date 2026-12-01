@@ -11,6 +11,7 @@ import { decorateRegistrationsStats } from "./decorators/registrations-stats.ts"
 import { decorateSkillLists } from "./decorators/skill-chips.ts";
 import { decorateSummaryFacts } from "./decorators/summary-facts.ts";
 import { decorateTeamCorrectors } from "./decorators/team-correctors.ts";
+import { initTooltips } from "./decorators/tooltips.ts";
 import { decorateTeamFeedback } from "./decorators/team-feedback.ts";
 import { decorateTeamUsers } from "./decorators/team-users.ts";
 import { initGraphFit } from "./graph/fit.ts";
@@ -34,6 +35,7 @@ let watching = false;
 /** Re-runs the DOM-side tweaks (chips, graph buttons). */
 function refresh(): void {
   initNavbarPin();
+  initTooltips();
   decorateSummaryFacts();
   decorateRegistrationsStats();
   decorateSkillLists();

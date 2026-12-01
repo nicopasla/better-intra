@@ -309,6 +309,22 @@ export const PROJECT_CSS = `
   transform: rotate(180deg);
 }
 
+/* Fixed bubble for the tooltips we build ourselves. */
+.ft-pp-tooltip {
+  position: fixed;
+  z-index: 3000;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #1e212a;
+  color: #f2f4f8;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
 /* Tooltips (dated spans, avatars, marks): dark bubble with light text. The
    ID-level specificity keeps Intra's own tooltip rules from recolouring it. */
 html :is(body, #project-show) .tooltip,

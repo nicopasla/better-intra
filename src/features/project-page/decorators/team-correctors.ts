@@ -6,6 +6,12 @@
 const WRAP_CLASS = "ft-pp-correctors";
 const CHIP_CLASS = "ft-pp-corrector";
 
+/** Styled tooltip (CSS-only, works from the isolated content script world). */
+function attachTooltip(el: HTMLElement, text: string): void {
+  if (!text) return;
+  el.dataset.ftTooltip = text;
+}
+
 export function decorateTeamCorrectors(): void {
   for (const team of document.querySelectorAll<HTMLElement>(".team-item")) {
     const header = team.querySelector<HTMLElement>(".team-header");
@@ -34,7 +40,7 @@ export function decorateTeamCorrectors(): void {
 
       const chip = document.createElement("span");
       chip.className = CHIP_CLASS;
-      if (login) chip.title = login;
+      attachTooltip(chip, login);
 
       const picture = document.createElement("span");
       picture.className = "ft-pp-corrector-pic";

@@ -134,24 +134,49 @@ export const FEEDBACKS_CSS = `
 .ft-pp-correctors {
   display: inline-flex;
   align-items: center;
+  gap: 10px;
   margin-left: auto;
 }
 .ft-pp-corrector {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, CanvasText 14%, transparent);
+  background: color-mix(in srgb, Canvas 94%, CanvasText 6%);
+}
+.ft-pp-corrector-pic {
   display: inline-block;
-  width: 1.6rem;
-  height: 1.6rem;
-  margin-left: -6px;
+  width: 2.2rem;
+  height: 2.2rem;
   border-radius: 8px;
-  border: 2px solid Canvas;
   background-color: color-mix(in srgb, CanvasText 10%, transparent);
   background-size: cover;
   background-position: center;
 }
-.ft-pp-corrector:first-child {
-  margin-left: 0;
+.ft-pp-corrector-note {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.ft-pp-corrector.is-success .ft-pp-corrector-note {
+  color: var(--success-color, #5cb85c);
+}
+.ft-pp-corrector.is-danger .ft-pp-corrector-note {
+  color: var(--fail-color, #d8636f);
+}
+.ft-pp-corrector.is-success {
+  border-color: color-mix(in srgb, var(--success-color, #5cb85c) 45%, transparent);
+  background: color-mix(in srgb, var(--success-color, #5cb85c) 8%, transparent);
+}
+.ft-pp-corrector.is-danger {
+  border-color: color-mix(in srgb, var(--fail-color, #d8636f) 45%, transparent);
+  background: color-mix(in srgb, var(--fail-color, #d8636f) 8%, transparent);
 }
 .ft-pp-correctors + .team-mark {
-  margin-left: 8px;
+  margin-left: 10px;
 }
 
 /* Team members: small cards with the picture and the login. */

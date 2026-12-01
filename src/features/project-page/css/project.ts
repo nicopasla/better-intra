@@ -309,6 +309,33 @@ export const PROJECT_CSS = `
   transform: rotate(180deg);
 }
 
+/* Tooltips (dated spans, avatars, marks): dark bubble with light text. The
+   ID-level specificity keeps Intra's own tooltip rules from recolouring it. */
+html :is(body, #project-show) .tooltip,
+html :is(body, #project-show) .tooltip * {
+  color: #f2f4f8 !important;
+}
+html :is(body, #project-show) .tooltip-inner {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background-color: #1e212a !important;
+  color: #f2f4f8 !important;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+html :is(body, #project-show) .tooltip.top .tooltip-arrow {
+  border-top-color: #1e212a !important;
+}
+html :is(body, #project-show) .tooltip.bottom .tooltip-arrow {
+  border-bottom-color: #1e212a !important;
+}
+html :is(body, #project-show) .tooltip.left .tooltip-arrow {
+  border-left-color: #1e212a !important;
+}
+html :is(body, #project-show) .tooltip.right .tooltip-arrow {
+  border-right-color: #1e212a !important;
+}
+
 /* The project panel follows the same corner language as the cards. */
 #project-show {
   border-radius: 10px;
@@ -589,11 +616,17 @@ input[data-git-url] {
 }
 /* Team mark (0% / status dots) and the evaluation recap. */
 .team-mark small {
-  padding: 2px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.6rem;
+  padding: 3px 12px;
   border-radius: 10px;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
   background: color-mix(in srgb, currentColor 12%, transparent);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 700;
+  line-height: 1;
 }
 .team-subtitle {
   display: flex;
@@ -722,8 +755,10 @@ input[data-git-url] {
   background: color-mix(in srgb, CanvasText 6%, transparent) !important;
   font-size: 0.85rem;
   line-height: 1.5;
-  text-align: left;
-  overflow-wrap: anywhere;
+  text-align: justify !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  hyphens: none !important;
   opacity: 0.9;
 }
 .correction-comment-header {

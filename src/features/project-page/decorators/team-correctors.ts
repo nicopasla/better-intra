@@ -1,6 +1,6 @@
 /**
- * Team cards: show the evaluators' pictures in the header, so a collapsed
- * team already tells who corrected it.
+ * Team cards: show the evaluators' pictures (with their mark) in the header,
+ * so a collapsed team already tells who corrected it and how.
  */
 
 const WRAP_CLASS = "ft-pp-correctors";
@@ -8,7 +8,6 @@ const CHIP_CLASS = "ft-pp-corrector";
 
 export function decorateTeamCorrectors(): void {
   for (const team of document.querySelectorAll<HTMLElement>(".team-item")) {
-    if (team.dataset.ftCorrectors) continue;
     const header = team.querySelector<HTMLElement>(".team-header");
     const row = header?.querySelector<HTMLElement>(":scope > div");
     if (!row) continue;
@@ -17,27 +16,66 @@ export function decorateTeamCorrectors(): void {
     const wrap = document.createElement("span");
     wrap.className = WRAP_CLASS;
 
-    for (const avatar of team.querySelectorAll<HTMLElement>(
-      ".corrected-item .bg-image-item",
+    for (const corrected of team.querySelectorAll<HTMLElement>(
+      ".corrected-item",
     )) {
-      const image = avatar.style.backgroundImage;
+      const avatar = corrected.querySelector<HTMLElement>(".bg-image-item");
+      const image = avatar?.style.backgroundImage;
       if (!image) continue;
-      const login = avatar.dataset.tooltipLogin?.trim() ?? "";
+      const login = (
+        avatar?.dataset.tooltipLogin ||
+        avatar?.getAttribute("data-original-title") ||
+        avatar?.getAttribute("title") ||
+        ""
+      ).trim();
       const key = login || image;
       if (seen.has(key)) continue;
       seen.add(key);
 
       const chip = document.createElement("span");
       chip.className = CHIP_CLASS;
-      chip.style.backgroundImage = image;
       if (login) chip.title = login;
+
+      const picture = document.createElement("span");
+      picture.className = "ft-pp-corrector-pic";
+      picture.style.backgroundImage = image;
+      chip.appendChild(picture);
+
+      const markEl = corrected.querySelector<HTMLElement>(
+        ".corrected-header .pull-right",
+      );
+      const noteText = markEl?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+      const danger =
+        markEl?.classList.contains("text-danger") ||
+        Boolean(markEl?.querySelector(".text-danger"));
+      const success =
+        !danger &&
+        (markEl?.classList.contains("text-success") ||
+          Boolean(markEl?.querySelector(".text-success")));
+      if (danger) chip.classList.add("is-danger");
+      else if (success) chip.classList.add("is-success");
+
+      if (noteText) {
+        const note = document.createElement("span");
+        note.className = "ft-pp-corrector-note";
+        note.textContent = noteText;
+        chip.appendChild(note);
+      }
+
       wrap.appendChild(chip);
     }
 
     if (!seen.size) continue;
+
+    // Rebuild on every pass so late-rendered corrections (e.g. moulinette)
+    // show up without duplicating the row.
+    const existing = row.querySelector(`.${WRAP_CLASS}`);
+    if (existing) {
+      existing.replaceWith(wrap);
+      continue;
+    }
     const mark = row.querySelector(".team-mark");
     if (mark) row.insertBefore(wrap, mark);
     else row.appendChild(wrap);
-    team.dataset.ftCorrectors = "1";
   }
 }

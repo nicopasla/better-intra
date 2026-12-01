@@ -880,6 +880,30 @@ input[data-git-url] {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.ft-pp-fail-group {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid
+    color-mix(in srgb, var(--fail-color, #d8636f) 45%, transparent);
+  background: color-mix(in srgb, var(--fail-color, #d8636f) 12%, transparent);
+}
+.ft-pp-fail-reason {
+  color: var(--fail-color, #d8636f);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.ft-pp-fail-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ft-pp-fail-names .ft-pp-test.is-ko {
+  padding: 2px 9px;
+}
 .ft-pp-test.is-ko {
   padding: 6px 12px;
   border-radius: 8px;

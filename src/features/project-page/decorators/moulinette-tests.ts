@@ -1,7 +1,7 @@
 /**
  * Moulinette results arrive as one long `test_x: OK | test_y: Error…` span,
  * coloured entirely red. Split it into a green "passed" block and a red
- * "failed" block.
+ * "failed" block, grouping identical failure messages.
  */
 
 const WRAP_CLASS = "ft-pp-tests";
@@ -28,50 +28,93 @@ function isPass(entry: Entry): boolean {
   const value = entry.value.trim();
   return (
     /(^|\s)OK$/i.test(value) ||
-    /^\d+\s*\/\s*\d+\s+(correct\s+functions|functions?\s+correct)/i.test(
-      value,
-    )
+    /^\d+\s*\/\s*\d+\s+(correct\s+functions|functions?\s+correct)/i.test(value)
   );
 }
 
 function looksLikeResults(entries: Entry[]): boolean {
-  return entries.some((entry) =>
-    /(^|\s)OK$/i.test(entry.value) ||
-    /^KO\b/i.test(entry.value) ||
-    /^\d+\s*\/\s*\d+/i.test(entry.value),
+  return entries.some(
+    (entry) =>
+      /(^|\s)OK$/i.test(entry.value) ||
+      /^KO\b/i.test(entry.value) ||
+      /^\d+\s*\/\s*\d+/i.test(entry.value),
   );
 }
 
-function section(
-  title: string,
-  entries: Entry[],
-  kind: "is-ok" | "is-ko",
-  chips: boolean,
-): HTMLElement {
-  const group = document.createElement("div");
-  group.className = `ft-pp-tests-group ${kind}`;
-
+function title(text: string): HTMLElement {
   const heading = document.createElement("div");
   heading.className = "ft-pp-tests-title";
-  heading.textContent = `${title} (${entries.length})`;
-  group.appendChild(heading);
+  heading.textContent = text;
+  return heading;
+}
+
+function passedSection(entries: Entry[]): HTMLElement {
+  const group = document.createElement("div");
+  group.className = "ft-pp-tests-group is-ok";
+  group.appendChild(title(`Passed (${entries.length})`));
 
   const list = document.createElement("div");
-  list.className = chips ? "ft-pp-tests-chips" : "ft-pp-tests-list";
+  list.className = "ft-pp-tests-chips";
   for (const entry of entries) {
+    const score = entry.value.match(/^\d+\s*\/\s*\d+/)?.[0];
+    const name = entry.name.replace(/^test_/, "");
     const item = document.createElement("span");
-    item.className = `ft-pp-test ${kind}`;
-    if (chips) {
-      const score = entry.value.match(/^\d+\s*\/\s*\d+/)?.[0];
-      const name = entry.name.replace(/^test_/, "");
-      item.textContent = score ? `${name} ${score}` : name;
-    } else {
-      item.textContent = entry.name
-        ? `${entry.name}: ${entry.value || "failed"}`
-        : entry.value;
-    }
+    item.className = "ft-pp-test is-ok";
+    item.textContent = score ? `${name} ${score}` : name;
     list.appendChild(item);
   }
+  group.appendChild(list);
+  return group;
+}
+
+function failedSection(entries: Entry[]): HTMLElement {
+  const group = document.createElement("div");
+  group.className = "ft-pp-tests-group is-ko";
+  group.appendChild(title(`Failed (${entries.length})`));
+
+  const list = document.createElement("div");
+  list.className = "ft-pp-tests-list";
+
+  // Group identical messages ("KO (Does not compile)") so the reason is not
+  // repeated once per test.
+  const byReason = new Map<string, string[]>();
+  for (const entry of entries) {
+    // "KO (Does not compile), KO (Does not compile)" is the same reason twice.
+    const parts = (entry.value || "failed")
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const seen = new Set<string>();
+    const unique = parts.filter((part) => {
+      const key = part.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    const reason = unique.join(", ") || "failed";
+    const names = byReason.get(reason) ?? [];
+    names.push(entry.name);
+    byReason.set(reason, names);
+  }
+
+  for (const [reason, names] of byReason) {
+    const box = document.createElement("div");
+    box.className = "ft-pp-fail-group";
+    const head = document.createElement("div");
+    head.className = "ft-pp-fail-reason";
+    head.textContent = `${reason} · ${names.length}`;
+    const detail = document.createElement("div");
+    detail.className = "ft-pp-fail-names";
+    for (const name of names) {
+      const chip = document.createElement("span");
+      chip.className = "ft-pp-test is-ko";
+      chip.textContent = name.replace(/^test_/, "");
+      detail.appendChild(chip);
+    }
+    box.append(head, detail);
+    list.appendChild(box);
+  }
+
   group.appendChild(list);
   return group;
 }
@@ -83,9 +126,9 @@ export function decorateMoulinetteResults(): void {
     if (comment.querySelector(`.${WRAP_CLASS}`)) continue;
     const span = comment.querySelector(":scope > span");
     if (!span) continue;
+
     const text = span.textContent?.trim() ?? "";
     const entries = parse(text);
-    // Only the moulinette summary has several "| name: result" parts.
     if (
       entries.length < 2 ||
       !looksLikeResults(entries) ||
@@ -98,15 +141,11 @@ export function decorateMoulinetteResults(): void {
     const failed = entries.filter(
       (entry) => !isPass(entry) && entry.value !== "",
     );
+
     const wrap = document.createElement("div");
     wrap.className = WRAP_CLASS;
-
-    if (passed.length) {
-      wrap.appendChild(section("Passed", passed, "is-ok", true));
-    }
-    if (failed.length) {
-      wrap.appendChild(section("Failed", failed, "is-ko", false));
-    }
+    if (passed.length) wrap.appendChild(passedSection(passed));
+    if (failed.length) wrap.appendChild(failedSection(failed));
 
     const toggle = document.createElement("button");
     toggle.type = "button";

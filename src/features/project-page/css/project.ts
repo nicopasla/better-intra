@@ -480,7 +480,6 @@ html :is(body, #project-show) .tooltip.right .tooltip-arrow {
   flex: 1 1 auto;
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
   margin-bottom: 10px;
   padding: 0 !important;
   border: 1px solid color-mix(in srgb, CanvasText 14%, transparent) !important;
@@ -489,7 +488,6 @@ html :is(body, #project-show) .tooltip.right .tooltip-arrow {
 }
 .team-header {
   display: block;
-  overflow: hidden;
   padding: 12px 14px;
   border-radius: 10px 10px 0 0;
   color: inherit;

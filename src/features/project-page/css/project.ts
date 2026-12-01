@@ -533,10 +533,10 @@ html :is(body, #project-show) .tooltip.right .tooltip-arrow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   padding: 10px 0 0;
-  font-size: 0.85rem;
-  opacity: 0.8;
+  font-size: 0.93rem;
+  opacity: 0.85;
 }
 .team-lock-and-close b {
   font-weight: 600;
@@ -585,7 +585,7 @@ input[data-git-url] {
   flex: 1 1 auto;
   width: 100%;
   min-width: 0;
-  min-height: 2.2rem;
+  min-height: 2.7rem;
   padding: 6px 10px;
   border: 0 !important;
   border-radius: 0 !important;
@@ -602,7 +602,8 @@ input[data-git-url] {
   border: 0 !important;
   border-left: 1px solid color-mix(in srgb, CanvasText 12%, transparent) !important;
   border-radius: 0 !important;
-  padding: 0 12px;
+  min-width: 3.2rem;
+  padding: 0 18px;
   background: color-mix(in srgb, CanvasText 8%, transparent) !important;
   color: inherit;
   cursor: pointer;
@@ -635,7 +636,7 @@ input[data-git-url] {
 .team-repo .form-control {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 2.2rem;
+  min-height: 2.7rem;
   padding: 6px 10px;
   border: 0 !important;
   border-radius: 0 !important;
@@ -652,7 +653,8 @@ input[data-git-url] {
   border: 0 !important;
   border-left: 1px solid color-mix(in srgb, CanvasText 12%, transparent) !important;
   border-radius: 0 !important;
-  padding: 0 12px;
+  min-width: 3.2rem;
+  padding: 0 18px;
   background: color-mix(in srgb, CanvasText 8%, transparent) !important;
   color: inherit;
   cursor: pointer;

@@ -398,10 +398,8 @@ html :is(body, #project-show) .tooltip.right .tooltip-arrow {
   color: inherit;
   text-decoration: none;
 }
-/* "USER's" and the project name share the title styling. */
-.project-header .grey {
-  display: none;
-}
+/* "USER's" and the project name share the title styling; keep the grey span
+   visible since Intra can put counters ("2 retries") in it. */
 /* Settings gear: same chip language as the other action buttons. It is taken
    out of the flow so the title can stay centred. */
 .project-header .project-dropdown {

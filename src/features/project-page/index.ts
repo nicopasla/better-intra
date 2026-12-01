@@ -15,6 +15,7 @@ import { decorateTeamCorrectors } from "./decorators/team-correctors.ts";
 import { initTooltips } from "./decorators/tooltips.ts";
 import { decorateTeamFeedback } from "./decorators/team-feedback.ts";
 import { decorateTeamUsers } from "./decorators/team-users.ts";
+import { initRestoreButton } from "./restore.ts";
 import { initGraphFit } from "./graph/fit.ts";
 import { initGraphHelp } from "./graph/help.ts";
 import { initGraphDescription } from "./graph/description.ts";
@@ -60,6 +61,7 @@ export function initProjectPageStyles(): void {
   (document.head || document.documentElement).appendChild(style);
 
   refresh();
+  initRestoreButton();
   if (watching || !document.body) return;
   watching = true;
   // Intra re-renders the summary on some navigations: redo the chips.

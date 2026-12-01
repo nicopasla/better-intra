@@ -55,3 +55,26 @@ export async function isFeatureEnabled(id: FeatureId): Promise<boolean> {
   const features = await getBetaFeatures();
   return features.includes(id);
 }
+
+const OPTOUT_KEY = "ft-beta-optout";
+
+/** Per-device opt-out ("restore the original page"), independent of the beta list. */
+export async function isLocallyDisabled(id: FeatureId): Promise<boolean> {
+  const stored = await chrome.storage.local.get(OPTOUT_KEY);
+  const list = stored[OPTOUT_KEY];
+  return Array.isArray(list) && list.includes(id);
+}
+
+export async function setLocallyDisabled(
+  id: FeatureId,
+  disabled: boolean,
+): Promise<void> {
+  const stored = await chrome.storage.local.get(OPTOUT_KEY);
+  const list = Array.isArray(stored[OPTOUT_KEY])
+    ? (stored[OPTOUT_KEY] as string[])
+    : [];
+  const next = disabled
+    ? [...new Set([...list, id])]
+    : list.filter((value) => value !== id);
+  await chrome.storage.local.set({ [OPTOUT_KEY]: next });
+}

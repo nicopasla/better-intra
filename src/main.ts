@@ -201,6 +201,13 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
           );
           void import("./features/beta/features.ts").then(async (beta) => {
             if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
+            if (await beta.isLocallyDisabled("projects_restyle")) {
+              const restore = await import(
+                "./features/project-page/restore.ts"
+              );
+              restore.initEnableButton();
+              return;
+            }
             const page = await import("./features/project-page/index.ts");
             page.initProjectPageStyles();
           });

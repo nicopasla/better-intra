@@ -54,21 +54,32 @@ function colorBox(
   color: Rgb,
 ): { minX: number; minY: number; maxX: number; maxY: number } | null {
   const { width, height } = canvas;
+  // Read a downscaled copy: the graph is ~2400x1056, and a full getImageData
+  // allocates ~10 MB per attempt. A 1/4 copy is enough to frame the cluster.
+  const shrink = 4;
+  const smallW = Math.max(1, Math.floor(width / shrink));
+  const smallH = Math.max(1, Math.floor(height / shrink));
   let data: Uint8ClampedArray;
   try {
-    data = ctx.getImageData(0, 0, width, height).data;
+    const buffer = document.createElement("canvas");
+    buffer.width = smallW;
+    buffer.height = smallH;
+    const bufferCtx = buffer.getContext("2d", { willReadFrequently: true });
+    if (!bufferCtx) return null;
+    bufferCtx.drawImage(canvas, 0, 0, smallW, smallH);
+    data = bufferCtx.getImageData(0, 0, smallW, smallH).data;
   } catch {
     return null;
   }
-  const step = 2;
-  let minX = width;
-  let minY = height;
+
+  let minX = smallW;
+  let minY = smallH;
   let maxX = -1;
   let maxY = -1;
   let hits = 0;
-  for (let y = 0; y < height; y += step) {
-    for (let x = 0; x < width; x += step) {
-      const i = (y * width + x) * 4;
+  for (let y = 0; y < smallH; y += 1) {
+    for (let x = 0; x < smallW; x += 1) {
+      const i = (y * smallW + x) * 4;
       if (data[i + 3] < 120) continue;
       const diff =
         Math.abs(data[i] - color.r) +
@@ -82,8 +93,13 @@ function colorBox(
       if (y > maxY) maxY = y;
     }
   }
-  if (hits < 20) return null;
-  return { minX, minY, maxX, maxY };
+  if (hits < 5) return null;
+  return {
+    minX: minX * shrink,
+    minY: minY * shrink,
+    maxX: Math.min(width, (maxX + 1) * shrink),
+    maxY: Math.min(height, (maxY + 1) * shrink),
+  };
 }
 
 /** Zoom in on the in-progress (blue) projects. */
@@ -106,8 +122,8 @@ function zoomToInProgress(canvas: HTMLCanvasElement): boolean {
   const boxW = (box.maxX - box.minX) * scaleX;
   const boxH = (box.maxY - box.minY) * scaleY;
   const factor = Math.min(
-    (rect.width * 0.85) / Math.max(boxW, 1),
-    (rect.height * 0.85) / Math.max(boxH, 1),
+    (rect.width * 0.7) / Math.max(boxW, 1),
+    (rect.height * 0.7) / Math.max(boxH, 1),
   );
   // Already framed: a second click must not zoom any further.
   if (factor <= 1.05) return true;
@@ -151,7 +167,10 @@ function scheduleZoom(attempt = 0): void {
 
 /** Graph page: a switch that zooms on the in-progress projects. */
 export function initGraphFit(): void {
-  if (!document.querySelector(".graph-canvas") && !document.getElementById("view")) {
+  if (
+    !document.querySelector(".graph-canvas") &&
+    !document.getElementById("view")
+  ) {
     return;
   }
   if (document.getElementById("ft-graph-fit")) return;

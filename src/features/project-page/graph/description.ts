@@ -47,12 +47,18 @@ function ensureActions(panel: HTMLElement): void {
     panel.appendChild(actions);
   }
 
+  const login = loginFromContext();
+  const own = ownLogin();
+  const signature = `${slug}|${login ?? ""}|${own ?? ""}`;
+  // Replacing the buttons on every refresh would retrigger the page observer
+  // in a loop; only rebuild when the project or the user actually changes.
+  if (actions.dataset.signature === signature) return;
+  actions.dataset.signature = signature;
+
   const buttons: HTMLAnchorElement[] = [
     makeButton(`/${slug}/mine`, "Open my project", true),
   ];
-
-  const login = loginFromContext();
-  if (login && login !== ownLogin()) {
+  if (login && login !== own) {
     buttons.push(
       makeButton(
         `/projects/${slug}/projects_users/${login}`,

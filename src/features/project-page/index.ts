@@ -33,23 +33,58 @@ const CSS = [
 ].join("\n");
 
 let watching = false;
+let observer: MutationObserver | null = null;
+let timer = 0;
 
-/** Re-runs the DOM-side tweaks (chips, graph buttons). */
+/** Re-runs the DOM-side tweaks (chips, graph buttons), page-appropriate. */
 function refresh(): void {
   initNavbarPin();
   initTooltips();
-  decorateSummaryFacts();
-  decorateRegistrationsStats();
-  decorateSkillLists();
-  decorateMoulinetteResults();
-  decorateTeamCorrectors();
-  decorateTeamFeedback();
-  decorateTeamUsers();
-  decorateOutstandingRatings();
-  initChartCollapse();
-  initGraphHelp();
-  initGraphDescription();
-  initGraphFit();
+
+  if (document.getElementById("project-show")) {
+    decorateSummaryFacts();
+    decorateRegistrationsStats();
+    decorateSkillLists();
+    initChartCollapse();
+  }
+  if (document.querySelector(".corrected-item")) decorateTeamFeedback();
+  if (document.querySelector(".correction-comment-item")) {
+    decorateMoulinetteResults();
+  }
+  if (document.querySelector(".scaleteam-list-item")) {
+    decorateOutstandingRatings();
+  }
+  if (document.querySelector(".team-item")) decorateTeamCorrectors();
+  if (document.querySelector(".team-user-item")) decorateTeamUsers();
+
+  if (
+    document.querySelector(".graph-canvas") ||
+    document.getElementById("graph_description")
+  ) {
+    initGraphHelp();
+    initGraphDescription();
+    initGraphFit();
+  }
+}
+
+/** Runs a refresh without letting its own mutations retrigger the observer. */
+function runRefresh(): void {
+  observer?.disconnect();
+  try {
+    refresh();
+  } finally {
+    if (observer && document.body) {
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+}
+
+function scheduleRefresh(): void {
+  if (document.hidden || timer) return;
+  timer = window.setTimeout(() => {
+    timer = 0;
+    runRefresh();
+  }, 120);
 }
 
 /** Injects the project-page tweaks once per page. */
@@ -60,18 +95,10 @@ export function initProjectPageStyles(): void {
   style.textContent = CSS;
   (document.head || document.documentElement).appendChild(style);
 
-  refresh();
+  observer = new MutationObserver(scheduleRefresh);
+  runRefresh();
   initRestoreButton();
   if (watching || !document.body) return;
   watching = true;
-  // Intra re-renders the summary on some navigations: redo the chips.
-  let scheduled = false;
-  new MutationObserver(() => {
-    if (scheduled) return;
-    scheduled = true;
-    requestAnimationFrame(() => {
-      scheduled = false;
-      refresh();
-    });
-  }).observe(document.body, { childList: true, subtree: true });
+  observer.observe(document.body, { childList: true, subtree: true });
 }

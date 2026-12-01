@@ -7,7 +7,8 @@ const HEIGHT_VAR = "--ft-navbar-height";
 
 export function initNavbarPin(): void {
   const navbar = document.querySelector<HTMLElement>(".main-navbar");
-  if (!navbar) return;
+  if (!navbar || navbar.dataset.ftPinned) return;
+  navbar.dataset.ftPinned = "1";
 
   const apply = (): void => {
     const height = Math.round(navbar.getBoundingClientRect().height);
@@ -16,9 +17,6 @@ export function initNavbarPin(): void {
   };
 
   apply();
-  if (navbar.dataset.ftPinned) return;
-  navbar.dataset.ftPinned = "1";
-
   // The bar grows/shrinks when Intra swaps its contents (cloud buttons…).
   new ResizeObserver(apply).observe(navbar);
 }

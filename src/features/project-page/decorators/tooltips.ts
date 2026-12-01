@@ -1,26 +1,31 @@
 /**
- * Tooltips for the elements we build (corrector cards, avatar links). Rendered
- * as a fixed bubble in <body> so no card/stacking context can clip them.
+ * Tooltips for the elements we build (corrector cards, avatar links). A single
+ * fixed bubble in <body> is reused, so hovering never mutates the DOM tree.
  */
 
 let bubble: HTMLElement | null = null;
 let installed = false;
 
+function ensureBubble(): HTMLElement {
+  if (bubble?.isConnected) return bubble;
+  bubble = document.createElement("div");
+  bubble.className = "ft-pp-tooltip";
+  bubble.hidden = true;
+  document.body.appendChild(bubble);
+  return bubble;
+}
+
 function hide(): void {
-  bubble?.remove();
-  bubble = null;
+  if (bubble) bubble.hidden = true;
 }
 
 function show(target: HTMLElement): void {
   const text = target.dataset.ftTooltip?.trim();
   if (!text) return;
-  hide();
 
-  const el = document.createElement("div");
-  el.className = "ft-pp-tooltip";
+  const el = ensureBubble();
   el.textContent = text;
-  document.body.appendChild(el);
-  bubble = el;
+  el.hidden = false;
 
   const anchor = target.getBoundingClientRect();
   const box = el.getBoundingClientRect();

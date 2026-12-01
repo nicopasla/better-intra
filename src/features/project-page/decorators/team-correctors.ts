@@ -152,10 +152,9 @@ export function decorateTeamCorrectors(): void {
     const key = signature.join("|");
     const existing = row.querySelector<HTMLElement>(`.${WRAP_CLASS}`);
 
-    if (existing && existing.dataset.signature === key) {
-      fit(existing);
-      continue;
-    }
+    // Unchanged evaluators: nothing to rebuild or re-measure. Window resizes
+    // are handled by the listener above.
+    if (existing && existing.dataset.signature === key) continue;
 
     strip.dataset.signature = key;
     if (existing) existing.replaceWith(strip);

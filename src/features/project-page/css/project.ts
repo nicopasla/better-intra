@@ -562,12 +562,16 @@ html :is(body, #project-show) .tooltip.right .tooltip-arrow {
   border-color: color-mix(in srgb, CanvasText 10%, transparent);
 }
 .team-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0 0 8px;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  opacity: 0.55;
+  color: CanvasText;
+  opacity: 0.9;
 }
 /* Git URL field, wherever Intra renders it: the URL takes the whole row. */
 .input-group:has(> input[data-git-url]) {

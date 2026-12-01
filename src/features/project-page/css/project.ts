@@ -442,7 +442,6 @@ html :is(body, #project-show) .tooltip.right .tooltip-arrow {
 /* Team card ("USER's group") inside the description. */
 .team-item {
   margin-bottom: 10px;
-  overflow: hidden;
   border: 1px solid color-mix(in srgb, CanvasText 14%, transparent) !important;
   border-radius: 10px !important;
   background: color-mix(in srgb, Canvas 94%, CanvasText 6%) !important;
@@ -450,6 +449,7 @@ html :is(body, #project-show) .tooltip.right .tooltip-arrow {
 .team-header {
   display: block;
   padding: 12px 14px;
+  border-radius: 10px 10px 0 0;
   color: inherit;
   text-decoration: none;
 }

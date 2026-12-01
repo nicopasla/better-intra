@@ -15,6 +15,17 @@ const DIALOG_SELECTOR = '[role="dialog"], dialog[open], [aria-modal="true"]';
 let started = false;
 let armed = false;
 
+/** Intra keeps hidden modals in the DOM; only a visible one should count. */
+function hasVisibleDialog(): boolean {
+  for (const node of document.querySelectorAll<HTMLElement>(DIALOG_SELECTOR)) {
+    if (node.getAttribute("aria-hidden") === "true") continue;
+    const style = getComputedStyle(node);
+    if (style.display === "none" || style.visibility === "hidden") continue;
+    return true;
+  }
+  return false;
+}
+
 export function initSelectionGuard(): void {
   if (started) return;
   started = true;
@@ -27,8 +38,7 @@ export function initSelectionGuard(): void {
       // with the dialog.
       const target = event.target as Element | null;
       const inside = !!target?.closest?.(DIALOG_SELECTOR);
-      const open = !!document.querySelector(DIALOG_SELECTOR);
-      armed = open && !inside;
+      armed = hasVisibleDialog() && !inside;
     },
     true,
   );

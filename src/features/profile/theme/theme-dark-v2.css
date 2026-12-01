@@ -1718,18 +1718,6 @@ mark {
 	background-color: var(--theme-color) !important;
 }
 
-::selection {
-	text-shadow: none !important;
-	color: #ffffff !important;
-	background-color: var(--theme-color) !important;
-}
-
-::-moz-selection {
-	text-shadow: none !important;
-	color: #ffffff !important;
-	background-color: var(--theme-color) !important;
-}
-
 /* staff elements */
 .nav-pills:not(.nav-stacked)>li.active>a,
 .nav-pills:not(.nav-stacked)>li.active>a:hover,

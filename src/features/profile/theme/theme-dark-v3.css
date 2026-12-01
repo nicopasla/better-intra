@@ -482,11 +482,6 @@ html.dark .bg-\[rgb\(23\,23\,23\)\] {
    ACCENT TOUCHES: selection & focus (theme-driven via --accent / --ring)
    ============================================================================ */
 
-html.dark ::selection {
-  background-color: hsl(var(--accent) / 0.35);
-  color: hsl(var(--foreground)) !important;
-}
-
 html.dark a:focus-visible,
 html.dark button:focus-visible,
 html.dark input:focus-visible,

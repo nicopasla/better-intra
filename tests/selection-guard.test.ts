@@ -49,4 +49,12 @@ describe("selection guard", () => {
 
     expect(press(document.getElementById("page")!)).toBe(false);
   });
+
+  it("ignores modals kept in the DOM but hidden", () => {
+    document.body.innerHTML = `
+      <div role="dialog" style="display: none"><p>hidden</p></div>
+      <main><p id="page">page</p></main>`;
+
+    expect(press(document.getElementById("page")!)).toBe(false);
+  });
 });

@@ -2,6 +2,79 @@
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-02
+
+### Features 🎉
+
+- feat(projects): let beta users restore the original page ([64dff5e](https://github.com/nicopasla/better-intra/commit/64dff5e))
+- feat(projects): gate the restyle behind a beta flag ([692b1c0](https://github.com/nicopasla/better-intra/commit/692b1c0))
+- feat(projects): group the moulinette failures ([3c67543](https://github.com/nicopasla/better-intra/commit/3c67543))
+- feat(projects): format the moulinette results ([2092a44](https://github.com/nicopasla/better-intra/commit/2092a44))
+- feat(projects): add comment copy and card tooltips ([42b0370](https://github.com/nicopasla/better-intra/commit/42b0370))
+- feat(projects): copy comments and unclip team tooltips ([a08ec3a](https://github.com/nicopasla/better-intra/commit/a08ec3a))
+- feat(projects): polish the corrector cards and tooltips ([d326ba0](https://github.com/nicopasla/better-intra/commit/d326ba0))
+- feat(projects): show the correctors in the team header ([b0adcb8](https://github.com/nicopasla/better-intra/commit/b0adcb8))
+- feat(projects): card the team members and widen the git field ([0ef5712](https://github.com/nicopasla/better-intra/commit/0ef5712))
+- feat(projects): style the teams and the graph popup ([3cf77c4](https://github.com/nicopasla/better-intra/commit/3cf77c4))
+- feat(projects): turn keywords and skills into chips ([9b20d56](https://github.com/nicopasla/better-intra/commit/9b20d56))
+- feat(projects): style the registration statistics ([b7a36e7](https://github.com/nicopasla/better-intra/commit/b7a36e7))
+- feat(projects): pin the top bar and collapse the charts ([d073313](https://github.com/nicopasla/better-intra/commit/d073313))
+- feat(projects): enlarge the sidebar and drop the help link ([0de2be8](https://github.com/nicopasla/better-intra/commit/0de2be8))
+- feat(graph): remember the zoom preference ([8fe8eb5](https://github.com/nicopasla/better-intra/commit/8fe8eb5))
+- feat(projects): restyle the list and feedback pages ([f1c6560](https://github.com/nicopasla/better-intra/commit/f1c6560))
+- feat(projects): restyle the project page summary and files ([fad18c0](https://github.com/nicopasla/better-intra/commit/fad18c0))
+- feat(projects): remove the experimental project page redesign ([d39724a](https://github.com/nicopasla/better-intra/commit/d39724a))
+- feat(events): enlarge the calendar date column ([1f3c5f4](https://github.com/nicopasla/better-intra/commit/1f3c5f4))
+- feat(logtime): remove the carousel calendar view ([07206fe](https://github.com/nicopasla/better-intra/commit/07206fe))
+- feat(students): drop the pisciners tab ([4ccd2c9](https://github.com/nicopasla/better-intra/commit/4ccd2c9))
+- feat(clusters): add a friends filter to the active tab ([939360c](https://github.com/nicopasla/better-intra/commit/939360c))
+- feat(students): group the window controls and lock page scroll ([a43503c](https://github.com/nicopasla/better-intra/commit/a43503c))
+- feat(clusters): rework the map dialog chrome and active tab ([961f42e](https://github.com/nicopasla/better-intra/commit/961f42e))
+
+### Bug fixes 🐛
+
+- fix(projects): keep the retry counter in the header ([4f1e9d0](https://github.com/nicopasla/better-intra/commit/4f1e9d0))
+- fix(projects): let the status tooltips escape the team card ([fefa1ca](https://github.com/nicopasla/better-intra/commit/fefa1ca))
+- fix(graph): keep the toolbar controls readable ([0ed19dc](https://github.com/nicopasla/better-intra/commit/0ed19dc))
+- fix(projects): keep the team cards and layout inside the page ([5968f69](https://github.com/nicopasla/better-intra/commit/5968f69))
+- fix(theme): keep text selectable on project pages ([39b18bb](https://github.com/nicopasla/better-intra/commit/39b18bb))
+- fix(subjects): tone the update badge border ([c350419](https://github.com/nicopasla/better-intra/commit/c350419))
+- fix(theme): keep the v2 charts readable ([535b97c](https://github.com/nicopasla/better-intra/commit/535b97c))
+- fix(profile): match the roulette badges to the other chips ([bdef505](https://github.com/nicopasla/better-intra/commit/bdef505))
+- fix(events): pin exam close buttons to the left ([17c0293](https://github.com/nicopasla/better-intra/commit/17c0293))
+- fix(events): add subscribers on waitlist events ([ef209e9](https://github.com/nicopasla/better-intra/commit/ef209e9))
+- fix(clusters): turn the mi c2 and c3 avatars sideways ([87a944f](https://github.com/nicopasla/better-intra/commit/87a944f))
+- fix(clusters): scope the map svg sizing to the map frame ([9162a7c](https://github.com/nicopasla/better-intra/commit/9162a7c))
+- fix(friends): colour the refresh badge yellow ([307c796](https://github.com/nicopasla/better-intra/commit/307c796))
+- fix(clusters): steady the active tab marker and card layout ([aa085e6](https://github.com/nicopasla/better-intra/commit/aa085e6))
+- fix(clusters): hide the marker legend outside belgium ([a9c9919](https://github.com/nicopasla/better-intra/commit/a9c9919))
+- fix(clusters): align the legend panel with the map controls ([2fdcc25](https://github.com/nicopasla/better-intra/commit/2fdcc25))
+- fix(clusters): load seat avatars as the page in Firefox ([8ccae66](https://github.com/nicopasla/better-intra/commit/8ccae66))
+- fix(render): update icon for event type in tooltip ([bed4aa7](https://github.com/nicopasla/better-intra/commit/bed4aa7))
+
+### Maintenance 🧹
+
+- chore: update SHI cluster ([6a8079f](https://github.com/nicopasla/better-intra/commit/6a8079f))
+- chore: update FU cluster ([6ae7f0a](https://github.com/nicopasla/better-intra/commit/6ae7f0a))
+- chore: update MI cluster ([44b14cb](https://github.com/nicopasla/better-intra/commit/44b14cb))
+- chore: update submodule pointers ([4e45cc1](https://github.com/nicopasla/better-intra/commit/4e45cc1))
+
+### Other Changes 🔄
+
+- perf(projects): stop the refresh loop and trim the work ([aaa2da7](https://github.com/nicopasla/better-intra/commit/aaa2da7))
+- style(projects): make the team titles readable ([68021c9](https://github.com/nicopasla/better-intra/commit/68021c9))
+- style(projects): enlarge the team lock line and git field ([b2f6272](https://github.com/nicopasla/better-intra/commit/b2f6272))
+- style(projects): round the project panel ([6b4c394](https://github.com/nicopasla/better-intra/commit/6b4c394))
+- style(projects): shape the pagination and team avatars ([6c997f8](https://github.com/nicopasla/better-intra/commit/6c997f8))
+- style(projects): refine the project header ([8ae2a9d](https://github.com/nicopasla/better-intra/commit/8ae2a9d))
+- style(projects): tidy the description tab ([8093597](https://github.com/nicopasla/better-intra/commit/8093597))
+- style(projects): shape the landing page actions ([b945a2e](https://github.com/nicopasla/better-intra/commit/b945a2e))
+- refactor(projects): split the project page styles by page ([85bb532](https://github.com/nicopasla/better-intra/commit/85bb532))
+- test: reset modules per file so mocks stay isolated ([75e6632](https://github.com/nicopasla/better-intra/commit/75e6632))
+- docs: document the transit card's 42-online gate ([63d608d](https://github.com/nicopasla/better-intra/commit/63d608d))
+- docs: document the wider transit board radius ([b3f84a1](https://github.com/nicopasla/better-intra/commit/b3f84a1))
+- docs: document the transit board endpoints ([d5c61c3](https://github.com/nicopasla/better-intra/commit/d5c61c3))
+
 ## [1.11.15] - 2026-11-11
 
 ### Features 🎉
@@ -1653,7 +1726,8 @@
 - chore(profile): Refactor profile visuals ([8aa3ff8](https://github.com/nicopasla/better-intra/commit/8aa3ff8))
 - chore: Update README ([773a0f2](https://github.com/nicopasla/better-intra/commit/773a0f2))
 
-[unreleased]: https://github.com/nicopasla/better-intra/compare/v1.11.15...HEAD
+[unreleased]: https://github.com/nicopasla/better-intra/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/nicopasla/better-intra/compare/v1.11.15...v1.12.0
 [1.11.15]: https://github.com/nicopasla/better-intra/compare/v1.11.14...v1.11.15
 [1.11.14]: https://github.com/nicopasla/better-intra/compare/v1.11.13...v1.11.14
 [1.11.13]: https://github.com/nicopasla/better-intra/compare/v1.11.12...v1.11.13

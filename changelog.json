@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "version": "1.12.0",
+      "date": "2026-12-02",
+      "highlights": [
+        "Cluster maps get a friends filter and a reworked map dialog",
+        "Events show a wider date column, exam close buttons on the left, and subscribers for waitlist events.",
+        "Students keep their window controls together with the page scroll locked.",
+        "Removed carousel view from logtime",
+        "Bug fixes"
+      ]
+    },
+    {
       "version": "1.11.15",
       "date": "2026-11-11",
       "highlights": [

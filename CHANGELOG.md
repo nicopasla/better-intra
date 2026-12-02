@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-02
+
+### Bug fixes 🐛
+
+- fix(styles): restore the daisyUI components ([9719605](https://github.com/nicopasla/better-intra/commit/9719605))
+- fix(updates): remove version 1.12.0 from updates list ([43bb7a7](https://github.com/nicopasla/better-intra/commit/43bb7a7))
+
 ## [1.12.0] - 2026-12-02
 
 ### Features 🎉
@@ -1726,7 +1733,8 @@
 - chore(profile): Refactor profile visuals ([8aa3ff8](https://github.com/nicopasla/better-intra/commit/8aa3ff8))
 - chore: Update README ([773a0f2](https://github.com/nicopasla/better-intra/commit/773a0f2))
 
-[unreleased]: https://github.com/nicopasla/better-intra/compare/v1.12.0...HEAD
+[unreleased]: https://github.com/nicopasla/better-intra/compare/v1.12.1...HEAD
+[1.12.1]: https://github.com/nicopasla/better-intra/compare/v1.12.0...v1.12.1
 [1.12.0]: https://github.com/nicopasla/better-intra/compare/v1.11.15...v1.12.0
 [1.11.15]: https://github.com/nicopasla/better-intra/compare/v1.11.14...v1.11.15
 [1.11.14]: https://github.com/nicopasla/better-intra/compare/v1.11.13...v1.11.14

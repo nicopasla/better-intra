@@ -43,35 +43,7 @@
     "#ft-subject-update-host", "#welcome-shadow-wrapper";
   themes: "light", "dark";
   include:
-    [ "button",
-    "toggle",
-    "input",
-    "select",
-    "label",
-    "card",
-    "tab",
-    "modal",
-    "divider",
-    "swap",
-    "status",
-    "stat",
-    "badge",
-    "countdown",
-    "avatar",
-    "indicator",
-    "list",
-    "loading",
-    "skeleton",
-    "progress",
-    "steps",
-    "collapse",
-    "join",
-    "dropdown",
-    "menu",
-    "alert",
-    "checkbox",
-    "link",
-    "validator"];
+    "button,toggle,input,select,label,card,tab,modal,divider,swap,status,stat,badge,countdown,avatar,indicator,list,loading,skeleton,progress,steps,collapse,join,dropdown,menu,alert,checkbox,link,validator";
 }
 
 #hub-shadow-wrapper {
@@ -206,6 +178,7 @@ details[data-hub-tabs-compact][open]>summary .hub-tabs-chevron {
   cursor: grabbing;
   pointer-events: none;
 }
+
 /* macOS-style window controls: maximize and close share one card, colored like
    traffic lights and only softening on hover. Used by the cluster-map and
    students dialogs. */

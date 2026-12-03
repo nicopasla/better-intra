@@ -225,6 +225,26 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
           m.initBackToV2Confirm(),
         );
 
+        if (HOSTNAME.startsWith("profile")) {
+          void import("./features/beta/features.ts").then(async (beta) => {
+            if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
+            const restore = await import("./features/project-page/restore.ts");
+            if (await beta.isLocallyDisabled("projects_restyle")) {
+              restore.initEnableButton();
+              return;
+            }
+            if (
+              window.location.pathname.replace(/\/+$/, "") === "/events/marks"
+            ) {
+              const marks = await import(
+                "./features/events/event-marks-styles.ts"
+              );
+              marks.initEventMarksStyles();
+              restore.initRestoreButton();
+            }
+          });
+        }
+
         // Event dialogs (calendar, events site) get a Subscribers button.
         if (
           HOSTNAME === "events.intra.42.fr" ||

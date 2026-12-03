@@ -564,22 +564,22 @@ html :is(body, #project-show) .tooltip.right .tooltip-arrow {
   width: 100%;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
-  border-radius: 10px;
+  border-radius: 12px;
   background: color-mix(in srgb, CanvasText 4%, transparent);
 }
 input[data-git-url] {
   flex: 1 1 auto;
   width: 100%;
   min-width: 0;
-  min-height: 2.7rem;
-  padding: 6px 10px;
+  min-height: 3.6rem;
+  padding: 10px 16px;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   background: transparent !important;
   color: inherit;
   font-family: var(--font-mono, monospace);
-  font-size: 0.75rem;
+  font-size: 0.88rem;
 }
 .input-group:has(> input[data-git-url]) > .input-group-addon {
   display: inline-flex;
@@ -588,8 +588,9 @@ input[data-git-url] {
   border: 0 !important;
   border-left: 1px solid color-mix(in srgb, CanvasText 12%, transparent) !important;
   border-radius: 0 !important;
-  min-width: 3.2rem;
-  padding: 0 18px;
+  min-width: 4rem;
+  padding: 0 22px;
+  font-size: 1rem;
   background: color-mix(in srgb, CanvasText 8%, transparent) !important;
   color: inherit;
   cursor: pointer;
@@ -608,7 +609,7 @@ input[data-git-url] {
   width: 100%;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
-  border-radius: 10px;
+  border-radius: 12px;
   background: color-mix(in srgb, CanvasText 4%, transparent);
 }
 .team-repo a {
@@ -622,15 +623,15 @@ input[data-git-url] {
 .team-repo .form-control {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 2.7rem;
-  padding: 6px 10px;
+  min-height: 3.6rem;
+  padding: 10px 16px;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   background: transparent !important;
   color: inherit;
   font-family: var(--font-mono, monospace);
-  font-size: 0.75rem;
+  font-size: 0.88rem;
 }
 .team-repo .input-group-addon {
   display: inline-flex;
@@ -639,8 +640,9 @@ input[data-git-url] {
   border: 0 !important;
   border-left: 1px solid color-mix(in srgb, CanvasText 12%, transparent) !important;
   border-radius: 0 !important;
-  min-width: 3.2rem;
-  padding: 0 18px;
+  min-width: 4rem;
+  padding: 0 22px;
+  font-size: 1rem;
   background: color-mix(in srgb, CanvasText 8%, transparent) !important;
   color: inherit;
   cursor: pointer;

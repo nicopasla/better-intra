@@ -199,6 +199,9 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
           void import("./features/subjects/tracker.ts").then((m) =>
             m.initSubjectTracker(),
           );
+          void import("./features/events/event-feedback.ts").then((m) =>
+            m.initEventFeedback(),
+          );
           void import("./features/beta/features.ts").then(async (beta) => {
             if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
             if (await beta.isLocallyDisabled("projects_restyle")) {
@@ -228,6 +231,11 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
           void import("./features/events/event-subscribers.ui.ts").then((m) =>
             m.initEventSubscribers(),
           );
+          if (HOSTNAME === "events.intra.42.fr") {
+            void import("./features/events/event-feedback.ts").then((m) =>
+              m.initEventFeedback(),
+            );
+          }
         }
 
         // Hub settings are always initialized for the settings page.

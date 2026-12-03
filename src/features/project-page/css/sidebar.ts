@@ -54,34 +54,6 @@ html:not(.dark) .app-sidebar-left {
   background: color-mix(in srgb, currentColor 16%, transparent);
   color: var(--theme-color, #00babc) !important;
 }
-/* "Have a problem?" link: the meta help article is not useful here. */
-.help-btn,
-.btn:has(> .help-btn),
-.btn:has(.help-btn),
-.help-btn-wrapper:has(.help-btn) {
-  display: none !important;
-}
-
-/* Top-right user menu: keep the bell and avatar in the same chip language. */
-.user-actions .user-action-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.1rem;
-  height: 1.1rem;
-  padding: 0 4px;
-  border-radius: 10px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1;
-}
-.user-profile-picture {
-  width: 1.9rem;
-  height: 1.9rem;
-  border-radius: 10px;
-  background-size: cover;
-  background-position: center;
-}
 .app-sidebar-left .project-status-icon {
   flex: none;
   display: inline-flex;

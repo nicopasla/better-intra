@@ -32,6 +32,11 @@ void initThemeManager();
 // release behind the dialog would otherwise create.
 initSelectionGuard();
 
+// Shared intranet chrome (pinned navbar, user menu chips, no help link).
+void import("./features/chrome/intra-chrome.ts").then((m) =>
+  m.initIntraChrome(),
+);
+
 void (async () => {
   try {
     const { maybeMergeCloud } = await import("./features/account/account.ts");

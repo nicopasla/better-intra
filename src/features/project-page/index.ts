@@ -1,11 +1,9 @@
 import { FEEDBACKS_CSS } from "./css/feedbacks.ts";
 import { GRAPH_CSS } from "./css/graph.ts";
 import { LIST_CSS } from "./css/list.ts";
-import { NAVBAR_CSS } from "./css/navbar.ts";
 import { PROJECT_CSS } from "./css/project.ts";
 import { SIDEBAR_CSS } from "./css/sidebar.ts";
 import { initChartCollapse } from "./decorators/chart-collapse.ts";
-import { initNavbarPin } from "./decorators/navbar-pin.ts";
 import { decorateOutstandingRatings } from "./decorators/outstanding-star.ts";
 import { decorateRegistrationsStats } from "./decorators/registrations-stats.ts";
 import { decorateSkillLists } from "./decorators/skill-chips.ts";
@@ -23,7 +21,6 @@ const STYLE_ID = "ft-project-page-styles";
 
 /** One stylesheet for every projects.intra.42.fr page. */
 const CSS = [
-  NAVBAR_CSS,
   SIDEBAR_CSS,
   PROJECT_CSS,
   LIST_CSS,
@@ -37,7 +34,6 @@ let timer = 0;
 
 /** Re-runs the DOM-side tweaks (chips, graph buttons), page-appropriate. */
 function refresh(): void {
-  initNavbarPin();
 
   if (document.getElementById("project-show")) {
     decorateSummaryFacts();
@@ -63,16 +59,31 @@ function refresh(): void {
     initGraphDescription();
     initGraphFit();
   }
+
+  // Keep the beta chip alive across Intra re-renders/navigations.
+  initRestoreButton();
+}
+
+function ensureStyle(): void {
+  if (document.getElementById(STYLE_ID)) return;
+  const style = document.createElement("style");
+  style.id = STYLE_ID;
+  style.textContent = CSS;
+  (document.head ?? document.documentElement).appendChild(style);
 }
 
 /** Runs a refresh without letting its own mutations retrigger the observer. */
 function runRefresh(): void {
   observer?.disconnect();
   try {
+    ensureStyle();
     refresh();
   } finally {
-    if (observer && document.body) {
-      observer.observe(document.body, { childList: true, subtree: true });
+    if (observer && document.documentElement) {
+      observer.observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+      });
     }
   }
 }
@@ -85,18 +96,16 @@ function scheduleRefresh(): void {
   }, 120);
 }
 
-/** Injects the project-page tweaks once per page. */
+/** Injects the project-page tweaks (idempotent across Turbolinks swaps). */
 export function initProjectPageStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const style = document.createElement("style");
-  style.id = STYLE_ID;
-  style.textContent = CSS;
-  (document.head || document.documentElement).appendChild(style);
-
-  observer = new MutationObserver(scheduleRefresh);
+  ensureStyle();
+  if (!observer) observer = new MutationObserver(scheduleRefresh);
   runRefresh();
   initRestoreButton();
-  if (watching || !document.body) return;
+  if (watching || !document.documentElement) return;
   watching = true;
-  observer.observe(document.body, { childList: true, subtree: true });
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+  });
 }

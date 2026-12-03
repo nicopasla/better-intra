@@ -12,7 +12,6 @@ import { decorateSkillLists } from "./decorators/skill-chips.ts";
 import { decorateSummaryFacts } from "./decorators/summary-facts.ts";
 import { decorateMoulinetteResults } from "./decorators/moulinette-tests.ts";
 import { decorateTeamCorrectors } from "./decorators/team-correctors.ts";
-import { initTooltips } from "./decorators/tooltips.ts";
 import { decorateTeamFeedback } from "./decorators/team-feedback.ts";
 import { decorateTeamUsers } from "./decorators/team-users.ts";
 import { initRestoreButton } from "./restore.ts";
@@ -39,7 +38,6 @@ let timer = 0;
 /** Re-runs the DOM-side tweaks (chips, graph buttons), page-appropriate. */
 function refresh(): void {
   initNavbarPin();
-  initTooltips();
 
   if (document.getElementById("project-show")) {
     decorateSummaryFacts();

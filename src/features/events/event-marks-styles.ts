@@ -1,6 +1,7 @@
 /**
- * Profile → events marks (profile.intra.42.fr/events/marks): the page reuses
- * the generic `table-list` rows, which ship unstyled. Turn them into cards.
+ * Profile → events marks (profile.intra.42.fr/events/marks) and a single
+ * event's page: Intra reuses unstyled generic lists, so give them the card
+ * language of the projects/feedback pages.
  */
 
 const STYLE_ID = "ft-event-marks-styles";
@@ -39,8 +40,9 @@ h2 {
 .topic-item:hover {
   background: color-mix(in srgb, Canvas 90%, CanvasText 10%);
 }
-/* Two columns: title on the left, mark row on the right, note full width. */
-.topic-item {
+
+/* Marks list rows: title left, mark row right, note inline right. */
+.topic-item:has(> header) {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -78,9 +80,7 @@ h2 {
   opacity: 0.65;
   white-space: nowrap;
 }
-
-/* Mark row on the right: comment count, stars and the note. */
-.topic-item > div.d-flex {
+.topic-item:has(> header) > div.d-flex {
   grid-column: 2;
   grid-row: 1;
   flex: 0 0 auto;
@@ -125,69 +125,332 @@ h2 {
   font-weight: 700;
   white-space: nowrap;
 }
-/* Side "show" control: a small chip, vertically centred. */
-.topic-item > .btn,
-.topic-item > button,
-.topic-item > a.btn,
-.topic-item > .label {
-  flex: 0 0 auto;
-  align-self: center;
-  min-height: 0 !important;
-  padding: 3px 10px !important;
-  border-radius: 8px !important;
-  border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
-  background: color-mix(in srgb, CanvasText 6%, transparent) !important;
-  color: inherit !important;
-  font-size: 0.75rem !important;
-  font-weight: 600;
-  line-height: 1.3;
-  text-decoration: none;
+
+/* Single event page (#scales-list-container): header + feedback cards. */
+#scales-list-container .table-list--header {
+  display: none;
 }
-.topic-item > .btn:hover,
-.topic-item > button:hover,
-.topic-item > a.btn:hover {
-  background: color-mix(in srgb, CanvasText 12%, transparent) !important;
+.table-list--list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.table-list .table-item .header {
+/* Intra puts a <br> between the total badge and the cards: no blank line. */
+.table-list--list > br {
+  display: none !important;
+}
+.table-list--list .h2 {
+  margin: 0 0 8px;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+/* Event total: a badge like the feedback form's total, no star row. */
+.table-list--list .h3 {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  line-height: 1.5;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 0 auto 4px;
+  padding: 8px 18px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: color-mix(in srgb, CanvasText 8%, Canvas);
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
 }
-.table-list .table-item .header > .pull-right {
+.table-list--list .h3 .iconf-star-9 {
+  display: none !important;
+}
+.table-list--list .h3.is-low {
+  border-color: color-mix(in srgb, var(--fail-color, #d8636f) 45%, transparent);
+  background: color-mix(in srgb, var(--fail-color, #d8636f) 14%, Canvas);
+}
+.table-list--list .h3.is-low .text-success {
+  color: var(--fail-color, #d8636f) !important;
+}
+.table-list--list .h3.is-mid {
+  border-color: color-mix(in srgb, #e0a800 45%, transparent);
+  background: color-mix(in srgb, #e0a800 14%, Canvas);
+}
+.table-list--list .h3.is-mid .text-success {
+  color: #b98600 !important;
+}
+.table-list--list .h3.is-high {
+  border-color: color-mix(in srgb, var(--success-color, #5cb85c) 45%, transparent);
+  background: color-mix(in srgb, var(--success-color, #5cb85c) 14%, Canvas);
+}
+.table-list--list .h3 .text-success {
+  color: var(--success-color, #5cb85c) !important;
+  font-weight: 700;
+}
+.table-list--list .h3 .iconf-star-9 {
+  color: var(--success-color, #5cb85c) !important;
+  font-size: 0.95rem;
+}
+/* Feedback rows are column cards, like a correction card. */
+.topic-item:not(:has(> header)) {
+  display: flex !important;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px !important;
+}
+/* Author block: big avatar + name + role badge, like an evaluation card. */
+.topic-item:not(:has(> header)) > div.d-flex:first-child {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.topic-item:not(:has(> header)) > div.d-flex:first-child .top-author-name {
   display: inline-flex;
-  flex: 0 0 auto;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
-  float: none !important;
-  white-space: nowrap;
 }
-.table-list .table-item .header > .pull-right > b,
-.table-list .table-item .header code,
-.table-list .table-item .header .label {
+.topic-item:not(:has(> header)) > div.d-flex:first-child .top-author-name b {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+/* Ratings row: left aligned chips, not centred. */
+.topic-item:not(:has(> header)) > div.d-flex:last-of-type {
+  justify-content: flex-start !important;
+  gap: 10px;
+  margin-top: 0 !important;
+}
+.topic-item .reply-author .bg-image-item,
+.topic-item .bg-image-item.square-s {
+  width: 2.75rem !important;
+  height: 2.75rem !important;
+  border-radius: 10px !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+.topic-item .reply-author {
+  display: inline-flex;
   flex: none;
-  padding: 4px 10px;
-  border-radius: 10px;
-  background: color-mix(in srgb, currentColor 9%, transparent);
-  font-size: 0.9rem;
-  font-weight: 600;
-  white-space: nowrap;
 }
-.table-list .table-item .content,
-.table-list .table-item .description {
-  margin-top: 6px;
-  font-size: 0.86rem;
-  line-height: 1.55;
-  opacity: 0.85;
-}
-.table-list .table-item a {
+.topic-item .top-author-name a {
   color: inherit;
   text-decoration: none;
 }
-.table-list .table-item a:hover {
+.topic-item .top-author-name a:hover {
   text-decoration: underline;
+}
+.topic-item .top-author-name b {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.topic-item .user-badge {
+  border-radius: 10px !important;
+  padding: 2px 9px !important;
+  font-size: 0.72rem !important;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #fff !important;
+}
+/* Same comment block as the evaluation cards (correction-comment-item). */
+.topic-item .feedback-item.feedback-comment-body,
+.topic-item .correction-comment-item {
+  margin: 8px 0 0 !important;
+  padding: 10px 12px !important;
+  border: 1px solid color-mix(in srgb, CanvasText 10%, transparent) !important;
+  border-radius: 14px !important;
+  background: color-mix(in srgb, CanvasText 6%, transparent);
+  font-size: 0.85rem;
+  line-height: 1.5 !important;
+  text-align: justify;
+  white-space: pre-line;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  opacity: 0.9;
+}
+
+
+/* Event feedback rows: exact evaluation-card layout (ft-pp-eval). */
+.topic-item.ft-pp-eval {
+  display: block !important;
+  padding: 14px !important;
+}
+.topic-item.ft-pp-eval:hover {
+  background: color-mix(in srgb, Canvas 94%, CanvasText 6%);
+}
+/* Fixed identity column so every comment starts at the same x. */
+.ft-pp-eval-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  flex: 0 0 9rem;
+  width: 9rem;
+  min-width: 0;
+}
+/* No role badge: centre the login against the avatar instead of top-aligning. */
+.ft-pp-eval-head:not(:has(.user-badge)) {
+  align-self: center;
+  height: 3rem;
+  justify-content: center;
+}
+.ft-pp-eval-head .reply-author {
+  flex: none;
+  display: inline-flex;
+}
+.ft-pp-eval-head .bg-image-item {
+  width: 3rem !important;
+  height: 3rem !important;
+  border-radius: 10px !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+.ft-pp-eval-head .top-author-name {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0 !important;
+}
+.ft-pp-eval-head .top-author-name a {
+  color: inherit;
+  text-decoration: none;
+}
+.ft-pp-eval-head .top-author-name b {
+  margin: 0 !important;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.ft-pp-eval-head .user-badge,
+.ft-pp-eval-head .d-flex.flex-row {
+  margin: 0 !important;
+  align-self: flex-start;
+}
+.ft-pp-eval-ratings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex: 0 0 auto;
+  max-width: 45%;
+  margin: 0 0 0 4px;
+}
+/* Each rating (stars, Accuracy, Interesting…) as a small card/chip. */
+/* Per-feedback total: badge instead of the star row. */
+.ft-pp-eval-ratings .ft-pp-eval-score {
+  border: 1px solid transparent;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ft-pp-eval-ratings .ft-pp-eval-score.is-low {
+  border-color: color-mix(in srgb, var(--fail-color, #d8636f) 45%, transparent);
+  background: color-mix(in srgb, var(--fail-color, #d8636f) 12%, transparent);
+  color: var(--fail-color, #d8636f);
+}
+.ft-pp-eval-ratings .ft-pp-eval-score.is-mid {
+  border-color: color-mix(in srgb, #e0a800 45%, transparent);
+  background: color-mix(in srgb, #e0a800 12%, transparent);
+  color: #b98600;
+}
+.ft-pp-eval-ratings .ft-pp-eval-score.is-high {
+  border-color: color-mix(in srgb, var(--success-color, #5cb85c) 45%, transparent);
+  background: color-mix(in srgb, var(--success-color, #5cb85c) 12%, transparent);
+  color: var(--success-color, #5cb85c);
+}
+
+/* The chips live inside Intra's own flex wrapper: space them there. */
+.ft-pp-eval-ratings > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin: 0 !important;
+}
+.ft-pp-eval-ratings .feedback-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+  padding: 6px 13px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.ft-pp-eval-ratings .iconf-star-9 {
+  color: var(--success-color, #5cb85c) !important;
+  font-size: 0.85rem;
+}
+.ft-pp-eval-ratings .text-success {
+  color: var(--success-color, #5cb85c) !important;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.ft-pp-eval-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.ft-pp-eval-row > .reply-author {
+  flex: none;
+  display: inline-flex;
+  align-self: center;
+}
+.ft-pp-eval-row > .reply-author .bg-image-item {
+  width: 3rem !important;
+  height: 3rem !important;
+  border-radius: 10px !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+.ft-pp-eval-row .correction-comment-item,
+.ft-pp-eval-row .feedback-comment-body {
+  flex: 1 1 14rem;
+  min-width: 0;
+  align-self: center;
+  margin: 0 !important;
+}
+/* Beat the standalone comment card rule (top margin pushed the text down). */
+.topic-item.ft-pp-eval .ft-pp-eval-row > .correction-comment-item,
+.topic-item.ft-pp-eval .ft-pp-eval-row > .feedback-comment-body {
+  margin: 0 !important;
+}
+/* Ratings sit centred against the feedback block. */
+.topic-item.ft-pp-eval .ft-pp-eval-row > .ft-pp-eval-ratings {
+  align-self: center;
+}
+@media (max-width: 640px) {
+  .ft-pp-eval-row {
+    align-items: center;
+  }
+  .ft-pp-eval-head {
+    width: auto;
+    flex: 1 1 auto;
+  }
+  .ft-pp-eval-ratings {
+    flex: 1 1 100%;
+    max-width: none;
+    justify-content: flex-start;
+    margin: 6px 0 0;
+  }
+  .ft-pp-eval-ratings > div {
+    justify-content: flex-start;
+  }
 }
 
 /* Pagination: same centred chips as the projects pages. */
@@ -240,21 +503,52 @@ h2 {
 
 @media (max-width: 640px) {
   .table-list .table-item,
-.topic-item {
+  .topic-item {
     padding: 10px 12px !important;
   }
   .table-list .table-item .header > .pull-right {
     margin-left: 0;
   }
+  .topic-item:has(> header) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .topic-item:has(> header) > div.d-flex {
+    grid-column: 1;
+    grid-row: 2;
+  }
 }
 `;
 
-const isMarksPage = (): boolean =>
-  location.pathname.replace(/\/+$/, "") === "/events/marks" ||
-  document.querySelector("h2")?.textContent?.trim().toLowerCase() ===
-    "event's marks";
+const isMarksPage = (): boolean => {
+  const path = location.pathname.replace(/\/+$/, "");
+  if (
+    path === "/events/marks" ||
+    /^\/events\/\d+(\/feedbacks(\/new)?)?$/.test(path)
+  ) {
+    return true;
+  }
+  if (document.getElementById("scales-list-container")) return true;
+  return (
+    document.querySelector("h2")?.textContent?.trim().toLowerCase() ===
+    "event's marks"
+  );
+};
 
-/** Wrap the bare "No feedback yet." text so it can span the full card. */
+/** Move a comment inside its feedback row so it reads as one card. */
+function attachComments(): void {
+  for (const comment of document.querySelectorAll<HTMLElement>(
+    ".feedback-item.feedback-comment-body, .correction-comment-item",
+  )) {
+    const item = comment.previousElementSibling;
+    if (!(item instanceof HTMLElement)) continue;
+    if (!item.classList.contains("topic-item")) continue;
+    comment.classList.add("correction-comment-item");
+    if (comment.parentElement === item) continue;
+    item.appendChild(comment);
+  }
+}
+
+/** Wrap the bare "No feedback yet." text so it can sit on the header row. */
 function wrapNotes(): void {
   for (const item of document.querySelectorAll<HTMLElement>(".topic-item")) {
     const header = item.querySelector("header");
@@ -275,12 +569,148 @@ function wrapNotes(): void {
   }
 }
 
-export function initEventMarksStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  if (!isMarksPage()) return;
-  const style = document.createElement("style");
-  style.id = STYLE_ID;
-  style.textContent = CSS;
-  (document.head ?? document.documentElement).appendChild(style);
+
+/** Rebuild a feedback row as an evaluation card (header + avatar and comment). */
+function redesignRows(): void {
+  for (const item of document.querySelectorAll<HTMLElement>(
+    ".topic-item:not(:has(> header))",
+  )) {
+    if (item.dataset.ftEval) continue;
+    const comment = item.querySelector<HTMLElement>(".feedback-comment-body");
+    if (comment) {
+      // pre-line keeps the markup's leading/trailing newlines as blank lines.
+      const text = comment.textContent?.trim();
+      if (text) comment.textContent = text;
+      // The markup carries inline `margin: 10px 0; line-height: 1.7em` that
+      // would push the text down inside the row.
+      comment.style.setProperty("margin", "0", "important");
+      comment.style.setProperty("line-height", "1.5", "important");
+      comment.style.setProperty("border-top", "none", "important");
+    }
+    const avatar = item.querySelector<HTMLElement>(".reply-author");
+    if (!comment || !avatar) continue;
+
+    const names = item.querySelectorAll<HTMLElement>(".top-author-name");
+    const name = names[1] ?? names[0];
+    const badge = item.querySelector<HTMLElement>(".user-badge");
+    // Author block first, ratings block last; a 0-star feedback has no star
+    // icon at all, so don't key the lookup on `.iconf-star-9`.
+    const ratingBlocks = [...item.querySelectorAll<HTMLElement>(
+      ":scope > div.d-flex",
+    )];
+    const lastBlock = ratingBlocks.at(-1);
+    // Don't mistake the author block for the ratings when there are none.
+    const ratings =
+      lastBlock &&
+      (ratingBlocks.length > 1 ||
+        lastBlock.querySelector(
+          "span[data-original-title], .text-success, .iconf-star-9",
+        ))
+        ? lastBlock
+        : null;
+
+    const identity = document.createElement("div");
+    identity.className = "ft-pp-eval-head";
+    if (name) identity.appendChild(name);
+    if (badge) identity.appendChild(badge);
+
+    const row = document.createElement("div");
+    row.className = "ft-pp-eval-row";
+    row.append(avatar);
+    row.append(identity);
+    row.append(comment);
+
+    if (ratings) {
+      let sawStars = false;
+
+      const makeScore = (valueText: string, maxText: string): HTMLElement => {
+        const value = Number(valueText);
+        const max = Number(maxText) || 5;
+        const ratio = value / max;
+        const score = document.createElement("span");
+        score.className = `feedback-item ft-pp-eval-score${
+          ratio <= 0.34 ? " is-low" : ratio <= 0.67 ? " is-mid" : " is-high"
+        }`;
+        score.textContent = `${valueText} / ${maxText}`;
+        score.setAttribute(
+          "data-original-title",
+          `Evaluation Rated ${valueText}/${maxText}`,
+        );
+        return score;
+      };
+
+      for (const rating of [...ratings.querySelectorAll<HTMLElement>(
+        ":scope > span",
+      )]) {
+        const label =
+          rating.getAttribute("data-original-title") ??
+          rating.getAttribute("title") ??
+          "";
+        const total = label.match(/([\d.]+)\s*\/\s*([\d.]+)/);
+        const stars = rating.querySelectorAll(".iconf-star-9").length;
+
+        if (/rated/i.test(label)) {
+          sawStars = true;
+          const [valueText, maxText] = total
+            ? [total[1], total[2]]
+            : [String(stars), "5"];
+          rating.replaceWith(makeScore(valueText, maxText));
+        } else if (stars > 0 && !total) {
+          sawStars = true;
+          rating.replaceWith(makeScore(String(stars), "5"));
+        } else {
+          rating.classList.add("feedback-item");
+        }
+      }
+
+      // Intra omits the star span entirely for a 0-star feedback.
+      if (!sawStars) ratings.prepend(makeScore("0", "5"));
+      const ratingRow = document.createElement("div");
+      ratingRow.className = "ft-pp-eval-ratings";
+      ratingRow.appendChild(ratings);
+      row.appendChild(ratingRow);
+    }
+
+    item.classList.add("ft-pp-eval");
+    item.replaceChildren(row);
+    item.dataset.ftEval = "1";
+  }
+}
+
+/** Turn the event's star header into a total badge. */
+function styleTotals(): void {
+  for (const header of document.querySelectorAll<HTMLElement>(
+    ".table-list--list > .text-center.h3",
+  )) {
+    if (header.dataset.ftTotal) continue;
+    header.dataset.ftTotal = "1";
+    const value = header.querySelector(".text-success")?.textContent ?? "";
+    const match = value.match(/([\d.]+)\s*\/\s*([\d.]+)/);
+    if (!match) continue;
+    const ratio = Number(match[1]) / Number(match[2] || 1);
+    header.classList.toggle("is-low", ratio <= 0.34);
+    header.classList.toggle("is-mid", ratio > 0.34 && ratio <= 0.67);
+    header.classList.toggle("is-high", ratio > 0.67);
+  }
+}
+
+export function initEventMarksStyles(): boolean {
+  if (!isMarksPage()) return false;
+  if (!document.getElementById(STYLE_ID)) {
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = CSS;
+    (document.head ?? document.documentElement).appendChild(style);
+  }
   wrapNotes();
+  attachComments();
+  redesignRows();
+  styleTotals();
+  console.info(
+    "[ft-marks] styled",
+    location.pathname,
+    document.querySelectorAll(".topic-item").length,
+    "rows",
+  );
+  return true;
 }

@@ -233,15 +233,10 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
               restore.initEnableButton();
               return;
             }
-            if (
-              window.location.pathname.replace(/\/+$/, "") === "/events/marks"
-            ) {
-              const marks = await import(
-                "./features/events/event-marks-styles.ts"
-              );
-              marks.initEventMarksStyles();
-              restore.initRestoreButton();
-            }
+            const marks = await import(
+              "./features/events/event-marks-styles.ts"
+            );
+            if (marks.initEventMarksStyles()) restore.initRestoreButton();
           });
         }
 

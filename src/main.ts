@@ -240,6 +240,16 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
           });
         }
 
+        // Event dialog (opened from any host) shares the beta styling.
+        void import("./features/beta/features.ts").then(async (beta) => {
+          if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
+          if (await beta.isLocallyDisabled("projects_restyle")) return;
+          const modal = await import(
+            "./features/events/event-modal-styles.ts"
+          );
+          modal.initEventModalStyles();
+        });
+
         // Event dialogs (calendar, events site) get a Subscribers button.
         if (
           HOSTNAME === "events.intra.42.fr" ||

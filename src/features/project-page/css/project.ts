@@ -31,6 +31,8 @@ export const PROJECT_CSS = `
   line-height: 1.25;
   min-height: 2.75rem;
   padding: 0.6rem 0.5rem !important;
+  font-size: 1.05rem !important;
+  font-weight: 700;
   text-align: center;
   /* Same corner as the file rows and the other badges. */
   border-radius: 10px;

@@ -53,6 +53,11 @@ function injectStyles(): void {
 .ft-beta-toggle:hover {
   opacity: 1;
 }
+/* Bootstrap marks the body while a dialog is open: the chip would float over
+   the modal, so hide it until the dialog closes. */
+body.modal-open .ft-beta-toggle {
+  display: none;
+}
 `;
   (document.head || document.documentElement).appendChild(style);
 }
@@ -83,6 +88,8 @@ function makeButton(
 
 /** "Original page": opt this device out of the restyle and reload. */
 export function initRestoreButton(): void {
+  // Only one chip at a time: drop the "Beta" one if it is still around.
+  document.getElementById("ft-beta-enable")?.remove();
   if (document.getElementById("ft-beta-restore")) return;
   const button = makeButton(
     "ft-beta-restore",
@@ -100,6 +107,8 @@ export function initRestoreButton(): void {
 
 /** "Beta": switch the restyle back on for this device. */
 export function initEnableButton(): void {
+  // And drop the "Original page" chip if it outlived a state change.
+  document.getElementById("ft-beta-restore")?.remove();
   if (document.getElementById("ft-beta-enable")) return;
   const button = makeButton(
     "ft-beta-enable",

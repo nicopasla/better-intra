@@ -250,6 +250,16 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
           modal.initEventModalStyles();
         });
 
+        // Shop: same beta cohort, own card/modal restyle.
+        if (HOSTNAME === "shop.intra.42.fr") {
+          void import("./features/beta/features.ts").then(async (beta) => {
+            if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
+            if (await beta.isLocallyDisabled("projects_restyle")) return;
+            const shop = await import("./features/shop/shop-styles.ts");
+            shop.initShopStyles();
+          });
+        }
+
         // Event dialogs (calendar, events site) get a Subscribers button.
         if (
           HOSTNAME === "events.intra.42.fr" ||

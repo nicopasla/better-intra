@@ -531,8 +531,14 @@ html :is(body, #project-show) .tooltip.right .tooltip-arrow {
   box-sizing: border-box;
   opacity: 0.9;
 }
-/* Status dots never render in the collapsed team row. */
+/* Status dots only belong to an open team card, and never when all are done. */
 .team-mark .team-status-dot {
+  display: none !important;
+}
+.team-item.ft-team-open .team-mark .team-status-dot {
+  display: inline-flex !important;
+}
+.team-item.ft-team-open .team-mark.ft-dots-done .team-status-dot {
   display: none !important;
 }
 .team-status-dot.text-success::after {

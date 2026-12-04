@@ -27,6 +27,68 @@ function bindListeners(): void {
       .querySelectorAll<HTMLElement>(`.${WRAP_CLASS}`)
       .forEach((strip) => fit(strip));
   });
+  // Intra toggles a class on the card: re-evaluate once the click settles.
+  document.addEventListener("click", (event) => {
+    if ((event.target as Element | null)?.closest?.(".team-header")) {
+      requestAnimationFrame(() => refreshDots());
+    }
+  });
+}
+
+const STATUS_DOTS = ["locked?", "closed?", "corrected?"];
+
+function makeStatusDot(title: string): HTMLElement {
+  const dot = document.createElement("small");
+  dot.className = "team-status-dot";
+  dot.setAttribute("data-original-title", title);
+  dot.setAttribute("data-toggle", "tooltip");
+  dot.textContent = "\u25cf";
+  return dot;
+}
+
+/** Intra drops the dots that are not reached: rebuild all three in order. */
+function fillStatusDots(mark: HTMLElement): void {
+  // Never invent dots for a mark Intra shipped without any.
+  const existing = [...mark.querySelectorAll<HTMLElement>(".team-status-dot")];
+  if (existing.length === 0) return;
+  const ordered =
+    existing.length === STATUS_DOTS.length &&
+    existing.every(
+      (dot, index) =>
+        (dot.getAttribute("data-original-title") ?? "").trim().toLowerCase() ===
+        STATUS_DOTS[index],
+    );
+  if (ordered) return;
+
+  const byTitle = new Map<string, HTMLElement>();
+  for (const dot of existing) {
+    const title = (dot.getAttribute("data-original-title") ?? "")
+      .trim()
+      .toLowerCase();
+    if (title) byTitle.set(title, dot);
+    dot.remove();
+  }
+  for (const title of STATUS_DOTS) {
+    mark.appendChild(byTitle.get(title) ?? makeStatusDot(title));
+  }
+}
+
+/** Dots belong to the collapsed content: only the open card shows them. */
+function refreshDots(): void {
+  for (const team of document.querySelectorAll<HTMLElement>(".team-item")) {
+    const content = team.querySelector<HTMLElement>(".team-content");
+    const open = !!content && content.getClientRects().length > 0;
+    team.classList.toggle("ft-team-open", open);
+    for (const mark of team.querySelectorAll<HTMLElement>(".team-mark")) {
+      if (!open) continue;
+      fillStatusDots(mark);
+      const dots = [...mark.querySelectorAll<HTMLElement>(".team-status-dot")];
+      const allDone =
+        dots.length > 0 &&
+        dots.every((dot) => dot.classList.contains("text-success"));
+      mark.classList.toggle("ft-dots-done", allDone);
+    }
+  }
 }
 
 /** When the full cards do not fit, drop to plain pictures (no score). */
@@ -61,6 +123,7 @@ const isSvg = (image: string): boolean => image.includes("data:image/svg");
 
 export function decorateTeamCorrectors(): void {
   bindListeners();
+  refreshDots();
 
   for (const team of document.querySelectorAll<HTMLElement>(".team-item")) {
     const header = team.querySelector<HTMLElement>(".team-header");

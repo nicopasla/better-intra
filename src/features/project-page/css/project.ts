@@ -841,9 +841,8 @@ input[data-git-url] {
   align-items: center;
   gap: 6px;
   width: auto !important;
-  min-height: 2.1rem;
   margin: 0 !important;
-  padding: 4px 13px;
+  padding: 0 !important;
   border: 1px solid
     color-mix(in srgb, var(--theme-color, #00babc) 45%, transparent) !important;
   border-radius: 9px !important;

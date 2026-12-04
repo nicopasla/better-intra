@@ -34,6 +34,68 @@ function linkAvatar(item: HTMLElement): void {
   link.appendChild(avatar);
 }
 
+/** Read the failure reason from Intra's empty `.file-attention` span. */
+function takeFlagLabel(badge: HTMLElement): string | null {
+  const flag = badge.querySelector<HTMLElement>(".file-attention");
+  if (!flag) return null;
+  const reason =
+    flag.getAttribute("data-original-title") ??
+    flag.getAttribute("title") ??
+    "";
+  const label = reason.replace(/_/g, " ").trim();
+  // Intra fills the tooltip attribute after the first pass: keep the span so a
+  // later refresh can still read the reason.
+  if (!label) return null;
+  flag.remove();
+  return label;
+}
+
+/**
+ * Turn Intra's floated grade `<b class="pull-right">` into a single badge in
+ * the card's top right: "× incomplete 0%" (icon, flag reason, percentage).
+ */
+function paintGradeBadge(item: HTMLElement): void {
+  const header = item.querySelector<HTMLElement>(
+    ".ft-pp-eval .corrected-header",
+  );
+  if (!header) return;
+  const badge = header.querySelector<HTMLElement>(".pull-right");
+  if (!badge) return;
+
+  // Undo any chip group from an older pass.
+  const group = header.querySelector<HTMLElement>(":scope > .ft-pp-grade-group");
+  if (group) {
+    header.appendChild(badge);
+    group.remove();
+  }
+
+  const match = (badge.textContent ?? "").match(/(\d+(?:\.\d+)?)\s*%/);
+  if (match) {
+    const value = Number(match[1]);
+    badge.classList.toggle("is-success", value >= 75);
+    badge.classList.toggle("is-danger", value < 75);
+  }
+
+  const label = takeFlagLabel(badge);
+  const existing = badge.querySelector(".ft-pp-grade-flag");
+  // Once the flag span has been consumed there is no label left on later
+  // passes: keep the text we already rendered instead of dropping it.
+  if (!label) return;
+
+  const percent = [...badge.querySelectorAll<HTMLElement>(":scope > span")].at(
+    -1,
+  );
+  if (existing) {
+    existing.textContent = label;
+    return;
+  }
+  const text = document.createElement("span");
+  text.className = "ft-pp-grade-flag";
+  text.textContent = label;
+  text.title = label;
+  badge.insertBefore(text, percent ?? null);
+}
+
 export function decorateTeamFeedback(): void {
   for (const item of document.querySelectorAll<HTMLElement>(
     ".correction-item > .corrected-item",
@@ -82,5 +144,6 @@ export function decorateTeamFeedback(): void {
     }
 
     linkAvatar(item);
+    paintGradeBadge(item);
   }
 }

@@ -503,9 +503,42 @@ html :is(body, #project-show) .tooltip.right .tooltip-arrow {
   align-items: center;
   gap: 8px;
 }
+/* Locked / closed / corrected dots: always visible — ring when not done. */
 .team-status-dot {
-  font-size: 1.25rem;
+  display: inline-flex !important;
+  flex: none !important;
+  align-items: center;
+  justify-content: center;
+  width: 0.9rem !important;
+  height: 0.9rem !important;
+  min-height: 0 !important;
+  min-width: 0.9rem !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  font-size: 0 !important;
   line-height: 1;
+}
+.team-status-dot::after {
+  content: "";
+  display: block;
+  width: 0.62rem;
+  height: 0.62rem;
+  border: 1.5px solid #e0a800;
+  border-radius: 50%;
+  box-sizing: border-box;
+  opacity: 0.9;
+}
+/* Status dots never render in the collapsed team row. */
+.team-mark .team-status-dot {
+  display: none !important;
+}
+.team-status-dot.text-success::after {
+  border-color: transparent;
+  background: currentColor;
+  opacity: 1;
 }
 .team-content {
   padding: 0 14px 14px;
@@ -655,7 +688,7 @@ input[data-git-url] {
   border-radius: 10px;
 }
 /* Team mark (0% / status dots) and the evaluation recap. */
-.team-mark small {
+.team-mark small:not(.team-status-dot) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -722,6 +755,114 @@ input[data-git-url] {
 .corrected-item a.ft-pp-avatar-link:hover .bg-image-item {
   filter: brightness(1.08);
 }
+/* Grade badge pinned to the card's top right: "× incomplete 0%". */
+.corrected-item .ft-pp-eval .corrected-header {
+  position: relative;
+  /* Keep the absolute badge inside the header box so it never spills over a
+     taller comment underneath. */
+  min-height: 1.9rem;
+  padding-right: 10rem;
+}
+.corrected-item .ft-pp-eval .corrected-header > .pull-right {
+  position: absolute;
+  top: 0;
+  right: 0;
+  float: none !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 !important;
+  padding: 3px 11px;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.corrected-item .ft-pp-eval .corrected-header > .pull-right [class^="icon-"],
+.corrected-item .ft-pp-eval .corrected-header > .pull-right [class*=" icon-"] {
+  font-size: 0.72rem;
+}
+.corrected-item .ft-pp-eval .corrected-header > .pull-right,
+.corrected-item .ft-pp-eval .corrected-header > .pull-right .text-success,
+.corrected-item .ft-pp-eval .corrected-header > .pull-right .text-danger {
+  color: inherit;
+}
+.corrected-item .ft-pp-eval .corrected-header > .pull-right.is-success {
+  border-color: color-mix(
+    in srgb,
+    var(--success-color, #5cb85c) 45%,
+    transparent
+  );
+  background: color-mix(
+    in srgb,
+    var(--success-color, #5cb85c) 14%,
+    transparent
+  );
+  color: var(--success-color, #5cb85c) !important;
+}
+.corrected-item .ft-pp-eval .corrected-header > .pull-right.is-danger {
+  border-color: color-mix(
+    in srgb,
+    var(--fail-color, #d8636f) 45%,
+    transparent
+  );
+  background: color-mix(in srgb, var(--fail-color, #d8636f) 14%, transparent);
+  color: var(--fail-color, #d8636f) !important;
+}
+/* Flag reason inside the badge: plain text, not a nested pill. */
+.corrected-item .ft-pp-eval .corrected-header > .pull-right .ft-pp-grade-flag {
+  /* Inherit the badge's tone; a generic header rule forces CanvasText. */
+  color: inherit !important;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-transform: lowercase;
+  opacity: 1;
+}
+
+/* "Feedback this evaluation": compact accent chip, not a full-width button. */
+.corrected-item .ft-pp-eval-row > .team-subtitle {
+  flex: 0 0 auto;
+  margin: 0 !important;
+  opacity: 1;
+}
+.corrected-item .ft-pp-eval-row > .team-subtitle > .btn {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  width: auto !important;
+  min-height: 2.1rem;
+  margin: 0 !important;
+  padding: 4px 13px;
+  border: 1px solid
+    color-mix(in srgb, var(--theme-color, #00babc) 45%, transparent) !important;
+  border-radius: 9px !important;
+  background: color-mix(
+    in srgb,
+    var(--theme-color, #00babc) 12%,
+    transparent
+  ) !important;
+  color: var(--theme-color, #00babc) !important;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.corrected-item .ft-pp-eval-row > .team-subtitle > .btn:hover,
+.corrected-item .ft-pp-eval-row > .team-subtitle > .btn:focus {
+  background: color-mix(
+    in srgb,
+    var(--theme-color, #00babc) 24%,
+    transparent
+  ) !important;
+  color: var(--theme-color, #00babc) !important;
+  text-decoration: none;
+}
+
 .corrected-item .bg-image-item {
   display: block;
   flex: none;
@@ -764,7 +905,9 @@ input[data-git-url] {
   a[href]:not(.text-danger):not(.text-success),
 .corrected-item
   .corrected-header
-  span:not([data-long-date]):not(.text-danger):not(.text-success) {
+  span:not([data-long-date]):not(.text-danger):not(.text-success):not(
+    .ft-pp-grade-flag
+  ) {
   color: var(--theme-color, #00babc) !important;
   font-weight: 700;
   text-decoration: none;

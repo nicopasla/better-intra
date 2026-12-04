@@ -84,12 +84,38 @@ body:has(.main-navbar) {
   font-weight: 700;
   line-height: 1;
 }
+/* Navbar avatar: the rounded square used by the comment avatars. */
 .user-profile-picture {
-  width: 1.9rem;
-  height: 1.9rem;
-  border-radius: 10px;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9px !important;
   background-size: cover;
   background-position: center;
+  background-repeat: no-repeat;
+}
+.main-navbar .user-profile-picture,
+.main-navbar-user-nav .user-profile-picture,
+.main-navbar .dropdown > a > .user-profile-picture {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9px !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+
+/* User menu trigger avatar: same rounded square as the comment avatars. */
+.main-navbar-user-nav .dropdown > a .bg-image-item,
+.main-navbar-user-nav .dropdown > a img {
+  display: block;
+  flex: none;
+  width: 2rem !important;
+  height: 2rem !important;
+  border-radius: 9px !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  object-fit: cover;
 }
 
 /* User menu: login + avatar as one chip, dropdown as a card. */
@@ -123,16 +149,47 @@ body:has(.main-navbar) {
   color: CanvasText;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
 }
+.main-navbar-user-nav .dropdown-menu {
+  text-align: left !important;
+}
 .main-navbar-user-nav .dropdown-menu > li > a {
+  position: relative;
+  justify-content: flex-start;
+  text-align: left !important;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
+  min-height: 1.9rem;
+  /* Fixed icon gutter: entries without an icon line up with the others. */
+  padding: 6px 10px 6px 32px;
   border-radius: 8px;
   color: inherit;
   font-size: 0.83rem;
   line-height: 1.4;
   text-decoration: none;
+}
+.main-navbar-user-nav .dropdown-menu > li > a > [class^="icon"],
+.main-navbar-user-nav .dropdown-menu > li > a > [class*=" icon"] {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  transform: translateY(-50%);
+  opacity: 0.75;
+}
+/* Hairline divider between entries; Logout stays set apart at the bottom. */
+.main-navbar-user-nav .dropdown-menu > li + li {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, CanvasText 10%, transparent);
+}
+.main-navbar-user-nav .dropdown-menu > li > a[href*="sign_out"],
+.main-navbar-user-nav .dropdown-menu > li > a[href*="sign_out"] b {
+  color: var(--fail-color, #d8636f) !important;
+}
+.main-navbar-user-nav .dropdown-menu > li > a[href*="sign_out"]:hover {
+  background: color-mix(in srgb, var(--fail-color, #d8636f) 14%, transparent);
 }
 .main-navbar-user-nav .dropdown-menu > li > a:hover {
   background: color-mix(in srgb, currentColor 8%, transparent);
@@ -237,11 +294,27 @@ body:has(.main-navbar) {
 }
 
 /* Notification dropdown header. */
-/* Dropdown surface (user menu, notifications): rounded card. */
+/* Every dropdown keeps a visible border, wherever Intra renders it. */
+.dropdown-menu,
+.notifications-container {
+  border: 1px solid color-mix(in srgb, CanvasText 14%, transparent) !important;
+}
+
+/* Dropdown surface (user menu, notifications): rounded card, anchored to the
+   right edge of its trigger so it stays inside the viewport. */
 .main-navbar .dropdown-menu {
+  left: auto !important;
+  right: 0 !important;
   border: 1px solid color-mix(in srgb, CanvasText 14%, transparent);
   border-radius: 10px;
   overflow: hidden;
+}
+/* Triggers stay vertically centred in the bar whatever their height. */
+.main-navbar .dropdown,
+.main-navbar .dropdown > a,
+.main-navbar .user-actions > li {
+  display: flex;
+  align-items: center;
 }
 .notifications-container {
   border-radius: 10px;

@@ -473,9 +473,29 @@ function pinNavbar(): void {
   new ResizeObserver(apply).observe(navbar);
 }
 
+/**
+ * Intra ships the navbar search with `autofocus`: every reload steals focus
+ * and pops the mobile keyboard. Drop the attribute and blur it on load.
+ */
+function unfocusSearch(): void {
+  const release = (): void => {
+    for (const input of document.querySelectorAll<HTMLInputElement>(
+      ".main-navbar-search .search-input, .main-navbar-search .tt-input",
+    )) {
+      input.removeAttribute("autofocus");
+      if (document.activeElement === input) input.blur();
+    }
+  };
+  release();
+  window.addEventListener("load", release);
+  window.setTimeout(release, 300);
+  window.setTimeout(release, 1200);
+}
+
 export function initIntraChrome(): void {
   injectStyles();
   pinNavbar();
+  unfocusSearch();
   // Intra sometimes mounts the bar after the first run.
   if (!document.querySelector(".main-navbar") && document.body) {
     const observer = new MutationObserver(() => {

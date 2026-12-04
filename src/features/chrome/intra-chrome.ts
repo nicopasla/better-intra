@@ -16,6 +16,12 @@ const CSS = `
   left: 0 !important;
   right: 0 !important;
   z-index: 1030 !important;
+  /* One flex row: logo/search on the left, bell/avatar on the right. */
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px;
 }
 body:has(.main-navbar) {
   padding-top: var(--ft-navbar-height, 56px) !important;
@@ -41,8 +47,8 @@ body:has(.main-navbar) {
   height: 2.4rem;
   margin: 0 !important;
   border-radius: 10px;
-  border: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
-  background: color-mix(in srgb, CanvasText 6%, transparent);
+  border: 0;
+  background: color-mix(in srgb, CanvasText 8%, transparent);
   color: inherit;
   text-decoration: none;
 }
@@ -126,8 +132,10 @@ body:has(.main-navbar) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 3px 8px 3px 10px;
+  padding: 3px 10px 3px 12px;
+  border: 0;
   border-radius: 10px;
+  background: color-mix(in srgb, CanvasText 8%, transparent);
   color: inherit;
   text-decoration: none;
 }
@@ -197,14 +205,17 @@ body:has(.main-navbar) {
 .main-navbar-user-nav .dropdown-menu > li > a:hover {
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
+/* The help button is hidden, so its divider only left dead space at the
+   right edge: without it the bell/login sit closer to the corner. */
 .main-navbar-user-nav .nav-separator {
-  opacity: 0.4;
+  display: none !important;
 }
 
 /* Top bar layout: logo, centred search, user menu on the right. */
 .main-navbar-left {
   display: flex;
   flex: 1 1 auto;
+  flex-wrap: nowrap !important;
   align-items: center;
   gap: 10px;
   min-width: 0;
@@ -213,13 +224,13 @@ body:has(.main-navbar) {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
 }
 .main-navbar-user-nav .user-actions {
   display: flex;
   align-items: center;
   height: 100%;
-  margin-right: 2px;
+  margin: 0;
 }
 .main-navbar-user-nav .user-actions > li {
   display: flex;
@@ -228,7 +239,7 @@ body:has(.main-navbar) {
 }
 .main-navbar-left .main-navbar-search {
   flex: 1 1 auto;
-  margin: 0 auto;
+  margin: 0 auto !important;
 }
 
 /* Top bar: logo, search and its suggestions in the chip language. */
@@ -259,11 +270,31 @@ body:has(.main-navbar) {
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
 .main-navbar-search {
-  margin: 0 auto;
-  width: min(28rem, 100%);
+  /* The form is a full-height block: the inline-block typeahead landed on the
+     baseline and dropped below the bar. Flex keeps it on the same line. */
+  display: flex !important;
+  align-items: center;
+  line-height: 0;
+  min-width: 0;
+  width: auto;
+}
+.main-navbar-search .twitter-typeahead {
+  flex: 1 1 auto;
+  width: 100% !important;
+  min-width: 0;
+}
+.main-navbar-search .search-input,
+.main-navbar-search .tt-input,
+.main-navbar-search .tt-hint {
+  width: 100% !important;
+  max-width: none !important;
+  /* Without border-box the 12px padding + border overflow the form and eat
+     the gap before the bell. */
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  left: 0 !important;
 }
 .main-navbar-search .search-input {
-  width: 100%;
   height: 2.2rem;
   padding: 0 12px;
   border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
@@ -306,9 +337,15 @@ body:has(.main-navbar) {
 
 /* Notification dropdown header. */
 /* Every dropdown keeps a visible border, wherever Intra renders it. */
+/* Panels: the same tint as a hovered item, no outline. */
 .dropdown-menu,
-.notifications-container {
+.notifications-container,
+.notifications-dropdown,
+.notifications,
+[data-notification-drop] + .dropdown-menu {
   border: 1px solid color-mix(in srgb, CanvasText 14%, transparent) !important;
+  background: Canvas !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22) !important;
 }
 
 /* Dropdown surface (user menu, notifications): rounded card, anchored to the

@@ -94,7 +94,7 @@ export function initRestoreButton(): void {
   const button = makeButton(
     "ft-beta-restore",
     "↩ Original page",
-    "Restore Intra's original projects page on this device",
+    "Restore Intra's original page on this device",
     { danger: true, badge: true },
   );
   button.addEventListener("click", () => {

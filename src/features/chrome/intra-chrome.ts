@@ -33,10 +33,13 @@ body:has(.main-navbar) {
 .main-navbar .user-action.labelable {
   position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
+  align-self: center;
   width: 2.4rem;
   height: 2.4rem;
+  margin: 0 !important;
   border-radius: 10px;
   border: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
   background: color-mix(in srgb, CanvasText 6%, transparent);
@@ -213,7 +216,15 @@ body:has(.main-navbar) {
   gap: 14px;
 }
 .main-navbar-user-nav .user-actions {
+  display: flex;
+  align-items: center;
+  height: 100%;
   margin-right: 2px;
+}
+.main-navbar-user-nav .user-actions > li {
+  display: flex;
+  align-items: center;
+  margin: 0 !important;
 }
 .main-navbar-left .main-navbar-search {
   flex: 1 1 auto;

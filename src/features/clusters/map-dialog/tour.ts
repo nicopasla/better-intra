@@ -27,12 +27,6 @@ export function startClusterDialogTour(state: DialogState): Promise<void> {
 
   const steps: TourStep[] = [
     {
-      target: () => shadow.getElementById("campus-trigger"),
-      title: "Switch campus",
-      body: "Open the campus picker to view the cluster map of any 42 campus.",
-      placement: "bottom",
-    },
-    {
       target: () =>
         shadow.querySelector<HTMLElement>(".tabs-scroll .tab") ??
         shadow.querySelector<HTMLElement>(".clusters-tabs-host"),

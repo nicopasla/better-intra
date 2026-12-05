@@ -1,6 +1,6 @@
 import type { ClusterInfo, DialogState } from "./context";
 import { WORKER_URL, SEAT_TARGET_PX, keyOf, clusterLabel } from "./context";
-import { getClusterData, getCampusExits } from "../clusters.data.ts";
+import { getClusterData } from "../clusters.data.ts";
 import {
   CACHE_REVALIDATE_MS,
   getCachedCluster,
@@ -16,14 +16,10 @@ import {
 } from "./seats";
 import { applyExitSigns } from "./exit-markers";
 import { renderActiveList } from "./render";
-import { loadOccupancy, reapplyOccupancy } from "./occupancy";
-import { whenIdle } from "./helpers";
+import { reapplyOccupancy } from "./occupancy";
 import { updateActiveSortControls } from "./active-sort";
 import { clearSeatGlow } from "./glow";
-import { rebuildHeader, updateCampusTime, updateDefaultSelect } from "./header";
 import { syncReportControls } from "./report-ui";
-import { SEAT_REPORT_CAMPUS } from "./reports";
-import { getCampusFlag } from "../../profile/campus-flags.ts";
 import {
   PLAN_CAMPUS_ID,
   PLAN_CLUSTER_ID,
@@ -40,8 +36,8 @@ function syncMarkersButton(state: DialogState) {
 
 export async function buildClusters(
   campusId: string,
-  ownCampusId = "",
 ): Promise<{ clusters: ClusterInfo[]; hasMarkers: boolean }> {
+  if (!campusId) return { clusters: [], hasMarkers: false };
   let repoClusters: { id: string; name: string; svg?: string }[] = [];
   let hasMarkers = false;
   try {
@@ -65,11 +61,10 @@ export async function buildClusters(
   for (const [id, svg] of Object.entries(svgs)) {
     if (!list.some((c) => c.id === id)) list.push({ id, name: "", svg });
   }
-  // The campus floor plan is a Belgium-only view for Belgium students: it is
-  // hidden for other campuses and for students whose own campus isn't Belgium,
-  // even if they switch the campus picker. It always sits last so the first
-  // cluster stays the default when none is configured.
-  if (campusId === PLAN_CAMPUS_ID && ownCampusId === PLAN_CAMPUS_ID) {
+  // The campus floor plan is a Belgium-only view: it is hidden for other
+  // campuses. It always sits last so the first cluster stays the default when
+  // none is configured.
+  if (campusId === PLAN_CAMPUS_ID) {
     list.push({ id: PLAN_CLUSTER_ID, name: "Plan", svg: PLAN_MAP_URL });
   }
   return { clusters: list, hasMarkers };
@@ -265,9 +260,6 @@ export async function loadCluster(
   if (badge) badge.style.display = isOverview || isPlan ? "none" : "";
   const zoomCtrls = state.shadow.getElementById("zoom-controls");
   if (zoomCtrls) zoomCtrls.style.display = isOverview ? "none" : "";
-  // The campus clock is room context only: the Active tab is campus-wide.
-  const timeChip = state.shadow.getElementById("campus-time");
-  if (timeChip) timeChip.style.display = isOverview ? "none" : "flex";
   const id = ++state.loadId;
   state.retryCount = 0;
 
@@ -407,79 +399,3 @@ export async function loadCluster(
   }
 }
 
-export async function loadCampus(
-  state: DialogState,
-  campusId: string,
-  signal?: AbortSignal,
-) {
-  const { shadow } = state;
-  state.activeCampusId = campusId;
-  state.zoomLevel = 1.0;
-  state.canReport = state.hasCloudAuth && campusId === SEAT_REPORT_CAMPUS;
-  state.reportMode = false;
-  syncReportControls(state);
-  state.loadId++;
-  // If another campus is selected (or the dialog closed) while this one is
-  // loading, the stale result must not overwrite state nor be cached under the
-  // newer campus id. Keyed on the campus id: loadCluster() bumps loadId itself,
-  // so a generation token on that counter would always look stale here.
-  const stale = () =>
-    state.activeCampusId !== campusId || signal?.aborted === true;
-  const exits = await getCampusExits(campusId);
-  if (stale()) return;
-  state.campusExits = exits ?? null;
-  const { clusters, hasMarkers } = await buildClusters(
-    campusId,
-    state.detectedCampus,
-  );
-  if (stale()) return;
-  state.clusters = clusters;
-  state.hasMarkers = hasMarkers;
-  // Refined per map in loadCluster(): maps with their own chairs need no overlay.
-  state.markersAvailable = hasMarkers;
-  syncMarkersButton(state);
-  if (!state.clusters.some((c) => c.svg)) {
-    const mapArea = shadow.getElementById("map-area");
-    if (mapArea) {
-      const div = document.createElement("div");
-      div.className =
-        "flex items-center justify-center p-12 text-base-content/50";
-      div.textContent = "No cluster data for this campus";
-      mapArea.replaceChildren(div);
-    }
-    return;
-  }
-  state.activeCluster =
-    state.defaultId === "active"
-      ? { id: "active", name: "Active" }
-      : state.clusters.find((c) => c.id === state.defaultId) ||
-        state.clusters[0] || { id: "active", name: "Active" };
-  const trigger = shadow.getElementById("campus-trigger");
-  if (trigger) {
-    const name =
-      state.campusOptions.find((o) => o.id === campusId)?.name || campusId;
-    const flagEl = shadow.getElementById("campus-trigger-flag");
-    if (flagEl) flagEl.textContent = getCampusFlag(name);
-    const nameEl = shadow.getElementById("campus-trigger-name");
-    if (nameEl) nameEl.textContent = name.toUpperCase();
-  }
-  rebuildHeader(state);
-  updateDefaultSelect(state);
-  updateCampusTime(state);
-  await loadCluster(state, state.activeCluster, signal);
-  if (stale()) return;
-  await loadOccupancy(state, signal);
-  if (stale()) return;
-  whenIdle(() => {
-    void (async () => {
-      const rest = state.clusters.filter(
-        (c) => c.id !== state.activeCluster.id && c.svg,
-      );
-      for (const c of rest) {
-        if (stale()) return;
-        await ensureClusterData(state, c, campusId, signal);
-      }
-      if (!stale()) reapplyOccupancy(state);
-    })();
-  });
-}

@@ -21,7 +21,6 @@ export interface ClusterInfo {
 /** Active-tab user filter: everyone connected, cluster seats, Wi-Fi or friends. */
 export type ActiveFilter = "all" | "seats" | "wifi" | "friends";
 
-export const CLUSTERS_JSON_URL = "https://meta.intra.42.fr/clusters.json";
 export const POLL_INTERVAL = 60_000;
 export const SEAT_TARGET_PX = 60;
 
@@ -38,7 +37,6 @@ export interface DialogTabsState {
 
 export interface DialogTimers {
   poll: ReturnType<typeof setInterval> | null;
-  clock: ReturnType<typeof setInterval> | null;
   countdown: ReturnType<typeof setInterval> | null;
   glow: ReturnType<typeof setTimeout> | null;
 }
@@ -86,9 +84,7 @@ export interface DialogState {
   tabsState: DialogTabsState;
   timers: DialogTimers;
 
-  campusOptions: { id: string; name: string; timezone?: string }[];
   activeCampusId: string;
-  detectedCampus: string;
   currentTheme: string;
 
   clusters: ClusterInfo[];
@@ -166,9 +162,4 @@ export function clusterSelectOptions(state: DialogState): ClusterInfo[] {
   return state.clusters.some((c) => c.id === "active")
     ? state.clusters
     : [...state.clusters, { id: "active", name: "Active" }];
-}
-
-/** True while the campus picker shows the student's own campus. */
-export function isOwnCampus(state: DialogState): boolean {
-  return !state.detectedCampus || state.activeCampusId === state.detectedCampus;
 }

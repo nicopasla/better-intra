@@ -1,14 +1,10 @@
 import { html, TemplateResult } from "lit-html";
 import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
-import { getCampusFlag } from "../../profile/campus-flags.ts";
 import {
   clusterLabel,
   clusterSelectOptions,
-  isOwnCampus,
   type DialogState,
 } from "./context";
-import CLOCK_SVG from "../../../assets/svg/clock.svg?raw";
-import CHEVRON_DOWN_SVG from "../../../assets/svg/chevron-down.svg?raw";
 import MAXIMIZE_SVG from "../../../assets/svg/maximize.svg?raw";
 import MINIMIZE_SVG from "../../../assets/svg/minimize.svg?raw";
 import SETTINGS_SVG from "../../../assets/svg/settings_gear.svg?raw";
@@ -66,8 +62,8 @@ function renderLegendItems(): TemplateResult {
 
 function renderDefaultOptions(state: DialogState) {
   const options = clusterSelectOptions(state);
-  // The configured default may not exist on the campus on screen (the picker
-  // can show another campus); fall back to the cluster actually open.
+  // The configured default may not exist on the current campus; fall back to
+  // the cluster actually open.
   const selected = options.some((c) => c.id === state.defaultId)
     ? state.defaultId
     : state.activeCluster.id;
@@ -85,7 +81,6 @@ function renderSettingsPanel(state: DialogState): TemplateResult {
   return html`<div id="settings-panel" class="ft-popover settings-panel">
     <div
       id="default-cluster-row"
-      style="display:${isOwnCampus(state) ? "" : "none"}"
     >
       <span
         class="settings-label text-xs font-semibold uppercase tracking-wide opacity-60"
@@ -136,7 +131,7 @@ function renderSettingsPanel(state: DialogState): TemplateResult {
 }
 
 export function renderTemplate(state: DialogState): TemplateResult {
-  const { currentTheme, campusOptions, activeCampusId } = state;
+  const { currentTheme } = state;
 
   return html`
     <style>
@@ -557,41 +552,6 @@ export function renderTemplate(state: DialogState): TemplateResult {
           transparent
         );
       }
-      .campus-option {
-        display: flex;
-        width: 100%;
-        align-items: center;
-        gap: 8px;
-        padding: 6px 12px;
-        text-align: left;
-        font-size: 14px;
-        background: transparent;
-        border: none;
-        cursor: pointer;
-        color: inherit;
-        white-space: nowrap;
-      }
-      .campus-option:hover {
-        background: color-mix(in oklch, var(--color-base-200) 80%, transparent);
-      }
-      .campus-option.active {
-        color: var(--color-accent);
-      }
-      .campus-option-flag {
-        font-size: 16px;
-        line-height: 1;
-      }
-      .campus-option-name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      #campus-time svg {
-        width: 15px;
-        height: 15px;
-        display: block;
-        flex-shrink: 0;
-        fill: currentColor;
-      }
       @keyframes ft-dialog-pulsate {
         0%,
         100% {
@@ -804,17 +764,6 @@ export function renderTemplate(state: DialogState): TemplateResult {
         font-size: 13px;
         opacity: 0.6;
       }
-      #campus-trigger {
-        border: 1px solid
-          color-mix(in oklab, var(--color-base-content) 30%, transparent);
-      }
-      #campus-trigger:hover {
-        border-color: color-mix(
-          in oklab,
-          var(--color-base-content) 55%,
-          transparent
-        );
-      }
       /* One surface for every popover so the panels cannot drift apart. */
       .ft-popover {
         position: absolute;
@@ -825,14 +774,6 @@ export function renderTemplate(state: DialogState): TemplateResult {
         box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
         padding: 8px;
         display: none;
-      }
-      .campus-menu {
-        left: 0;
-        top: calc(100% + 4px);
-        width: 13rem;
-        max-height: min(18rem, 60vh);
-        overflow: auto;
-        padding: 4px;
       }
       .legend-menu {
         left: 0;
@@ -866,59 +807,6 @@ export function renderTemplate(state: DialogState): TemplateResult {
         class="relative flex items-center justify-between gap-2 shrink-0 px-3 pt-2.5 pb-2 bg-base-100 border-b border-base-300"
       >
         <div class="flex items-center gap-2" style="flex:1 1 auto;min-width:0;">
-          <div style="position:relative;">
-            <button
-              type="button"
-              id="campus-trigger"
-              class="btn btn-sm btn-ghost gap-1.5 px-2 max-w-[13rem]"
-              aria-haspopup="menu"
-              aria-expanded="false"
-              aria-controls="campus-menu"
-              data-tip="Campus"
-              data-tip-size="14px"
-            >
-              <span class="text-base leading-none" id="campus-trigger-flag"
-                >${getCampusFlag(
-                  campusOptions.find((o) => o.id === activeCampusId)?.name ||
-                    activeCampusId,
-                )}</span
-              >
-              <span
-                class="text-xs font-semibold uppercase tracking-wide truncate"
-                id="campus-trigger-name"
-                >${(
-                  campusOptions.find((o) => o.id === activeCampusId)?.name ||
-                  activeCampusId
-                ).toUpperCase()}</span
-              >
-              <span
-                class="campus-nav-chevron size-3 flex-shrink-0 flex items-center justify-center opacity-60"
-                aria-hidden="true"
-                >${unsafeHTML(
-                  CHEVRON_DOWN_SVG.replace("<svg", '<svg width="12" height="12"'),
-                )}</span
-              >
-            </button>
-            <div id="campus-menu" class="ft-popover campus-menu">
-              ${campusOptions.map(
-                (o) =>
-                  html`<button
-                    type="button"
-                    data-campus-id="${o.id}"
-                    class="campus-option ${o.id === activeCampusId
-                      ? "active"
-                      : ""}"
-                  >
-                    <span class="campus-option-flag"
-                      >${getCampusFlag(o.name)}</span
-                    >
-                    <span class="campus-option-name"
-                      >${o.name.toUpperCase()}</span
-                    >
-                  </button>`,
-              )}
-            </div>
-          </div>
           <span
             id="totals-badge"
             class="badge badge-sm font-mono tabular-nums opacity-70 whitespace-nowrap"
@@ -1049,18 +937,6 @@ export function renderTemplate(state: DialogState): TemplateResult {
         >
           <div id="seat-count-badge" class="ft-overlay-pill is-static">
             - / -
-          </div>
-          <div
-            id="campus-time"
-            class="ft-overlay-pill is-static gap-1 whitespace-nowrap"
-            style="display:none"
-          >
-            <span
-              id="campus-time-icon"
-              class="size-4 flex items-center justify-center"
-              >${unsafeHTML(CLOCK_SVG)}</span
-            >
-            <span id="campus-time-text"></span>
           </div>
         </div>
         <div

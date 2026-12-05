@@ -1,5 +1,4 @@
 import {
-  CLUSTERS_JSON_URL,
   POLL_INTERVAL,
   keyOf,
   clusterLabel,
@@ -50,14 +49,17 @@ async function fetchOccupancy(
   campusId: string,
   signal?: AbortSignal,
 ): Promise<Map<string, OccupancyEntry>> {
-  const url = campusId
-    ? `https://meta.intra.42.fr/campus/${campusId}/clusters.json`
-    : CLUSTERS_JSON_URL;
+  // Only the student's own campus is ever scraped; without a detected campus
+  // there is nothing to show.
+  if (!campusId) return new Map();
   try {
-    const res = await fetch(url, {
-      credentials: "include",
-      signal,
-    });
+    const res = await fetch(
+      `https://meta.intra.42.fr/campus/${campusId}/clusters.json`,
+      {
+        credentials: "include",
+        signal,
+      },
+    );
     if (!res.ok) return new Map();
     const data = (await res.json()) as Record<string, OccupancyEntry>;
     const map = new Map<string, OccupancyEntry>();

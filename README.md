@@ -93,12 +93,10 @@ A live interactive cluster map popup accessible from profile quick-link buttons.
 * **Wi-Fi tab** — a dedicated tab showing who's currently connected via Wi-Fi, with avatars, logins, connection time, and a live user count.
 * **Zoom controls** — zoom in/out (30%–300%) with + and - buttons, or reset to 100% with a single button. The current zoom percentage is displayed.
 * **Cluster room tabs** — switch between cluster rooms within the dialog.
-* **Campus selector** — switch between 42 campuses from within the dialog; the map loads the selected campus's clusters.
-* **Campus clock** — a live clock showing the selected campus's local time.
+* **Own campus only** — the dialog always shows the cluster map of your own 42 campus.
 * **Click to visit profile** — click any occupied seat to open that user's profile, optionally in a new tab.
 * **Directional markers** — small in-map indicators showing which way each chair faces. Toggle them on/off from the in-dialog settings.
 * **Default cluster** — set your preferred cluster and the dialog opens on it.
-* **Works for all campuses** — the live map, directional markers, and default cluster are available for every 42 campus.
 
 ---
 

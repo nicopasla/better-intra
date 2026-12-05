@@ -9,12 +9,7 @@ import type { DialogState } from "../src/features/clusters/map-dialog/context";
 function makeState(overrides: Partial<DialogState> = {}): DialogState {
   return {
     currentTheme: "dark",
-    campusOptions: [
-      { id: "12", name: "Brussels", timezone: "Europe/Brussels" },
-      { id: "9", name: "Vienna", timezone: "Europe/Vienna" },
-    ],
     activeCampusId: "12",
-    detectedCampus: "12",
     clusters: [
       { id: "shi", name: "Shi" },
       { id: "fu", name: "Fu" },
@@ -75,13 +70,12 @@ describe("clusters dialog header", () => {
     ).toBeNull();
   });
 
-  it("keeps the campus button a picker, with the totals as its own chip", () => {
+  it("has no campus picker, only the totals chip", () => {
     paint();
 
-    const campus = shadow.getElementById("campus-trigger")!;
-    expect(campus.getAttribute("aria-haspopup")).toBe("menu");
-    expect(campus.getAttribute("aria-expanded")).toBe("false");
-    expect(campus.querySelector("#totals-badge")).toBeNull();
+    expect(shadow.getElementById("campus-trigger")).toBeNull();
+    expect(shadow.getElementById("campus-menu")).toBeNull();
+    expect(shadow.getElementById("campus-time")).toBeNull();
     expect(shadow.getElementById("totals-badge")).not.toBeNull();
   });
 

@@ -1,5 +1,5 @@
 import { getConfig } from "../../config.ts";
-import { fetchCampusList, getCampusExits } from "./clusters.data.ts";
+import { getCampusExits } from "./clusters.data.ts";
 import {
   getEffectiveTheme,
   getIsLight,
@@ -20,7 +20,6 @@ import {
   buildClusters,
   ensureClusterData,
   loadCluster,
-  loadCampus,
   updateZoom,
 } from "./map-dialog/map-load.ts";
 import { loadOccupancy, reapplyOccupancy } from "./map-dialog/occupancy.ts";
@@ -30,7 +29,6 @@ import {
 } from "./map-dialog/active-sort.ts";
 import { flashSeat } from "./map-dialog/glow.ts";
 import { rerender } from "./map-dialog/tabs.ts";
-import { updateCampusTime, updateDefaultSelect } from "./map-dialog/header.ts";
 import { findClusterForSeat, whenIdle } from "./map-dialog/helpers.ts";
 import {
   maybeStartClusterDialogTour,
@@ -44,7 +42,6 @@ import { findClusterForPlanZone } from "./map-dialog/plan.ts";
 export {
   applyPseudoCluster,
   applyActivePresence,
-  formatCampusClock,
   findClusterForSeat,
 } from "./map-dialog/helpers.ts";
 
@@ -64,7 +61,6 @@ function positionMenu(menu: HTMLElement, trigger: HTMLElement): void {
 /** Closes every header/map popover and restores its trigger's aria state. */
 function closeAllPopovers(shadow: ShadowRoot): void {
   for (const [menuId, triggerId] of [
-    ["campus-menu", "campus-trigger"],
     ["settings-panel", "settings-btn"],
     ["legend-menu", "legend-btn"],
   ] as const) {
@@ -80,7 +76,7 @@ function closeAllPopovers(shadow: ShadowRoot): void {
 
 /** True while any header/map popover is open. */
 function anyPopoverOpen(shadow: ShadowRoot): boolean {
-  return (["campus-menu", "settings-panel", "legend-menu"] as const).some((id) =>
+  return (["settings-panel", "legend-menu"] as const).some((id) =>
     isPopoverOpen(shadow.getElementById(id) as HTMLElement | null),
   );
 }
@@ -154,30 +150,15 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
   )) as { MAP_ACTIVE_WIFI?: boolean };
   if (savedActiveWifi.MAP_ACTIVE_WIFI === true) activeFilter = "wifi";
 
-  let campusOptions: { id: string; name: string; timezone?: string }[] = [];
-  try {
-    const manifest = await fetchCampusList();
-    for (const c of manifest.campuses) {
-      campusOptions.push({ id: c.id, name: c.name, timezone: c.timezone });
-    }
-    campusOptions.sort((a, b) =>
-      a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
-    );
-  } catch {}
-  let activeCampusId = detectedCampus;
-  if (activeCampusId && !campusOptions.some((c) => c.id === activeCampusId)) {
-    activeCampusId = "";
-  }
-  if (!activeCampusId && campusOptions.length > 0) {
-    activeCampusId = campusOptions[0].id;
-  }
+  // Only the student's own campus is ever scraped and shown: there is no
+  // campus picker anymore.
+  const activeCampusId = detectedCampus;
   const canReport = cloudAuth && activeCampusId === SEAT_REPORT_CAMPUS;
 
-  const { clusters, hasMarkers } = await buildClusters(
-    activeCampusId,
-    detectedCampus,
-  );
-  const campusExits = (await getCampusExits(activeCampusId)) ?? null;
+  const { clusters, hasMarkers } = await buildClusters(activeCampusId);
+  const campusExits = activeCampusId
+    ? ((await getCampusExits(activeCampusId)) ?? null)
+    : null;
 
   const currentTheme =
     presetKey !== "dark" && presetKey !== "light"
@@ -225,10 +206,8 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
       measuredAt: 0,
       signature: "",
     },
-    timers: { poll: null, clock: null, countdown: null, glow: null },
-    campusOptions,
+    timers: { poll: null, countdown: null, glow: null },
     activeCampusId,
-    detectedCampus,
     currentTheme,
     clusters,
     activeCluster,
@@ -314,11 +293,9 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
     cleanedUp = true;
     if (state.timers.poll) clearInterval(state.timers.poll);
     if (state.timers.countdown) clearInterval(state.timers.countdown);
-    if (state.timers.clock) clearInterval(state.timers.clock);
     if (state.timers.glow) clearTimeout(state.timers.glow);
     state.timers.poll = null;
     state.timers.countdown = null;
-    state.timers.clock = null;
     state.timers.glow = null;
     if (state.tabsState.resizeObserver) {
       state.tabsState.resizeObserver.disconnect();
@@ -374,12 +351,6 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
 
   shadow.addEventListener("click", (e) => {
     const path = e.composedPath();
-    const campusMenu = shadow.getElementById(
-      "campus-menu",
-    ) as HTMLElement | null;
-    const campusTrigger = shadow.getElementById(
-      "campus-trigger",
-    ) as HTMLElement | null;
     const settingsPanel = shadow.getElementById("settings-panel") as HTMLElement | null;
     const settingsBtn = shadow.getElementById(
       "settings-btn",
@@ -400,7 +371,6 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
       if (menu) menu.style.display = open ? "block" : "none";
       trigger?.setAttribute("aria-expanded", open ? "true" : "false");
     };
-    const closeCampusMenu = () => setMenuOpen(campusMenu, campusTrigger, false);
     const closeSettingsMenu = () =>
       setMenuOpen(settingsPanel, settingsBtn, false);
 
@@ -414,32 +384,13 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
         else legendBtn.setAttribute("data-tip", "What the markers mean");
       }
       closeSettingsMenu();
-      closeCampusMenu();
       return;
     }
 
-    const campusOption = path.find(
-      (el) => el instanceof HTMLElement && el.hasAttribute("data-campus-id"),
-    ) as HTMLElement | undefined;
-    if (campusOption && campusOption.dataset.campusId) {
-      closeCampusMenu();
-      closeSettingsMenu();
-      closeLegendMenu(state);
-      loadCampus(state, campusOption.dataset.campusId, abortController.signal);
-      return;
-    }
-    if (campusTrigger && path.includes(campusTrigger)) {
-      const willOpen = !isPopoverOpen(campusMenu);
-      setMenuOpen(campusMenu, campusTrigger, willOpen);
-      closeSettingsMenu();
-      closeLegendMenu(state);
-      return;
-    }
     if (settingsBtn && path.includes(settingsBtn)) {
       const willOpen = !isPopoverOpen(settingsPanel);
       setMenuOpen(settingsPanel, settingsBtn, willOpen);
       if (willOpen && settingsPanel) positionMenu(settingsPanel, settingsBtn);
-      closeCampusMenu();
       closeLegendMenu(state);
       return;
     }
@@ -461,9 +412,6 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
     }
     if (legendMenu && isPopoverOpen(legendMenu) && !path.includes(legendMenu)) {
       closeLegendMenu(state);
-    }
-    if (campusMenu && isPopoverOpen(campusMenu) && !path.includes(campusMenu)) {
-      closeCampusMenu();
     }
     if (
       settingsPanel &&
@@ -638,8 +586,6 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
   });
 
   rerender(state);
-  updateDefaultSelect(state);
-  updateCampusTime(state);
   {
     const mapArea = shadow.getElementById("map-area");
     if (mapArea) {
@@ -698,11 +644,6 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
     loadOccupancy(state, abortController.signal);
     void revalidateActiveMap();
   }, 60_000);
-  state.timers.clock = setInterval(() => {
-    if (stopIfDetached()) return;
-    if (document.hidden) return;
-    updateCampusTime(state);
-  }, 30_000);
   whenIdle(() => {
     void (async () => {
       const rest = state.clusters.filter(

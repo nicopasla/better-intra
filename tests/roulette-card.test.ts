@@ -6,9 +6,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../src/config.ts", () => ({
   getConfig: vi.fn(async (key: string) =>
-    key === "PROFILE_SHOW_ROULETTE" || key === "PROFILE_SHOW_ROULETTE_HISTORY"
-      ? true
-      : "token",
+    key === "CLUSTERS_CAMPUS"
+      ? "12"
+      : key === "PROFILE_SHOW_ROULETTE" ||
+          key === "PROFILE_SHOW_ROULETTE_HISTORY"
+        ? true
+        : "token",
   ),
 }));
 vi.mock("../src/features/account/account.ts", () => ({

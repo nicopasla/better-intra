@@ -632,6 +632,10 @@ export async function initRouletteStats() {
   )
     return;
 
+  // Thursday Roulette is a Belgium-campus event: keep the card off every
+  // other campus.
+  if ((await getConfig("CLUSTERS_CAMPUS")) !== "12") return;
+
   const showHistory = await getConfig("PROFILE_SHOW_ROULETTE_HISTORY");
   const cloudLogin = await getCloudLogin();
   const targetLogin = getTargetLogin() || cloudLogin;

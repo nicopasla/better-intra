@@ -11,6 +11,7 @@ vi.mock("../src/config.ts", () => ({
     if (key === "PROFILE_CARD_ORDER") return ORDER;
     if (key === "PROFILE_SHOW_ROULETTE") return true;
     if (key === "PROFILE_SHOW_ROULETTE_HISTORY") return true;
+    if (key === "CLUSTERS_CAMPUS") return "12";
     return "token";
   }),
 }));

@@ -8,7 +8,7 @@
     "name": "nicopasla",
     "url": "https://github.com/nicopasla"
   },
-  "permissions": ["storage", "activeTab"],
+  "permissions": ["storage"],
   "background": {
     "scripts": ["background.js"]
   },

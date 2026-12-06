@@ -1,4 +1,3 @@
-import generateRandomUsername from "generate-random-username";
 import { WORKER_URL, workerFetch } from "../../utils/worker.ts";
 import {
   BetterIntraConfig,
@@ -35,9 +34,21 @@ export async function getCloudDeviceName(): Promise<string> {
   const store = await chrome.storage.local.get(STATE_KEYS.CLOUD_DEVICE_NAME);
   const existing = store.CLOUD_DEVICE_NAME;
   if (typeof existing === "string" && existing) return existing;
-  const name = generateRandomUsername({ capitalize: true, separator: " " });
+  const name = await getRandomDeviceName();
   await chrome.storage.local.set({ [STATE_KEYS.CLOUD_DEVICE_NAME]: name });
   return name;
+}
+
+/**
+ * The username dictionaries are ~12 KB: load them only when a device name is
+ * actually needed (first login) instead of on every page that imports this
+ * module.
+ */
+async function getRandomDeviceName(): Promise<string> {
+  const { default: generateRandomUsername } = await import(
+    "generate-random-username"
+  );
+  return generateRandomUsername({ capitalize: true, separator: " " });
 }
 
 /**

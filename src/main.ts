@@ -37,6 +37,12 @@ void import("./features/chrome/intra-chrome.ts").then((m) =>
   m.initIntraChrome(),
 );
 
+// Local UI first: tooltips, fonts and the announcement must not wait on the
+// cloud merge, which can hit the network (and time out slowly when offline).
+initGlobalTooltips(getIsLight);
+void initFontManager();
+void initAnnouncementBanner();
+
 void (async () => {
   try {
     const { maybeMergeCloud } = await import("./features/account/account.ts");
@@ -44,10 +50,6 @@ void (async () => {
   } catch {
     // merging is best-effort
   }
-
-  void initAnnouncementBanner();
-  initGlobalTooltips(getIsLight);
-  void initFontManager();
 })();
 
 // Hold the avatar before React paints, so the Intra picture cannot flash

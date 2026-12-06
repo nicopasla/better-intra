@@ -11,11 +11,6 @@ import {
   modeVarsFromResolved,
   resolvePalette,
 } from "./custom-theme.ts";
-import {
-  getCampusLocation,
-  isDarkAtCampus,
-  type CampusLocation,
-} from "./campus-coords.ts";
 import { getThemeSheets } from "./theme-sheets.ts";
 import themesJson from "./themes.json";
 import { refreshChipContrasts, startChipContrasts } from "./chip-contrast.ts";
@@ -267,7 +262,7 @@ export async function getEffectiveTheme(): Promise<"dark" | "light"> {
   }
 
   if (savedTheme === "schedule") {
-    return currentScheduledMode();
+    return getScheduledMode();
   }
 
   return (savedTheme as "dark" | "light") || "light";
@@ -284,19 +279,9 @@ export async function resolveDaisyTheme(): Promise<string> {
   return getEffectiveTheme();
 }
 
-async function getCampusSchedule(): Promise<{
-  location: CampusLocation | null;
-  timezone: string;
-}> {
-  const campusId = await getConfig("CLUSTERS_CAMPUS");
-  const location = await getCampusLocation(campusId);
-  const timezone = location?.timezone ?? "Europe/Paris";
-  return { location, timezone };
-}
-
-async function currentScheduledMode(): Promise<"dark" | "light"> {
-  const { location, timezone } = await getCampusSchedule();
-  return isDarkAtCampus(location, timezone) ? "dark" : "light";
+async function getScheduledMode(): Promise<"dark" | "light"> {
+  const { currentScheduledMode } = await import("./theme-schedule.ts");
+  return currentScheduledMode();
 }
 
 let scheduleTimer: number | null = null;
@@ -314,7 +299,7 @@ async function checkScheduledFlip(): Promise<void> {
     stopScheduleTimer();
     return;
   }
-  const mode = await currentScheduledMode();
+  const mode = await getScheduledMode();
   const preset = await getConfig(
     mode === "dark"
       ? "THEME_SCHEDULE_DARK_PRESET"

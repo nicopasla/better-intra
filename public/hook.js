@@ -65,6 +65,45 @@
     if (lastEvents) dispatchEvents(lastEvents);
   });
 
+  // Keep the Holy Graph project payload so the projects feature can read it
+  // even when its chunk loads after the page already fetched the data.
+  var graphPayloads = {};
+  var graphKeyFromUrl = function (url) {
+    try {
+      var u = new URL(url, location.href);
+      return (
+        (u.searchParams.get("cursus_id") || "") +
+        ":" +
+        (u.searchParams.get("campus_id") || "")
+      );
+    } catch (e) {
+      return "";
+    }
+  };
+  var dispatchGraphData = function (url, data) {
+    try {
+      var key = graphKeyFromUrl(url);
+      graphPayloads[key] = data;
+      document.dispatchEvent(
+        new CustomEvent("42_GRAPH_PROJECT_DATA", {
+          detail: JSON.stringify({ key: key, data: data }),
+        }),
+      );
+    } catch (e) {}
+  };
+  document.addEventListener("42_GRAPH_PROJECT_DATA_REQUEST", function () {
+    for (var key in graphPayloads) {
+      if (!Object.prototype.hasOwnProperty.call(graphPayloads, key)) continue;
+      try {
+        document.dispatchEvent(
+          new CustomEvent("42_GRAPH_PROJECT_DATA", {
+            detail: JSON.stringify({ key: key, data: graphPayloads[key] }),
+          }),
+        );
+      } catch (e) {}
+    }
+  });
+
   var dispatchToken = function (token) {
     document.dispatchEvent(
       new CustomEvent("42_INTRAPY_TOKEN", { detail: token }),
@@ -113,6 +152,16 @@
           if (stats) {
             dispatchLogtime(stats);
           }
+        })
+        .catch(function () {});
+    }
+
+    if (url.indexOf("/project_data.json") !== -1 && response.ok) {
+      response
+        .clone()
+        .json()
+        .then(function (data) {
+          dispatchGraphData(url, data);
         })
         .catch(function () {});
     }
@@ -233,6 +282,31 @@
 
     return response;
   };
+
+  // The Holy Graph may load project_data.json over XHR instead of fetch.
+  try {
+    var originalXhrOpen = XMLHttpRequest.prototype.open;
+    var originalXhrSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (method, url) {
+      this.__ftUrl = String(url);
+      return originalXhrOpen.apply(this, arguments);
+    };
+    XMLHttpRequest.prototype.send = function () {
+      var xhr = this;
+      if (xhr.__ftUrl && xhr.__ftUrl.indexOf("/project_data.json") !== -1) {
+        xhr.addEventListener("load", function () {
+          try {
+            var data =
+              xhr.responseType === "json"
+                ? xhr.response
+                : JSON.parse(xhr.responseText);
+            if (data) dispatchGraphData(xhr.__ftUrl, data);
+          } catch (e) {}
+        });
+      }
+      return originalXhrSend.apply(this, arguments);
+    };
+  } catch (e) {}
 
   setTimeout(function () {
     if (intrapyToken) return;

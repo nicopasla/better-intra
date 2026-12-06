@@ -3,7 +3,14 @@
  * buttons open the visitor's project or the visited user's project.
  */
 
+import {
+  getGraphProjects,
+  type GraphProject,
+} from "./project-data.ts";
+
 const ACTIONS_ID = "ft-graph-actions";
+const HEADER_FACTS_CLASS = "ft-graph-header-facts";
+const PREREQ_ID = "ft-graph-prereq";
 const BUTTON_CLASS = "ft-graph-open-project";
 
 function loginFromContext(): string | null {
@@ -31,6 +38,87 @@ function makeButton(href: string, label: string, primary: boolean): HTMLAnchorEl
   return link;
 }
 
+function factChip(text: string, modifier: string): HTMLElement {
+  const chip = document.createElement("span");
+  chip.className = `ft-graph-fact ${modifier}`;
+  chip.textContent = text;
+  return chip;
+}
+
+function renderHeaderFacts(facts: HTMLElement, project: GraphProject): void {
+  const chips: HTMLElement[] = [];
+  if (typeof project.difficulty === "number" && project.difficulty > 0) {
+    chips.push(factChip(`${project.difficulty} XP`, "ft-graph-fact--xp"));
+  }
+  facts.replaceChildren(...chips);
+  facts.hidden = chips.length === 0;
+}
+
+async function fillHeaderFacts(facts: HTMLElement, slug: string): Promise<void> {
+  const projects = await getGraphProjects();
+  if (!facts.isConnected || facts.dataset.slug !== slug) return;
+  const project = projects.get(slug);
+  if (!project) {
+    facts.replaceChildren();
+    facts.hidden = true;
+  } else {
+    renderHeaderFacts(facts, project);
+  }
+  facts.dataset.ready = "1";
+}
+
+/** XP and duration ride along in the header, before the status badge. */
+function ensureHeaderFacts(panel: HTMLElement, slug: string): void {
+  const header = panel.querySelector<HTMLElement>(".header");
+  if (!header) return;
+  let facts = header.querySelector<HTMLElement>(`.${HEADER_FACTS_CLASS}`);
+  if (!facts) {
+    facts = document.createElement("span");
+    facts.className = HEADER_FACTS_CLASS;
+    const status = header.querySelector(".pull-right");
+    if (status) header.insertBefore(facts, status);
+    else header.appendChild(facts);
+  }
+  if (facts.dataset.slug === slug && facts.dataset.ready === "1") return;
+  facts.dataset.slug = slug;
+  facts.dataset.ready = "0";
+  void fillHeaderFacts(facts, slug);
+}
+
+async function fillPrereq(details: HTMLDetailsElement, slug: string): Promise<void> {
+  const projects = await getGraphProjects();
+  if (!details.isConnected || details.dataset.slug !== slug) return;
+  const rules = projects.get(slug)?.rules;
+  if (!rules) {
+    details.replaceChildren();
+    details.hidden = true;
+    details.dataset.ready = "1";
+    return;
+  }
+  const summary = document.createElement("summary");
+  summary.textContent = "Prerequisites";
+  const body = document.createElement("p");
+  body.textContent = rules;
+  details.replaceChildren(summary, body);
+  details.hidden = false;
+  details.dataset.ready = "1";
+}
+
+/** Prerequisites stay at the very bottom, under the action buttons. */
+function ensurePrereq(panel: HTMLElement, slug: string): void {
+  let details = panel.querySelector<HTMLDetailsElement>(`#${PREREQ_ID}`);
+  if (!details) {
+    details = document.createElement("details");
+    details.id = PREREQ_ID;
+    details.className = "ft-graph-rules";
+    panel.appendChild(details);
+  }
+  if (details.dataset.slug === slug && details.dataset.ready === "1") return;
+  details.dataset.slug = slug;
+  details.dataset.ready = "0";
+  void fillPrereq(details, slug);
+}
+
 function ensureActions(panel: HTMLElement): void {
   const projectLink = panel.querySelector<HTMLAnchorElement>(".header a[href]");
   if (!projectLink) return;
@@ -46,6 +134,9 @@ function ensureActions(panel: HTMLElement): void {
     actions.id = ACTIONS_ID;
     panel.appendChild(actions);
   }
+
+  ensureHeaderFacts(panel, slug);
+  ensurePrereq(panel, slug);
 
   const login = loginFromContext();
   const own = ownLogin();
@@ -74,6 +165,20 @@ function ensureActions(panel: HTMLElement): void {
 export function initGraphDescription(): void {
   const panel = document.getElementById("graph_description");
   if (!panel) return;
+
+  // Warm the project map as soon as the graph controls exist, so the facts are
+  // already available when the first popup opens.
+  if (document.getElementById("graph_campus")) void getGraphProjects();
+
+  // Intra rewrites the popup on hover; the document-level refresh is throttled,
+  // so watch the panel itself to keep the header facts/actions present.
+  if (!panel.dataset.ftObserved) {
+    panel.dataset.ftObserved = "1";
+    new MutationObserver(() => ensureActions(panel)).observe(panel, {
+      childList: true,
+      subtree: true,
+    });
+  }
 
   if (!panel.dataset.ftHeaderClick) {
     panel.dataset.ftHeaderClick = "1";

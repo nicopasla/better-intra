@@ -251,10 +251,13 @@ body:has(.graph-canvas) {
 }
 #graph_description .header {
   display: flex;
+  width: auto;
+  box-sizing: border-box;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
-  padding-bottom: 8px;
+  /* Bleed into the popup padding so hover covers the whole card width. */
+  margin: -12px -14px 8px;
+  padding: 12px 14px 8px;
   border-bottom: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
   cursor: pointer;
 }
@@ -292,6 +295,65 @@ body:has(.graph-canvas) {
 #graph_description .content.description {
   margin-top: 8px;
   opacity: 1;
+}
+/* XP / duration live in the popup header; prerequisites stay at the bottom. */
+#graph_description .header {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+#graph_description .header .ft-graph-header-facts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 0;
+}
+/* Keep the grade badge right-aligned with the facts, not pushed away from
+   them by its own auto margin. */
+#graph_description .header:has(.ft-graph-header-facts:not([hidden]))
+  .pull-right {
+  margin-left: 4px;
+}
+#graph_description .header .ft-graph-header-facts[hidden] {
+  display: none;
+}
+/* The extra .header class matches the specificity Intra uses for its
+   .header span rule, which was winning and shrinking the pills. */
+#graph_description .header .ft-graph-fact {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 2px 9px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#graph_description .header .ft-graph-fact--xp {
+  background: #7c3aed;
+  color: #fff;
+}
+#graph_description .ft-graph-rules {
+  margin-top: 8px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, CanvasText 14%, transparent);
+  background: color-mix(in srgb, CanvasText 4%, transparent);
+  padding: 6px 9px;
+  font-size: 0.78rem;
+}
+#graph_description .ft-graph-rules[hidden] {
+  display: none;
+}
+#graph_description .ft-graph-rules summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+#graph_description .ft-graph-rules p {
+  margin: 6px 0 0;
+  line-height: 1.5;
+  opacity: 0.8;
 }
 #graph_description #ft-graph-actions {
   display: flex;

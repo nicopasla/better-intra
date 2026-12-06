@@ -41,7 +41,22 @@ body:has(.graph-canvas) {
 }
 #graph_cursus:hover,
 #graph_layer:hover {
-  background: color-mix(in srgb, CanvasText 12%, transparent);
+  /* Keep the surface opaque: a transparent hover made the dark text
+     unreadable over the graph canvas. */
+  background: color-mix(in srgb, Canvas 80%, CanvasText 20%);
+  border-color: color-mix(in srgb, CanvasText 38%, transparent);
+}
+/* Native dropdown entries need their own explicit colours; on hover the
+   browser highlight otherwise leaves the inherited text invisible. */
+#graph_cursus option,
+#graph_layer option {
+  background: Canvas;
+  color: CanvasText;
+}
+#graph_cursus option:checked,
+#graph_layer option:checked {
+  background: color-mix(in srgb, Canvas 80%, CanvasText 20%);
+  color: CanvasText;
 }
 #graph_search {
   height: 2rem;

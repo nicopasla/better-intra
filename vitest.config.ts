@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   // Build-time constants injected by vite.config.ts; needed so that modules
@@ -18,5 +18,9 @@ export default defineConfig({
     pool: "threads",
     isolate: false,
     setupFiles: ["./tests/setup.ts"],
+    // The worker has its own vitest install and node environment; running its
+    // suite from here would execute it under jsdom with the extension's chrome
+    // mock (and would need the worker's deps on a root-only install).
+    exclude: [...configDefaults.exclude, "better-intra-worker/**"],
   },
 });

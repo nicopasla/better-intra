@@ -20,7 +20,6 @@ import CHECK_SVG from "../../../assets/svg/check.svg?raw";
 import FORTY_TWO_SVG from "../../../assets/svg/42_Logo.svg?raw";
 import MAXIMIZE_SVG from "../../../assets/svg/maximize.svg?raw";
 import MINIMIZE_SVG from "../../../assets/svg/minimize.svg?raw";
-import CHEVRON_DOWN_SVG from "../../../assets/svg/chevron-down.svg?raw";
 import X_SVG from "../../../assets/svg/x.svg?raw";
 import {
   formatAlumniDate,
@@ -74,18 +73,9 @@ export interface StudentsTemplateState {
   filterOptions: StudentsFilterOptions | null;
   currentYear: number;
   isMaximized: boolean;
-  tabsOverflowing: boolean;
 }
 
-export const STUDENTS_TAB_LABELS: Record<StudentsTab, string> = {
-  students: "Students",
-  new: "Future students",
-};
-
-const STUDENTS_TAB_ORDER: StudentsTab[] = ["students", "new"];
-
 export interface StudentsTemplateHandlers {
-  onSwitchTab: (tab: StudentsTab) => void;
   onSetView: (view: StudentsView) => void;
   onSetSort: (field: SortField) => void;
   onToggleFilter: (key: FilterKey) => void;
@@ -277,7 +267,6 @@ export function renderStudentsDialogTemplate(
     activeCount,
     currentYear,
     isMaximized,
-    tabsOverflowing,
   } = state;
   const isPaged = tab === "students";
 
@@ -759,28 +748,6 @@ export function renderStudentsDialogTemplate(
         flex-direction: column;
         gap: 1px;
       }
-      .tab-btn {
-        flex: 1;
-        text-align: center;
-        font-weight: 600;
-        font-size: 0.85rem;
-        padding: 0.4rem;
-        border-radius: 0.5rem;
-        cursor: pointer;
-        color: var(--color-base-content);
-        background: transparent;
-        border: none;
-      }
-      .tab-btn.active {
-        background: var(--color-primary);
-        color: var(--color-primary-content);
-      }
-      .students-tabs-host {
-        flex: 1 1 auto;
-        min-width: 0;
-        display: flex;
-        align-items: center;
-      }
       .updated-badge {
         display: inline-flex;
         align-items: center;
@@ -816,108 +783,8 @@ export function renderStudentsDialogTemplate(
     >
       <div class="sticky top-0 z-10 bg-base-100 rounded-t-xl">
         <div class="flex items-center gap-2 p-3">
-          <div class="students-tabs-host">
-            ${tabsOverflowing
-              ? html`
-                  <details class="dropdown dropdown-start">
-                    <summary
-                      class="btn btn-sm btn-ghost gap-1.5 list-none"
-                      data-tip="Select tab"
-                      data-tip-size="14px"
-                    >
-                      <span
-                        class="text-xs font-semibold uppercase tracking-wide whitespace-nowrap"
-                        >${STUDENTS_TAB_LABELS[tab]}</span
-                      >
-                      <span
-                        class="size-3 flex-shrink-0 flex items-center justify-center"
-                      >
-                        ${unsafeHTML(
-                          CHEVRON_DOWN_SVG.replace(
-                            "<svg",
-                            '<svg width="12" height="12"',
-                          ),
-                        )}
-                      </span>
-                    </summary>
-                    <ul
-                      class="menu menu-sm dropdown-content z-50 mt-2 max-h-72 overflow-auto rounded-box bg-base-100 p-1 shadow-xl"
-                      style="width:max-content;min-width:12rem;"
-                    >
-                      ${STUDENTS_TAB_ORDER.map(
-                        (t) => html`
-                          <li>
-                            <button
-                              type="button"
-                              class="${t === tab
-                                ? "menu-active"
-                                : ""} whitespace-nowrap"
-                              @click="${() => handlers.onSwitchTab(t)}"
-                            >
-                              ${STUDENTS_TAB_LABELS[t]}
-                            </button>
-                          </li>
-                        `,
-                      )}
-                    </ul>
-                  </details>
-                `
-              : html`
-                  <div
-                    class="flex flex-1 gap-1 rounded-lg bg-base-200 p-1"
-                    style="border-radius:var(--radius-field)"
-                  >
-                    <button
-                      class="tab-btn ${tab === "students" ? "active" : ""}"
-                      @click="${() => handlers.onSwitchTab("students")}"
-                    >
-                      Students
-                    </button>
-                    <button
-                      class="tab-btn ${tab === "new" ? "active" : ""}"
-                      @click="${() => handlers.onSwitchTab("new")}"
-                    >
-                      Future students
-                    </button>
-                  </div>
-                `}
-          </div>
-          ${ago
-            ? html`<span class="updated-badge"
-                >Updated ${ago === "now" ? ago : ago + " ago"}</span
-              >`
-            : ""}
-          <div class="window-controls ml-auto">
-            <button
-              class="window-max btn btn-circle btn-ghost btn-sm ${isMaximized
-                ? "is-maximized"
-                : ""}"
-              data-tip="${isMaximized ? "Restore size" : "Maximize"}"
-              aria-label="${isMaximized ? "Restore size" : "Maximize"}"
-              @click="${handlers.onToggleMaximize}"
-            >
-              ${unsafeHTML(
-                (isMaximized ? MINIMIZE_SVG : MAXIMIZE_SVG).replace(
-                  "<svg",
-                  '<svg width="16" height="16"',
-                ),
-              )}
-            </button>
-            <button
-              class="window-close btn btn-circle btn-ghost btn-sm"
-              aria-label="Close"
-              data-tip="Close"
-              @click="${handlers.onClose}"
-            >
-              ${unsafeHTML(
-                X_SVG.replace("<svg", '<svg width="22" height="22"'),
-              )}
-            </button>
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 px-3 pb-3">
           <input
-            class="input input-sm w-64"
+            class="input input-sm flex-1 min-w-0"
             type="search"
             placeholder="Search..."
             .value="${query}"
@@ -977,6 +844,40 @@ export function renderStudentsDialogTemplate(
                   : ""}
                 <div class="mx-0.5 h-6 w-px bg-base-content/20"></div>`
             : ""}
+          ${ago
+            ? html`<span class="updated-badge"
+                >Updated ${ago === "now" ? ago : ago + " ago"}</span
+              >`
+            : ""}
+          <div class="window-controls ml-auto">
+            <button
+              class="window-max btn btn-circle btn-ghost btn-sm ${isMaximized
+                ? "is-maximized"
+                : ""}"
+              data-tip="${isMaximized ? "Restore size" : "Maximize"}"
+              aria-label="${isMaximized ? "Restore size" : "Maximize"}"
+              @click="${handlers.onToggleMaximize}"
+            >
+              ${unsafeHTML(
+                (isMaximized ? MINIMIZE_SVG : MAXIMIZE_SVG).replace(
+                  "<svg",
+                  '<svg width="16" height="16"',
+                ),
+              )}
+            </button>
+            <button
+              class="window-close btn btn-circle btn-ghost btn-sm"
+              aria-label="Close"
+              data-tip="Close"
+              @click="${handlers.onClose}"
+            >
+              ${unsafeHTML(
+                X_SVG.replace("<svg", '<svg width="22" height="22"'),
+              )}
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 px-3 pb-3">
           <span
             class="badge badge-sm badge-accent h-8 flex-shrink-0 font-bold font-mono"
             style="white-space:nowrap;border-radius:var(--radius-field)"

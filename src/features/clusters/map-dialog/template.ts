@@ -807,13 +807,23 @@ export function renderTemplate(state: DialogState): TemplateResult {
         class="relative flex items-center justify-between gap-2 shrink-0 px-3 pt-2.5 pb-2 bg-base-100 border-b border-base-300"
       >
         <div class="flex items-center gap-2" style="flex:1 1 auto;min-width:0;">
-          <span
+          <div
             id="totals-badge"
-            class="badge badge-sm font-mono tabular-nums opacity-70 whitespace-nowrap"
-            style="display:none"
+            class="hidden items-center gap-2 shrink-0 rounded-lg border border-base-300 bg-base-200 px-3.5 py-2 leading-tight"
             data-tip="Total taken / Total usable seats"
             data-tip-size="14px"
-          ></span>
+          >
+            <span
+              id="totals-label"
+              class="text-xs font-semibold uppercase tracking-wider opacity-60 whitespace-nowrap"
+              >Seats</span
+            >
+            <span
+              id="totals-value"
+              class="text-xl font-bold font-mono tabular-nums whitespace-nowrap"
+              >0 / 0</span
+            >
+          </div>
           <div
             class="clusters-tabs-host"
             style="position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;"

@@ -77,6 +77,8 @@ describe("clusters dialog header", () => {
     expect(shadow.getElementById("campus-menu")).toBeNull();
     expect(shadow.getElementById("campus-time")).toBeNull();
     expect(shadow.getElementById("totals-badge")).not.toBeNull();
+    expect(shadow.getElementById("totals-label")).not.toBeNull();
+    expect(shadow.getElementById("totals-value")).not.toBeNull();
   });
 
   it("labels every icon-only header button", () => {

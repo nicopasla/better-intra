@@ -198,18 +198,26 @@ export function applyOccupancy(
   const sumTaken = allCounts.reduce((s, c) => s + c.taken, 0);
   const sumTotal = allCounts.reduce((s, c) => s + c.total, 0);
   const totalsBadge = shadow.getElementById("totals-badge");
+  const totalsLabel = shadow.getElementById("totals-label");
+  const totalsValue = shadow.getElementById("totals-value");
   if (totalsBadge) {
     if (activeCluster.id === "active") {
-      const text = `${state.activeUsers.length} active`;
-      if (totalsBadge.textContent !== text) totalsBadge.textContent = text;
+      const count = String(state.activeUsers.length);
+      if (totalsLabel && totalsLabel.textContent !== "Students online")
+        totalsLabel.textContent = "Students online";
+      if (totalsValue && totalsValue.textContent !== count)
+        totalsValue.textContent = count;
       totalsBadge.title = "Users currently connected";
-      totalsBadge.style.display = state.activeUsers.length > 0 ? "" : "none";
+      totalsBadge.style.display = state.activeUsers.length > 0 ? "flex" : "none";
     } else {
       const text = `${sumTaken} / ${sumTotal}`;
-      if (totalsBadge.textContent !== text) totalsBadge.textContent = text;
+      if (totalsLabel && totalsLabel.textContent !== "Seats")
+        totalsLabel.textContent = "Seats";
+      if (totalsValue && totalsValue.textContent !== text)
+        totalsValue.textContent = text;
       totalsBadge.title = "Total taken / Total usable seats";
       if (sumTotal > 0 || sumTaken > 0) {
-        totalsBadge.style.display = "";
+        totalsBadge.style.display = "flex";
       } else {
         totalsBadge.style.display = "none";
       }

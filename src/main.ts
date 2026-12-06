@@ -2,7 +2,6 @@ import {
   initThemeManager,
   getIsLight,
 } from "./features/profile/theme/theme-manager.ts";
-import { initGlobalTooltips } from "./utils/tooltip.ts";
 import {
   holdAvatar,
   injectAvatarPendingRule,
@@ -40,9 +39,38 @@ void import("./features/chrome/intra-chrome.ts").then((m) =>
   m.initIntraChrome(),
 );
 
-// Local UI first: tooltips, fonts and the announcement must not wait on the
-// cloud merge, which can hit the network (and time out slowly when offline).
-initGlobalTooltips(getIsLight);
+// Tooltips pull in lit-html and floating-ui: keep that stack off the boot path
+// and initialise it on the first hover/focus, or once the page is idle.
+function initTooltipsWhenNeeded(): void {
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    document.removeEventListener("pointerover", start, true);
+    document.removeEventListener("focusin", start, true);
+    void import("./utils/tooltip.ts").then((m) =>
+      m.initGlobalTooltips(getIsLight),
+    );
+  };
+  document.addEventListener("pointerover", start, {
+    capture: true,
+    passive: true,
+  });
+  document.addEventListener("focusin", start, {
+    capture: true,
+    passive: true,
+  });
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(start, { timeout: 2000 });
+  } else {
+    window.setTimeout(start, 1500);
+  }
+}
+
+initTooltipsWhenNeeded();
+
+// Local UI first: fonts and the announcement must not wait on the cloud merge,
+// which can hit the network (and time out slowly when offline).
 void import("./utils/font-manager.ts").then((m) => m.initFontManager());
 void import("./features/announcement/announcement.ts").then((m) =>
   m.initAnnouncementBanner(),

@@ -20,9 +20,20 @@ import {
   showAlertDialog,
   showConfirmDialog,
 } from "../../utils/confirm-dialog.ts";
-import { AccountState, resetButtonState } from "./state";
+import { AccountState, ButtonState, resetButtonState } from "./state";
 
 export function createHandlers(state: AccountState, updateUI: () => void) {
+  /** Replace the transient status of a sync button, keeping its label by default. */
+  const setButton = (button: "push" | "pull", patch: Partial<ButtonState>) => {
+    state.buttons[button] = {
+      loading: false,
+      success: false,
+      error: false,
+      text: state.buttons[button].text,
+      ...patch,
+    };
+  };
+
   const handleLogin42 = () => {
     loginWith42(async () => {
       await clearAuthFailed();
@@ -89,15 +100,11 @@ export function createHandlers(state: AccountState, updateUI: () => void) {
   const handlePush = async () => {
     if (state.buttons.push.loading) return;
 
-    state.buttons.push = { loading: true, text: "Connecting..." } as any;
+    setButton("push", { loading: true, text: "Connecting..." });
     updateUI();
 
     if (!(await testCloudConnection())) {
-      state.buttons.push = {
-        loading: false,
-        error: true,
-        text: "Connection Failed",
-      } as any;
+      setButton("push", { error: true, text: "Connection Failed" });
       updateUI();
       setTimeout(() => {
         resetButtonState(state, "push", "Push Settings");
@@ -116,17 +123,9 @@ export function createHandlers(state: AccountState, updateUI: () => void) {
 
     if (result.status === "ok") {
       await clearAuthFailed();
-      state.buttons.push = {
-        loading: false,
-        success: true,
-        text: "Synced!",
-      } as any;
+      setButton("push", { success: true, text: "Synced!" });
     } else {
-      state.buttons.push = {
-        loading: false,
-        error: true,
-        text: "Sync Failed",
-      } as any;
+      setButton("push", { error: true, text: "Sync Failed" });
     }
     updateUI();
     setTimeout(() => {
@@ -197,15 +196,11 @@ export function createHandlers(state: AccountState, updateUI: () => void) {
     });
     if (!confirmed) return;
 
-    state.buttons.pull = { loading: true, text: "Connecting..." } as any;
+    setButton("pull", { loading: true, text: "Connecting..." });
     updateUI();
 
     if (!(await testCloudConnection())) {
-      state.buttons.pull = {
-        loading: false,
-        error: true,
-        text: "Connection Failed",
-      } as any;
+      setButton("pull", { error: true, text: "Connection Failed" });
       updateUI();
       setTimeout(() => {
         resetButtonState(state, "pull", "Pull Settings");
@@ -229,19 +224,11 @@ export function createHandlers(state: AccountState, updateUI: () => void) {
             }
           : {}),
       });
-      state.buttons.pull = {
-        loading: false,
-        success: true,
-        text: "Restored!",
-      } as any;
+      setButton("pull", { success: true, text: "Restored!" });
       updateUI();
       setTimeout(() => reloadTab(), 1500);
     } else {
-      state.buttons.pull = {
-        loading: false,
-        error: true,
-        text: "No Data Found",
-      } as any;
+      setButton("pull", { error: true, text: "No Data Found" });
       updateUI();
       setTimeout(() => {
         resetButtonState(state, "pull", "Pull Settings");

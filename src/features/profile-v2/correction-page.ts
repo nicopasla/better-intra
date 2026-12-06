@@ -149,7 +149,6 @@ table.table > tbody > tr:hover > td {
 .ft-cp-item .content {
   margin: 0;
   color: CanvasText;
-  font-size: 0.83rem;
   line-height: 1.6;
   opacity: 0.8;
 }

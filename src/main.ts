@@ -1,26 +1,15 @@
-import { initHubSettings } from "./features/hub/hubSettings.ts";
 import {
   initThemeManager,
   getIsLight,
 } from "./features/profile/theme/theme-manager.ts";
-import { maybeShowWelcome } from "./features/welcome/welcome.ts";
 import { initGlobalTooltips } from "./utils/tooltip.ts";
-import { ensureCampusData } from "./features/campus/campus.ts";
 import {
   holdAvatar,
   injectAvatarPendingRule,
   releaseAvatar,
-  updateNavAvatar,
-} from "./features/profile/visuals.ts";
+} from "./features/profile/avatar-hold.ts";
 import { AVATAR_SELECTOR } from "./features/profile/selectors.ts";
-import { initAnnouncementBanner } from "./features/announcement/announcement.ts";
-import {
-  clearAuthFlow,
-  peekAuthFlow,
-} from "./features/account/auth-callback.ts";
-import { initFontManager } from "./utils/font-manager.ts";
 import { initSelectionGuard } from "./utils/selection-guard.ts";
-import { html, render } from "lit-html";
 
 // Apply the theme before any async work: initThemeManager() colors the page
 // synchronously from its cached mode and lifts the pre-paint gate injected by
@@ -40,8 +29,10 @@ void import("./features/chrome/intra-chrome.ts").then((m) =>
 // Local UI first: tooltips, fonts and the announcement must not wait on the
 // cloud merge, which can hit the network (and time out slowly when offline).
 initGlobalTooltips(getIsLight);
-void initFontManager();
-void initAnnouncementBanner();
+void import("./utils/font-manager.ts").then((m) => m.initFontManager());
+void import("./features/announcement/announcement.ts").then((m) =>
+  m.initAnnouncementBanner(),
+);
 
 void (async () => {
   try {
@@ -96,8 +87,11 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
   const banner = document.createElement("div");
   banner.id = "ft-v2-warning";
 
-  render(
-    html`
+  // lit-html is not needed on any other host: importing it lazily keeps it out
+  // of the bundle every intra page loads at document_start.
+  void import("lit-html").then(({ html, render }) => {
+    render(
+      html`
       <style>
         #ft-v2-warning {
           position: relative;
@@ -145,17 +139,18 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
         </button>
       </div>
     `,
-    banner,
-  );
+      banner,
+    );
 
-  const tryInject = () => {
-    if (document.body) {
-      document.body.insertBefore(banner, document.body.firstChild);
-    } else {
-      requestAnimationFrame(tryInject);
-    }
-  };
-  tryInject();
+    const tryInject = () => {
+      if (document.body) {
+        document.body.insertBefore(banner, document.body.firstChild);
+      } else {
+        requestAnimationFrame(tryInject);
+      }
+    };
+    tryInject();
+  });
 })();
 
 (async function runBetterIntra() {
@@ -169,6 +164,9 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
   const oauthToken = oauthParams.get("token") ?? hashParams.get("token");
   const oauthLogin = oauthParams.get("login") ?? hashParams.get("login");
   if (oauthToken && oauthLogin) {
+    const { clearAuthFlow, peekAuthFlow } = await import(
+      "./features/account/auth-callback.ts"
+    );
     // Only trust the callback if this extension started a login recently.
     // Otherwise any intra link with ?token=&login= could hijack the account.
     if (!(await peekAuthFlow("cloud"))) {
@@ -308,23 +306,29 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
 
         // Hub settings are always initialized for the settings page.
         // initHubSettings returns the active feature list.
+        const { initHubSettings } = await import(
+          "./features/hub/hubSettings.ts"
+        );
         const activeScripts = await initHubSettings();
 
         // Only the profile feature reveals the avatar; otherwise show the Intra one.
         if (!activeScripts.includes("profile")) releaseAvatar();
 
-        void ensureCampusData();
-        updateNavAvatar();
+        void import("./features/campus/campus.ts").then((m) =>
+          m.ensureCampusData(),
+        );
+        void import("./features/profile/visuals.ts").then((m) =>
+          m.updateNavAvatar(),
+        );
 
-        // Loop through the user's active scripts and initialize them if they exist in our map.
+        // Initialize the user's active scripts in order.
         for (const scriptId of activeScripts) {
           const init = featureInitializers[scriptId];
-          if (init) {
-            try {
-              await init();
-            } catch (e) {
-              console.error(`Feature "${scriptId}" failed to initialize:`, e);
-            }
+          if (!init) continue;
+          try {
+            await init();
+          } catch (e) {
+            console.error(`Feature "${scriptId}" failed to initialize:`, e);
           }
         }
 
@@ -341,6 +345,9 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
           await import("./features/account/account.ts");
         await maybePromptConflict();
 
+        const { maybeShowWelcome } = await import(
+          "./features/welcome/welcome.ts"
+        );
         await maybeShowWelcome();
       } catch (error) {
         releaseAvatar();

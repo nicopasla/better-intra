@@ -4,6 +4,7 @@ import { ensureDocumentStyle } from "../../utils/style.ts";
 import { getLoginFromPage } from "../../utils/profile-login.ts";
 import { applyProfileLook, clearProfileLook } from "./theme/theme-manager.ts";
 import { sanitizeVisualUrls } from "./visuals-sanitize.ts";
+import { injectAvatarPendingRule } from "./avatar-hold.ts";
 import {
   AVATAR_SELECTOR,
   BANNER_SELECTOR,
@@ -53,24 +54,12 @@ export interface VisualUrls {
 
 // The avatar is hidden only while this class is on <html>: once the watcher
 // stops, a re-mounted avatar must show the Intra picture instead of nothing.
-export const AVATAR_PENDING_CLASS = "ft-avatar-pending";
-
-export const holdAvatar = (): void => {
-  document.documentElement.classList.add(AVATAR_PENDING_CLASS);
-};
-
-export const releaseAvatar = (): void => {
-  document.documentElement.classList.remove(AVATAR_PENDING_CLASS);
-};
-
-const AVATAR_PENDING_STYLE_ID = "ft-avatar-pending-style";
-
-export const injectAvatarPendingRule = (): void => {
-  ensureDocumentStyle(
-    AVATAR_PENDING_STYLE_ID,
-    `html.${AVATAR_PENDING_CLASS} ${AVATAR_SELECTOR} { opacity: 0 !important; }`,
-  );
-};
+export {
+  AVATAR_PENDING_CLASS,
+  holdAvatar,
+  releaseAvatar,
+  injectAvatarPendingRule,
+} from "./avatar-hold.ts";
 
 let isFetching = false;
 

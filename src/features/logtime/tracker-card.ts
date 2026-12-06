@@ -1,6 +1,4 @@
 import { html, render } from "lit-html";
-import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
-import { sharedCSS } from "../../assets/shared-styles.ts";
 import { adoptShadowCss } from "../../utils/shadow-styles.ts";
 import { waitFor } from "../../utils/wait-for.ts";
 import { getEffectiveTheme, THEMES } from "../profile/theme/theme-manager.ts";
@@ -25,107 +23,6 @@ let _badgeEl: HTMLElement | null = null;
 let _badgeType: "phoenix" | "pegasus" | null = null;
 let _popoverHost: HTMLElement | null = null;
 let _popoverTimer: ReturnType<typeof setTimeout> | null = null;
-
-function statusIcon(met: boolean) {
-  return html`<span class="size-5 flex items-center justify-center"
-    >${unsafeHTML(met ? VALIDATED_SVG : INVALIDE_SVG)}</span
-  >`;
-}
-
-function renderCard(
-  theme: string,
-  progress: WeekProgress | null,
-  trackerState: TrackerState,
-) {
-  const { thresholds } = trackerState;
-
-  return html`
-    <style>
-      ${unsafeHTML(sharedCSS)} :host {
-        display: block;
-        width: 100%;
-      }
-      .ft-tracker-table th,
-      .ft-tracker-table td {
-        padding: 0.25rem 0.5rem 0.25rem 0.25rem;
-        font-size: 0.8125rem;
-      }
-      .ft-tracker-table td:first-child {
-        padding-left: 0.5rem;
-      }
-      .ft-tracker-table td:nth-child(2) {
-        white-space: nowrap;
-      }
-    </style>
-    <div data-theme="${theme}">
-      <div class="card shadow-sm">
-        <div class="card-body p-3 gap-2">
-          <div class="flex items-center">
-            <div class="flex flex-wrap gap-1">
-              ${TRACKER_MODES.map((m) => {
-                const s = getTrackerStateSync(m);
-                const active = m === trackerState.mode;
-                return html`<button
-                  type="button"
-                  class="btn btn-xs ${active ? "btn-primary" : "btn-ghost"}"
-                  @click="${() => saveTrackerMode(m)}"
-                >
-                  ${s?.label ?? m}
-                </button>`;
-              })}
-            </div>
-            <div class="flex-1"></div>
-          </div>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="ft-tracker-table w-full">
-              <thead></thead>
-              <tbody>
-                ${
-                  progress
-                    ? html`
-                        <tr>
-                          <td class="font-medium">Days</td>
-                          <td class="tabular-nums font-mono">
-                            ${progress.daysDone} / ${thresholds.days}
-                          </td>
-                          <td class="text-center">
-                            ${statusIcon(progress.daysDone >= thresholds.days)}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td class="font-medium">Hours</td>
-                          <td class="tabular-nums font-mono">
-                            ${formatHours(progress.hoursDone)} /
-                            ${formatHours(thresholds.hours)}
-                          </td>
-                          <td class="text-center">
-                            ${statusIcon(
-                              progress.hoursDone >= thresholds.hours,
-                            )}
-                          </td>
-                        </tr>
-                      `
-                    : html`
-                        <tr>
-                          <td
-                            colspan="3"
-                            class="text-center text-xs opacity-50 py-4"
-                          >
-                            No logtime data yet.
-                          </td>
-                        </tr>
-                      `
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-}
 
 function getTrackerStateSync(mode: string): TrackerState | null {
   const map: Record<string, TrackerState> = {

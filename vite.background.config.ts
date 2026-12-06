@@ -9,7 +9,6 @@ export default defineConfig({
   build: {
     outDir: outDir,
     emptyOutDir: false,
-    minify: false,
     target: "esnext",
     rollupOptions: {
       input: { background: resolve(import.meta.dirname, "src/background.ts") },

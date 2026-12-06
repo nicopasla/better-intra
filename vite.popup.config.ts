@@ -68,7 +68,6 @@ export default defineConfig({
   build: {
     outDir: outDir,
     emptyOutDir: false,
-    minify: false,
     cssMinify: "lightningcss",
     cssCodeSplit: false,
     target: "esnext",

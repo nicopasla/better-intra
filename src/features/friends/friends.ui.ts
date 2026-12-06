@@ -18,7 +18,7 @@ import {
   clearAuthFailed,
   syncFriendsList,
 } from "../account/account.ts";
-import { getConfig } from "../../config.ts";
+import { getConfig, getConfigMany } from "../../config.ts";
 import {
   THEMES,
   getEffectiveTheme,
@@ -1282,12 +1282,21 @@ function renderWidgetUI() {
 export async function injectFriendsWidget() {
   if (_host) return;
 
-  const show = await getConfig("SHOW_FRIENDS_WIDGET");
-  if (!show) return;
+  const settings = await getConfigMany([
+    "SHOW_FRIENDS_WIDGET",
+    "CLUSTERS_CAMPUS",
+    "CLOUD_TOKEN",
+    "CLOUD_AUTH_FAILED",
+    "PROFILE_THEME_PRESET",
+    "FRIENDS_SORT_MODE",
+    "FRIENDS_SORT_DIR",
+    "FRIENDS_ONLINE_ONLY",
+    "SHOW_CUSTOM_AVATARS_IN_FRIENDS",
+  ] as const);
+  if (!settings.SHOW_FRIENDS_WIDGET) return;
 
   if (CLUSTERS.length === 0) {
-    const campus = await getConfig("CLUSTERS_CAMPUS");
-    await getClusterData(campus);
+    await getClusterData(settings.CLUSTERS_CAMPUS);
   }
 
   _host = document.createElement("div");
@@ -1296,11 +1305,11 @@ export async function injectFriendsWidget() {
   _shadow = _host.attachShadow({ mode: "open" });
   bindTooltips(_shadow, getIsLight);
 
-  const token = await getConfig("CLOUD_TOKEN");
-  const authFailed = !!(await getConfig("CLOUD_AUTH_FAILED"));
+  const token = settings.CLOUD_TOKEN;
+  const authFailed = !!settings.CLOUD_AUTH_FAILED;
 
   const effectiveTheme = await getEffectiveTheme();
-  const presetKey = await getConfig("PROFILE_THEME_PRESET");
+  const presetKey = settings.PROFILE_THEME_PRESET;
   const daisyTheme =
     presetKey !== "dark" && presetKey !== "light"
       ? presetKey
@@ -1308,11 +1317,11 @@ export async function injectFriendsWidget() {
         ? "light"
         : "dark";
 
-  const storedSort = await getConfig("FRIENDS_SORT_MODE");
+  const storedSort = settings.FRIENDS_SORT_MODE;
   const sortBy: SortMode = SORT_MODES.includes(storedSort)
     ? storedSort
     : "level";
-  const storedDir = await getConfig("FRIENDS_SORT_DIR");
+  const storedDir = settings.FRIENDS_SORT_DIR;
   const sortDir: SortDir = storedDir === "asc" ? "asc" : "desc";
 
   _state = {
@@ -1322,7 +1331,7 @@ export async function injectFriendsWidget() {
     friends: [],
     sortBy,
     sortDir,
-    onlineOnly: await getConfig("FRIENDS_ONLINE_ONLY"),
+    onlineOnly: settings.FRIENDS_ONLINE_ONLY,
     addInput: "",
     addLoading: false,
     addError: "",
@@ -1333,7 +1342,7 @@ export async function injectFriendsWidget() {
     notConnected: !token,
     deleteMode: false,
     selected: [],
-    showCustomAvatars: await getConfig("SHOW_CUSTOM_AVATARS_IN_FRIENDS"),
+    showCustomAvatars: settings.SHOW_CUSTOM_AVATARS_IN_FRIENDS,
     onToggle: () => {
       if (!_state) return;
       _state.open = !_state.open;

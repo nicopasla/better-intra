@@ -98,6 +98,11 @@ export const FEATURE_DEFS = [
 export type FeatureId = (typeof FEATURE_DEFS)[number]["id"];
 export const FEATURE_IDS = new Set<FeatureId>(FEATURE_DEFS.map((f) => f.id));
 
+/** Narrow an arbitrary string (e.g. a `data-*` attribute) to a feature id. */
+export function isFeatureId(value: unknown): value is FeatureId {
+  return typeof value === "string" && FEATURE_IDS.has(value as FeatureId);
+}
+
 export const STORAGE_KEY = "ACTIVE_SCRIPTS";
 
 export type SettingKind =

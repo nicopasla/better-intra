@@ -490,7 +490,7 @@ async function createModal(
         : true;
 
     for (const key of depKeys) {
-      const el = shadow.querySelector<HTMLElement>(
+      const el = shadow.querySelector<HTMLInputElement | HTMLButtonElement>(
         `[data-setting-key="${key}"]`,
       );
       if (!el) continue;
@@ -503,7 +503,7 @@ async function createModal(
           card.classList.add("opacity-40", "grayscale");
         }
       }
-      (el as any).disabled = !on;
+      el.disabled = !on;
     }
   });
 }

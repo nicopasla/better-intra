@@ -3,6 +3,7 @@ import { renderAboutPanel } from "./hub.about.ts";
 import {
   FEATURE_DEFS,
   HUB_SETTING_DEFS,
+  isFeatureId,
   type FeatureId,
 } from "./hubSettings.data.ts";
 import { getConfig, setConfig, type ConfigKey } from "../../config.ts";
@@ -49,41 +50,45 @@ export function setupSubTabs(root: ParentNode): void {
 }
 
 export function bindPanelControls(root: ParentNode, shadow: ShadowRoot): void {
-  root.querySelectorAll("input.hub-feature-toggle").forEach((toggle: any) => {
-    toggle.addEventListener("change", async () => {
-      const id = toggle.dataset.id;
-      const isEnabled = toggle.checked;
+  root
+    .querySelectorAll<HTMLInputElement>("input.hub-feature-toggle")
+    .forEach((toggle) => {
+      toggle.addEventListener("change", async () => {
+        const id = toggle.dataset.id;
+        if (!isFeatureId(id)) return;
+        const isEnabled = toggle.checked;
 
-      const panel =
-        shadow.querySelector(`[data-feature-panel="${id}"]`) ??
-        (toggle as HTMLElement).closest(".sub-panel");
-      panel?.classList.toggle("opacity-40", !isEnabled);
-      panel?.classList.toggle("grayscale", !isEnabled);
-      panel
-        ?.querySelectorAll("[data-setting-key]")
-        .forEach((c: any) => (c.disabled = !isEnabled));
-      panel?.querySelectorAll(".card").forEach((card: any) => {
-        if (isEnabled) {
-          card.classList.remove("opacity-40", "grayscale");
-        } else {
-          card.classList.add("opacity-40", "grayscale");
-        }
+        const panel =
+          shadow.querySelector(`[data-feature-panel="${id}"]`) ??
+          toggle.closest(".sub-panel");
+        panel?.classList.toggle("opacity-40", !isEnabled);
+        panel?.classList.toggle("grayscale", !isEnabled);
+        panel
+          ?.querySelectorAll<HTMLInputElement | HTMLButtonElement>(
+            "[data-setting-key]",
+          )
+          .forEach((c) => (c.disabled = !isEnabled));
+        panel?.querySelectorAll<HTMLElement>(".card").forEach((card) => {
+          if (isEnabled) {
+            card.classList.remove("opacity-40", "grayscale");
+          } else {
+            card.classList.add("opacity-40", "grayscale");
+          }
+        });
+
+        const currentScripts = await getConfig("ACTIVE_SCRIPTS");
+        const updated = isEnabled
+          ? [...currentScripts, id]
+          : currentScripts.filter((f: string) => f !== id);
+        await setConfig("ACTIVE_SCRIPTS", updated);
       });
-
-      const currentScripts = await getConfig("ACTIVE_SCRIPTS");
-      const updated = isEnabled
-        ? [...currentScripts, id]
-        : currentScripts.filter((f: string) => f !== id);
-      await setConfig("ACTIVE_SCRIPTS", updated);
     });
-  });
 
-  root.querySelectorAll("[data-reset-feature]").forEach((btn: any) => {
+  root.querySelectorAll<HTMLElement>("[data-reset-feature]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const id = btn.dataset.resetFeature;
-      const name =
-        FEATURE_DEFS.find((f) => f.id === id)?.name ??
-        (id ? String(id) : "this section");
+      if (!isFeatureId(id)) return;
+      const name = FEATURE_DEFS.find((f) => f.id === id)?.name ?? id;
       const ok = await showConfirmDialog({
         title: `Reset ${name}`,
         message: `Reset all ${name} settings? This can't be undone.`,

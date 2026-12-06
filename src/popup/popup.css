@@ -1,0 +1,17 @@
+/*
+ * Popup-only stylesheet. The content script's `style.css` compiles every
+ * utility used anywhere in the extension (it feeds the shadow roots), which is
+ * far more than this 420px panel needs. Tailwind scans only the popup here and
+ * daisyUI emits just the button component.
+ */
+@import "tailwindcss" source(none);
+@source "./popup.ts";
+
+@plugin "daisyui" {
+  include: "button";
+  themes: "light";
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}

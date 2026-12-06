@@ -37,13 +37,13 @@ export default defineConfig({
     html, body { margin: 0; padding: 0; width: 420px; min-height: 320px; }
     #popup-root { width: 100%; min-height: 320px; background: white; }
   </style>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
   <div id="popup-root" data-theme="light">
     <div id="account-root" class="p-4"></div>
   </div>
-  <script src="popup.js"></script>
+  <script type="module" src="popup.js"></script>
 </body>
 </html>`;
         fs.writeFileSync(
@@ -74,9 +74,16 @@ export default defineConfig({
     rollupOptions: {
       input: { popup: resolve(import.meta.dirname, "src/popup/popup.ts") },
       output: {
-        format: "iife",
+        format: "es",
         entryFileNames: "[name].js",
-        assetFileNames: "[name].[ext]",
+        chunkFileNames: "popup-chunks/[name].js",
+        // The popup must never emit `style.css`: that name belongs to the
+        // shared shadow-root sheet emitted by the content build, and a popup
+        // build that overwrote it once stripped every shadow root of its CSS.
+        assetFileNames: (asset) =>
+          asset.names.some((name) => name.endsWith(".css"))
+            ? "popup.css"
+            : "[name].[ext]",
       },
     },
   },

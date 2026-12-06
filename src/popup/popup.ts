@@ -3,7 +3,7 @@ import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
 import { clearAuthFailed, loginWith42 } from "../features/account/account.ts";
 import { getConfig, STATE_KEYS } from "../config.ts";
 import { initFontManager } from "../utils/font-manager.ts";
-import "../assets/style.css";
+import "./popup.css";
 import ICON_SVG from "../assets/svg/icon.svg?raw";
 import FORTY_TWO_SVG from "../assets/svg/42_Logo.svg?raw";
 

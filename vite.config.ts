@@ -56,7 +56,12 @@ export default defineConfig({
     target: "esnext",
     modulePreload: false,
     rollupOptions: {
-      input: { "content-app": resolve(import.meta.dirname, "src/main.ts") },
+      input: {
+        "content-app": resolve(import.meta.dirname, "src/main.ts"),
+        // Emitted so the content script can fetch the shared shadow-root sheet
+        // at runtime (utils/shadow-styles.ts) without bundling it in JS.
+        style: resolve(import.meta.dirname, "src/assets/style.css"),
+      },
       output: {
         format: "es",
         entryFileNames: "[name].js",

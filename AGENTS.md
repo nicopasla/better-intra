@@ -30,7 +30,7 @@ cross-env TARGET=firefox BUILD_OUT_DIR=dist-firefox tsc && cross-env TARGET=fire
 - Output is `dist-firefox/` or `dist-chrome/` (gitignored).
 - `content.js` is a tiny IIFE boot (`public/content.js`) injected at `document_start`: it injects `hook.js` synchronously, then dynamically imports the real app `content-app.js`.
 - `theme-boot.js` (`public/theme-boot.js`) runs at `document_start` before `content.js`: it reads the cached resolved theme (mirrored to `localStorage` by `theme-manager.ts`, since `chrome.storage` is async) and paints the dark surface + hides the body until the real stylesheet lands, so Intra's full-page navigations never flash white.
-- `content-app.js` is built as **ESM with code-splitting** (`chunks/*.js`). `content-app.js` + `chunks/*.js` are exposed via `web_accessible_resources`, as is the compiled `style.css`: the popup links it and the content script fetches it once for the shared shadow-root sheet (`utils/shadow-styles.ts`). Feature modules (profile/logtime/clusters/…) are lazy-loaded per host in `src/main.ts`.
+- `content-app.js` is built as **ESM with code-splitting** (`chunks/*.js`). `content-app.js` + `chunks/*.js` are exposed via `web_accessible_resources`, as is the compiled `style.css`: it is emitted by the content build and fetched once by the content script for the shared shadow-root sheet (`utils/shadow-styles.ts`). The popup links its own small `src/popup/popup.css` instead. Feature modules (profile/logtime/clusters/…) are lazy-loaded per host in `src/main.ts`.
 - `popup.js` is bundled separately. `background.js` is bundled as IIFE.
 - Add any new content-script ESM chunk directories to `web_accessible_resources` in both manifests.
 - `manifest.json` is generated on the fly from per-browser manifest templates.

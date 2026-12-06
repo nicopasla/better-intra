@@ -1,4 +1,5 @@
 import { getConfig } from "../../../config.ts";
+import { IS_PROFILE_V3 } from "../../../hosts.ts";
 import {
   setCustomDaisyTheme,
   setCustomThemesEnabled,
@@ -187,7 +188,7 @@ export async function applyThemePreset() {
 
 function applyTheme(theme: "dark" | "light") {
   const isDark = theme === "dark";
-  const isV3 = window.location.hostname === "profile-v3.intra.42.fr";
+  const isV3 = IS_PROFILE_V3;
 
   if (!isV3) {
     let styleEl = document.getElementById("better-intra-theme-stylesheet");
@@ -357,7 +358,7 @@ export async function initThemeManager() {
   void syncShadowTheme();
 
   // Intra's inline-coloured chips need their text measured against the theme.
-  if (window.location.hostname === "profile-v3.intra.42.fr") {
+  if (IS_PROFILE_V3) {
     startChipContrasts();
   }
 
@@ -433,7 +434,7 @@ function clearLookVars(): void {
 }
 
 function isProfilePath(): boolean {
-  if (location.hostname !== "profile-v3.intra.42.fr") return false;
+  if (!IS_PROFILE_V3) return false;
   return (
     location.pathname === "/" || /^\/users\/[^/]+\/?$/.test(location.pathname)
   );

@@ -1,6 +1,7 @@
 import { html, render } from "lit-html";
 import { adoptSharedStyles } from "../../utils/shadow-styles.ts";
 import { waitFor } from "../../utils/wait-for.ts";
+import { IS_PROFILE_V3 } from "../../hosts.ts";
 
 const SHADOW_ID = "project-badges-shadow";
 
@@ -118,7 +119,7 @@ export async function initProjectBadges() {
   projectBadgesInitialized = true;
 
   if (
-    location.hostname !== "profile-v3.intra.42.fr" ||
+    !IS_PROFILE_V3 ||
     !(location.pathname === "/" || location.pathname.startsWith("/users"))
   )
     return;

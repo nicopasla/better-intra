@@ -5,6 +5,8 @@
  * into a proper modal.
  */
 
+import { IS_SHOP } from "../../hosts.ts";
+
 const STYLE_ID = "ft-shop-styles";
 
 const CSS = `
@@ -451,8 +453,7 @@ body {
 `;
 
 const isShopPage = (): boolean =>
-  location.hostname === "shop.intra.42.fr" ||
-  document.querySelector(".shop-list") !== null;
+  IS_SHOP || document.querySelector(".shop-list") !== null;
 
 /** Wrap the card actions (stock + buy) and lift the stock label into them. */
 function decorateCardActions(): void {

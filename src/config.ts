@@ -458,6 +458,19 @@ export const VISUAL_CLOUD_KEYS: ConfigKey[] = [
 ];
 
 /**
+ * Storage keys that hold transient app state rather than user settings. They
+ * live here so every key the extension writes is declared in one place, but
+ * outside `BetterIntraConfig` so cloud sync never applies them.
+ */
+export const STATE_KEYS = {
+  PENDING_WELCOME: "PENDING_WELCOME",
+  WELCOME_ACTIVE_UNTIL: "WELCOME_ACTIVE_UNTIL",
+  PENDING_OPEN_HUB: "PENDING_OPEN_HUB",
+  PENDING_SETTINGS_RESTORE: "PENDING_SETTINGS_RESTORE",
+  CLOUD_DEVICE_NAME: "CLOUD_DEVICE_NAME",
+} as const;
+
+/**
  * Asynchronously retrieves a configuration value from storage.
  *
  * This generic function is the primary way to access configuration throughout the extension.

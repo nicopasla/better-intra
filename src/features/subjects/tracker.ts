@@ -2,6 +2,7 @@ import { getConfig } from "../../config.ts";
 import { renderSubjectBadge } from "./ui.ts";
 import { subjectBadgeInfo, type LocalSubjectState } from "./badge.ts";
 import { reportSubjectVersion } from "./report.ts";
+import { IS_PROJECTS } from "../../hosts.ts";
 
 const CHECK_COOLDOWN_MS = 15 * 60 * 1000;
 const STATE_VERSION = 3;
@@ -18,7 +19,7 @@ export function matchProjectSlug(pathname: string): string | null {
 }
 
 function isProjectPage(): string | null {
-  if (window.location.hostname !== "projects.intra.42.fr") return null;
+  if (!IS_PROJECTS) return null;
   return matchProjectSlug(window.location.pathname);
 }
 

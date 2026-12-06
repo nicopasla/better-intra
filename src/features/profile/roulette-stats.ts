@@ -3,6 +3,7 @@ import { WORKER_URL, workerFetch } from "../../utils/worker.ts";
 import { getCloudLogin } from "../account/account.ts";
 import { hashLogin } from "../../utils/crypto.ts";
 import { waitFor } from "../../utils/wait-for.ts";
+import { IS_PROFILE_V3 } from "../../hosts.ts";
 import { createCountdown } from "../../utils/countdown.ts";
 import {
   TOOLTIP_SHOW_DELAY,
@@ -627,7 +628,7 @@ export async function initRouletteStats() {
   if (!(await getConfig("PROFILE_SHOW_ROULETTE"))) return;
 
   if (
-    location.hostname !== "profile-v3.intra.42.fr" ||
+    !IS_PROFILE_V3 ||
     !(location.pathname === "/" || location.pathname.startsWith("/users"))
   )
     return;

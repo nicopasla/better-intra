@@ -5,6 +5,7 @@ import {
   getConfig,
   getConfigMany,
   CLOUD_SYNC_KEYS,
+  STATE_KEYS,
 } from "../../config.ts";
 import type { VisualUrls } from "../profile/visuals.ts";
 import { hashLogin } from "../../utils/crypto.ts";
@@ -31,11 +32,11 @@ export async function clearAuthFailed(): Promise<void> {
 }
 
 export async function getCloudDeviceName(): Promise<string> {
-  const store = await chrome.storage.local.get("CLOUD_DEVICE_NAME");
+  const store = await chrome.storage.local.get(STATE_KEYS.CLOUD_DEVICE_NAME);
   const existing = store.CLOUD_DEVICE_NAME;
   if (typeof existing === "string" && existing) return existing;
   const name = generateRandomUsername({ capitalize: true, separator: " " });
-  await chrome.storage.local.set({ CLOUD_DEVICE_NAME: name });
+  await chrome.storage.local.set({ [STATE_KEYS.CLOUD_DEVICE_NAME]: name });
   return name;
 }
 
@@ -96,7 +97,7 @@ export async function loginWith42(
         await chrome.storage.local.set({
           CLOUD_TOKEN: token,
           CLOUD_LOGIN: login,
-          PENDING_SETTINGS_RESTORE: true,
+          [STATE_KEYS.PENDING_SETTINGS_RESTORE]: true,
         });
 
         window.removeEventListener("message", messageListener);
@@ -140,7 +141,9 @@ export async function loginWith42(
       const savedLogin = await getCloudLogin();
       const savedToken = await getConfig("CLOUD_TOKEN");
       if (savedLogin && savedToken) {
-        await chrome.storage.local.set({ PENDING_SETTINGS_RESTORE: true });
+        await chrome.storage.local.set({
+          [STATE_KEYS.PENDING_SETTINGS_RESTORE]: true,
+        });
         if (onSuccess) await onSuccess();
         else window.location.reload();
       }
@@ -173,7 +176,7 @@ export async function testCloudConnection(): Promise<number> {
       { token },
     );
     if (!(await handleAuthResponse(response))) return 0;
-    const data = (await response.json()) as any;
+    const data = (await response.json()) as { activeSessions?: number };
     return data.activeSessions ?? 0;
   } catch (error) {
     console.error("Cloud connection test failed:", error);
@@ -717,10 +720,10 @@ export async function applyCloudSettings(
  */
 export async function maybePromptRestore(): Promise<void> {
   const pending = (await chrome.storage.local.get(
-    "PENDING_SETTINGS_RESTORE",
+    STATE_KEYS.PENDING_SETTINGS_RESTORE,
   )) as Record<string, unknown>;
   if (!pending.PENDING_SETTINGS_RESTORE) return;
-  await chrome.storage.local.remove("PENDING_SETTINGS_RESTORE");
+  await chrome.storage.local.remove(STATE_KEYS.PENDING_SETTINGS_RESTORE);
 
   const login = await getCloudLogin();
   const token = await getConfig("CLOUD_TOKEN");

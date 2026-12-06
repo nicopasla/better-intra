@@ -4,6 +4,7 @@ import { getConfig } from "../../config.ts";
 import { waitFor } from "../../utils/wait-for.ts";
 import { getCloudLogin } from "../account/account.ts";
 import { getLoginFromPage } from "../../utils/profile-login.ts";
+import { IS_PROFILE_V3 } from "../../hosts.ts";
 import { formatAbsoluteDate, parseIntraDate } from "../../utils/dates.ts";
 import {
   INTRAPY_BASE,
@@ -289,7 +290,7 @@ async function tryInject(achievements: Achievement[], token: string) {
 export async function initAchievements() {
   if (!(await getConfig("PROFILE_SHOW_ACHIEVEMENTS"))) return;
   if (
-    location.hostname !== "profile-v3.intra.42.fr" ||
+    !IS_PROFILE_V3 ||
     location.pathname !== "/"
   )
     return;

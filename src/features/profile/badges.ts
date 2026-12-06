@@ -2,6 +2,7 @@ import { getConfig } from "../../config.ts";
 import { loadCampusData } from "../campus/campus.ts";
 import { NAME_BADGE_SELECTOR, TITLE_BADGE_SELECTOR } from "./selectors.ts";
 import { injectCustomBadges } from "./custom-badges.ts";
+import { IS_PROFILE_V3 } from "../../hosts.ts";
 
 interface CampusBadgeData {
   badgeBaseUrl: string;
@@ -378,7 +379,7 @@ export function refreshBadgeLayout(): void {
 }
 
 export function applyTitleBadgeWrap() {
-  if (location.hostname !== "profile-v3.intra.42.fr") return;
+  if (!IS_PROFILE_V3) return;
   if (!(location.pathname === "/" || location.pathname.startsWith("/users")))
     return;
   void (async () => {

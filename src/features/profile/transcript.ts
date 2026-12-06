@@ -6,6 +6,7 @@ import { getEffectiveTheme, THEMES } from "./theme/theme-manager.ts";
 import { loadCampusData, TranscriptEntry } from "../campus/campus.ts";
 import { adoptShadowStyles } from "../../utils/shadow-styles.ts";
 import { ensureDocumentStyle } from "../../utils/style.ts";
+import { IS_PROFILE_V3 } from "../../hosts.ts";
 import X_SVG from "../../assets/svg/x.svg?raw";
 
 async function openTranscriptDialog(
@@ -252,7 +253,7 @@ function injectTranscriptButton(
 
 export async function initTranscript() {
   if (
-    location.hostname !== "profile-v3.intra.42.fr" ||
+    !IS_PROFILE_V3 ||
     location.pathname !== "/"
   )
     return;

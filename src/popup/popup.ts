@@ -1,7 +1,7 @@
 import { html, render } from "lit-html";
 import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
 import { clearAuthFailed, loginWith42 } from "../features/account/account.ts";
-import { getConfig } from "../config.ts";
+import { getConfig, STATE_KEYS } from "../config.ts";
 import { initFontManager } from "../utils/font-manager.ts";
 import "../assets/style.css";
 import ICON_SVG from "../assets/svg/icon.svg?raw";
@@ -71,7 +71,7 @@ function renderConnectButton(label: string) {
 
 function openSettings() {
   void chrome.storage.local
-    .set({ PENDING_OPEN_HUB: "account" })
+    .set({ [STATE_KEYS.PENDING_OPEN_HUB]: "account" })
     .then(() => chrome.runtime.sendMessage({ type: "FT_OPEN_HUB" }))
     .catch(() => undefined)
     .finally(() => window.close());

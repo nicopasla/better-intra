@@ -1,5 +1,6 @@
 import { getMondayWeekStart } from "../logtime/heatmap.ts";
 import { waitFor } from "../../utils/wait-for.ts";
+import { IS_PROFILE_V3 } from "../../hosts.ts";
 
 let paceData: Record<string, string> | null = null;
 let paceInitialized = false;
@@ -212,7 +213,7 @@ function applyPaceBars() {
 
 export function initPace() {
   if (paceInitialized) return;
-  if (location.hostname !== "profile-v3.intra.42.fr") return;
+  if (!IS_PROFILE_V3) return;
   if (location.pathname !== "/" && !location.pathname.startsWith("/users/"))
     return;
   paceInitialized = true;

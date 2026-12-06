@@ -3,6 +3,7 @@ import { getConfig } from "../../config.ts";
 import { waitFor } from "../../utils/wait-for.ts";
 import { ensureDocumentStyle } from "../../utils/style.ts";
 import { INTRA_FONT } from "../logtime/constants.ts";
+import { IS_PROFILE_V3 } from "../../hosts.ts";
 
 let initialized = false;
 let observer: MutationObserver | null = null;
@@ -166,7 +167,7 @@ function applyV2Mode(): boolean {
 
 export async function initBlackholeMode() {
   if (initialized) return;
-  if (location.hostname !== "profile-v3.intra.42.fr") return;
+  if (!IS_PROFILE_V3) return;
   if (location.pathname !== "/" && !location.pathname.startsWith("/users/"))
     return;
 

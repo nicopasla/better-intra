@@ -4,6 +4,7 @@ import { getConfig, getConfigMany } from "../../config.ts";
 import { adoptShadowStyles } from "../../utils/shadow-styles.ts";
 import { resolveRainbowColors } from "./rainbow-presets.ts";
 import { hashLogin } from "../../utils/crypto.ts";
+import { IS_PROFILE_V3 } from "../../hosts.ts";
 import {
   findLogtimeMount,
   hideOldLogtime,
@@ -188,7 +189,7 @@ let heatmapScrollFrame: number | null = null;
 
 function isOwnProfile(): boolean {
   return (
-    location.hostname === "profile-v3.intra.42.fr" && location.pathname === "/"
+    IS_PROFILE_V3 && location.pathname === "/"
   );
 }
 
@@ -670,7 +671,7 @@ function renderLogtime(
 
 function isProfileV3TargetPage() {
   return (
-    location.hostname === "profile-v3.intra.42.fr" &&
+    IS_PROFILE_V3 &&
     (location.pathname === "/" || /^\/users\/[^/]+\/?$/.test(location.pathname))
   );
 }

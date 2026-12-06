@@ -1,5 +1,6 @@
 import { getConfig } from "../../config.ts";
 import { waitFor } from "../../utils/wait-for.ts";
+import { IS_PROFILE_V3 } from "../../hosts.ts";
 
 const CARD_TITLE = "PENDING EVALUATIONS";
 
@@ -198,7 +199,7 @@ export async function initEvaluations() {
   evInitialized = true;
 
   if (
-    location.hostname !== "profile-v3.intra.42.fr" ||
+    !IS_PROFILE_V3 ||
     !(location.pathname === "/" || location.pathname.startsWith("/users"))
   )
     return;

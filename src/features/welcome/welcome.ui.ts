@@ -2,7 +2,7 @@ import { html, render } from "lit-html";
 import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
 import { adoptShadowStyles } from "../../utils/shadow-styles.ts";
 import { ensureDocumentStyle } from "../../utils/style.ts";
-import { getConfig, CONFIG_DEFAULT } from "../../config.ts";
+import { getConfig, CONFIG_DEFAULT, STATE_KEYS } from "../../config.ts";
 import {
   HUB_INFO,
   HUB_SETTING_DEFS,
@@ -388,7 +388,9 @@ export async function openWelcome(): Promise<void> {
 
     await loginWith42(async () => {
       await clearAuthFailed();
-      await chrome.storage.local.remove("PENDING_SETTINGS_RESTORE");
+      await chrome.storage.local.remove(
+        STATE_KEYS.PENDING_SETTINGS_RESTORE,
+      );
       state.connected = true;
       state.login = await getCloudLogin();
       state.busy = false;
@@ -421,7 +423,7 @@ export async function openWelcome(): Promise<void> {
       return;
     }
     await applyCloudSettings(settings);
-    await chrome.storage.local.set({ PENDING_WELCOME: true });
+    await chrome.storage.local.set({ [STATE_KEYS.PENDING_WELCOME]: true });
     window.location.reload();
   }
 
@@ -446,7 +448,9 @@ export async function openWelcome(): Promise<void> {
       const login = await getCloudLogin();
       const token = await getConfig("CLOUD_TOKEN");
       if (!token || !login) return;
-      await chrome.storage.local.remove("PENDING_SETTINGS_RESTORE");
+      await chrome.storage.local.remove(
+        STATE_KEYS.PENDING_SETTINGS_RESTORE,
+      );
       state.connected = true;
       state.login = login;
       state.busy = false;
@@ -461,7 +465,7 @@ export async function openWelcome(): Promise<void> {
     if (finished) return;
     finished = true;
     chrome.storage.onChanged.removeListener(onStorage);
-    void chrome.storage.local.remove("WELCOME_ACTIVE_UNTIL");
+    void chrome.storage.local.remove(STATE_KEYS.WELCOME_ACTIVE_UNTIL);
     document.documentElement.style.overflow = "";
     document.body.style.overflow = "";
     dialog.close();
@@ -477,13 +481,13 @@ export async function openWelcome(): Promise<void> {
   document.body.style.overflow = "hidden";
 
   void chrome.storage.local.set({
-    WELCOME_ACTIVE_UNTIL: Date.now() + 10 * 60 * 1000,
+    [STATE_KEYS.WELCOME_ACTIVE_UNTIL]: Date.now() + 10 * 60 * 1000,
   });
   window.addEventListener(
     "pagehide",
     () => {
       chrome.storage.onChanged.removeListener(onStorage);
-      void chrome.storage.local.remove("WELCOME_ACTIVE_UNTIL");
+      void chrome.storage.local.remove(STATE_KEYS.WELCOME_ACTIVE_UNTIL);
     },
     { once: true },
   );

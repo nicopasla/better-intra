@@ -1,5 +1,6 @@
 import { getConfig } from "../../config.ts";
 import { waitFor } from "../../utils/wait-for.ts";
+import { IS_PROFILE_V3 } from "../../hosts.ts";
 
 let cachedCards: HTMLElement[] | null = null;
 let cachedGrid: HTMLElement | null = null;
@@ -125,7 +126,7 @@ async function getCardOrder(): Promise<string[] | null> {
 }
 
 export async function optimizeLayout() {
-  if (location.hostname !== "profile-v3.intra.42.fr") return;
+  if (!IS_PROFILE_V3) return;
   if (!isDashboardPath()) return;
 
   const cardOrder = await getCardOrder();
@@ -168,7 +169,7 @@ let layoutInitialised = false;
 
 export async function initLayoutManager() {
   const isOwnProfile =
-    location.hostname === "profile-v3.intra.42.fr" && isDashboardPath();
+    IS_PROFILE_V3 && isDashboardPath();
 
   if (!isOwnProfile) return;
 

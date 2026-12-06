@@ -1,6 +1,7 @@
 import { html, render } from "lit-html";
 import { WORKER_URL } from "../../utils/worker.ts";
 import { sanitizeHttpUrl } from "../../utils/safe-url.ts";
+import { IS_PROFILE } from "../../hosts.ts";
 
 const CACHE_TTL = 5 * 60 * 1000;
 const CACHE_KEY = "ft-announcement-cache";
@@ -29,9 +30,7 @@ const LEVEL_STYLES: Record<
   critical: { bg: "#ef4444", fg: "#fff", label: "Critical" },
 };
 
-const isProfileHost = () =>
-  window.location.hostname === "profile.intra.42.fr" ||
-  window.location.hostname === "profile-v3.intra.42.fr";
+const isProfileHost = () => IS_PROFILE;
 
 function getCached(): { data: Announcement; timestamp: number } | null {
   try {

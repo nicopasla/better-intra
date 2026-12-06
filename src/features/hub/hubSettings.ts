@@ -1,6 +1,6 @@
 import { html, render } from "lit-html";
 import { FeatureId, HUB_INFO } from "./hubSettings.data.ts";
-import { getConfig } from "../../config.ts";
+import { getConfig, STATE_KEYS } from "../../config.ts";
 import GEAR_SVG from "../../assets/svg/settings_gear.svg?raw";
 import USERS_SVG from "../../assets/svg/users.svg?raw";
 import GLOBE_OUTLINE_SVG from "../../assets/svg/globe-outline.svg?raw";
@@ -297,17 +297,26 @@ export function mountGearButton(): void {
 export async function initHubSettings(): Promise<FeatureId[]> {
   const active = await getActiveFeatures();
   mountGearButton();
-  const hubInterval = setInterval(mountGearButton, 500);
-  setTimeout(() => clearInterval(hubInterval), 10000);
-  addEventListener("pagehide", () => clearInterval(hubInterval), {
-    once: true,
-  });
+  // The sidebar can mount after us: poll briefly, but stop as soon as the
+  // button is in place instead of running for the full window.
+  if (!document.getElementById("hub-gear-btn")) {
+    const hubInterval = setInterval(() => {
+      mountGearButton();
+      if (document.getElementById("hub-gear-btn")) clearInterval(hubInterval);
+    }, 500);
+    setTimeout(() => clearInterval(hubInterval), 10000);
+    addEventListener("pagehide", () => clearInterval(hubInterval), {
+      once: true,
+    });
+  }
 
-  const pending = (await chrome.storage.local.get("PENDING_OPEN_HUB")) as {
+  const pending = (await chrome.storage.local.get(
+    STATE_KEYS.PENDING_OPEN_HUB,
+  )) as {
     PENDING_OPEN_HUB?: boolean | FeatureId;
   };
   if (pending.PENDING_OPEN_HUB) {
-    await chrome.storage.local.remove("PENDING_OPEN_HUB");
+    await chrome.storage.local.remove(STATE_KEYS.PENDING_OPEN_HUB);
     const { openHubModal } = await import("./hubSettings.ui.ts");
     const initialTab =
       typeof pending.PENDING_OPEN_HUB === "string"

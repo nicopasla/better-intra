@@ -1,8 +1,9 @@
 import { subjectMeta } from "./features/subjects/meta";
+import { STATE_KEYS } from "./config.ts";
 
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === "install") {
-    chrome.storage.local.set({ PENDING_WELCOME: true });
+    chrome.storage.local.set({ [STATE_KEYS.PENDING_WELCOME]: true });
   }
 });
 
@@ -16,7 +17,7 @@ chrome.storage.onChanged.addListener((changes) => {
 
 async function shouldReloadOnTokenChange(): Promise<boolean> {
   const { WELCOME_ACTIVE_UNTIL } = (await chrome.storage.local.get(
-    "WELCOME_ACTIVE_UNTIL",
+    STATE_KEYS.WELCOME_ACTIVE_UNTIL,
   )) as { WELCOME_ACTIVE_UNTIL?: number };
   return !WELCOME_ACTIVE_UNTIL || Date.now() >= WELCOME_ACTIVE_UNTIL;
 }

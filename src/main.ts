@@ -10,6 +10,15 @@ import {
 } from "./features/profile/avatar-hold.ts";
 import { AVATAR_SELECTOR } from "./features/profile/selectors.ts";
 import { initSelectionGuard } from "./utils/selection-guard.ts";
+import {
+  IS_EVENTS,
+  IS_PROFILE,
+  IS_PROFILE_V2,
+  IS_PROFILE_V3,
+  IS_PROJECTS,
+  IS_SHOP,
+} from "./hosts.ts";
+import { STATE_KEYS } from "./config.ts";
 
 // Apply the theme before any async work: initThemeManager() colors the page
 // synchronously from its cached mode and lifts the pre-paint gate injected by
@@ -48,12 +57,6 @@ void (async () => {
 injectAvatarPendingRule();
 holdAvatar();
 
-const HOSTNAME = window.location.hostname;
-const IS_PROFILE_V3 = HOSTNAME === "profile-v3.intra.42.fr";
-const IS_PROFILE_HOST =
-  HOSTNAME === "profile-v3.intra.42.fr" || HOSTNAME === "profile.intra.42.fr";
-const IS_PROJECTS = HOSTNAME === "projects.intra.42.fr";
-
 // Feature code is loaded on demand and only on the hosts that use it, so the
 // heavy profile/logtime/clusters bundles are never fetched elsewhere.
 const featureInitializers: { [key: string]: () => Promise<void> } = {
@@ -66,7 +69,7 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
       ? import("./features/logtime/logtime.ts").then((m) => m.initLogtime())
       : Promise.resolve(),
   shortcuts: () =>
-    IS_PROFILE_HOST
+    IS_PROFILE
       ? import("./features/shortcuts/shortcuts.ts").then((m) =>
           m.initShortcuts(),
         )
@@ -74,7 +77,7 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
 };
 
 (function v2Warning() {
-  if (window.location.hostname !== "profile.intra.42.fr") return;
+  if (!IS_PROFILE_V2) return;
   if (window.location.pathname !== "/") return;
   if (sessionStorage.getItem("ft-v2-dismissed") === "1") return;
 
@@ -179,7 +182,7 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
     await chrome.storage.local.set({
       CLOUD_TOKEN: oauthToken,
       CLOUD_LOGIN: oauthLogin,
-      PENDING_SETTINGS_RESTORE: true,
+      [STATE_KEYS.PENDING_SETTINGS_RESTORE]: true,
     });
     await chrome.storage.local.remove("CLOUD_AUTH_FAILED");
     await clearAuthFlow("cloud");
@@ -225,7 +228,7 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
           m.initBackToV2Confirm(),
         );
 
-        if (HOSTNAME.startsWith("profile")) {
+        if (IS_PROFILE) {
           void import("./features/beta/features.ts").then(async (beta) => {
             if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
             const restore = await import("./features/project-page/restore.ts");
@@ -273,7 +276,7 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
         });
 
         // Shop: same beta cohort, own card/modal restyle.
-        if (HOSTNAME === "shop.intra.42.fr") {
+        if (IS_SHOP) {
           void import("./features/beta/features.ts").then(async (beta) => {
             if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
             const restore = await import("./features/project-page/restore.ts");
@@ -287,17 +290,14 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
         }
 
         // Event dialogs (calendar, events site) get a Subscribers button.
-        if (
-          HOSTNAME === "events.intra.42.fr" ||
-          HOSTNAME.startsWith("profile")
-        ) {
+        if (IS_EVENTS || IS_PROFILE) {
           void import("./features/events/event-calendar-styles.ts").then((m) =>
             m.initEventCalendarStyles(),
           );
           void import("./features/events/event-subscribers.ui.ts").then((m) =>
             m.initEventSubscribers(),
           );
-          if (HOSTNAME === "events.intra.42.fr") {
+          if (IS_EVENTS) {
             void import("./features/events/event-feedback.ts").then((m) =>
               m.initEventFeedback(),
             );
@@ -336,7 +336,7 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
         );
 
         const pendingRestore = await chrome.storage.local.get(
-          "PENDING_SETTINGS_RESTORE",
+          STATE_KEYS.PENDING_SETTINGS_RESTORE,
         );
         if (pendingRestore.PENDING_SETTINGS_RESTORE) {
           const { maybePromptRestore } =

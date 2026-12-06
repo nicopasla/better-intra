@@ -5,11 +5,12 @@
  * the rest of the extension.
  */
 
+import { IS_INTRA } from "../../hosts.ts";
+
 const STYLE_ID = "ft-v2-correction-styles";
 
 const isCorrectionPage = (): boolean =>
-  location.hostname.endsWith("intra.42.fr") &&
-  /\/users\/[^/]+\/correction_point_historics/.test(location.pathname);
+  IS_INTRA && /\/users\/[^/]+\/correction_point_historics/.test(location.pathname);
 
 const CSS = `
 /* Page rhythm. */

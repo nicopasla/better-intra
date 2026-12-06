@@ -156,6 +156,33 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
   });
 })();
 
+type RestoreAction = "enable" | "restore" | "none";
+
+/**
+ * The projects restyle is gated by the beta cohort and a per-device opt-out.
+ * Every host resolves both the same way and, when the user turned the restyle
+ * off, shows the matching "enable again" control instead of the styling.
+ */
+async function withProjectsRestyle(
+  run: (
+    restore: typeof import("./features/project-page/restore.ts"),
+  ) => Promise<void>,
+  onDisabled: RestoreAction = "none",
+): Promise<void> {
+  const beta = await import("./features/beta/features.ts");
+  if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
+
+  if (await beta.isLocallyDisabled("projects_restyle")) {
+    if (onDisabled === "none") return;
+    const restore = await import("./features/project-page/restore.ts");
+    if (onDisabled === "enable") restore.initEnableButton();
+    else restore.initRestoreButton();
+    return;
+  }
+
+  await run(await import("./features/project-page/restore.ts"));
+}
+
 (async function runBetterIntra() {
   // The worker currently returns the result in the query string. Also accept
   // it in the URL fragment (#token=...&login=...): fragments never reach the
@@ -210,18 +237,10 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
           void import("./features/events/event-feedback.ts").then((m) =>
             m.initEventFeedback(),
           );
-          void import("./features/beta/features.ts").then(async (beta) => {
-            if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
-            if (await beta.isLocallyDisabled("projects_restyle")) {
-              const restore = await import(
-                "./features/project-page/restore.ts"
-              );
-              restore.initEnableButton();
-              return;
-            }
+          void withProjectsRestyle(async () => {
             const page = await import("./features/project-page/index.ts");
             page.initProjectPageStyles();
-          });
+          }, "enable");
         }
 
         void import("./features/back-to-v2.ts").then((m) =>
@@ -229,64 +248,40 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
         );
 
         if (IS_PROFILE) {
-          void import("./features/beta/features.ts").then(async (beta) => {
-            if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
-            const restore = await import("./features/project-page/restore.ts");
-            if (await beta.isLocallyDisabled("projects_restyle")) {
-              restore.initEnableButton();
-              return;
-            }
+          void withProjectsRestyle(async (restore) => {
             const marks = await import(
               "./features/events/event-marks-styles.ts"
             );
             if (marks.initEventMarksStyles()) restore.initRestoreButton();
-          });
+          }, "enable");
         }
 
         // Event dialog (opened from any host) shares the beta styling.
-        void import("./features/beta/features.ts").then(async (beta) => {
-          if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
-          if (await beta.isLocallyDisabled("projects_restyle")) return;
-          const modal = await import(
-            "./features/events/event-modal-styles.ts"
-          );
+        void withProjectsRestyle(async () => {
+          const modal = await import("./features/events/event-modal-styles.ts");
           modal.initEventModalStyles();
         });
 
         // v2 "correction point historics" page: full page restyle.
-        void import("./features/beta/features.ts").then(async (beta) => {
-          if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
-          const restore = await import("./features/project-page/restore.ts");
-          if (await beta.isLocallyDisabled("projects_restyle")) {
-            restore.initEnableButton();
-            return;
-          }
+        void withProjectsRestyle(async (restore) => {
           const page = await import(
             "./features/profile-v2/correction-page.ts"
           );
           if (page.initCorrectionPageStyles()) restore.initRestoreButton();
-        });
+        }, "enable");
 
         // Highcharts panels (correction points, etc.) follow the theme.
-        void import("./features/beta/features.ts").then(async (beta) => {
-          if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
-          if (await beta.isLocallyDisabled("projects_restyle")) return;
+        void withProjectsRestyle(async () => {
           const charts = await import("./features/charts/highcharts-theme.ts");
           charts.initHighchartsTheme();
         });
 
         // Shop: same beta cohort, own card/modal restyle.
         if (IS_SHOP) {
-          void import("./features/beta/features.ts").then(async (beta) => {
-            if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
-            const restore = await import("./features/project-page/restore.ts");
-            if (await beta.isLocallyDisabled("projects_restyle")) {
-              restore.initEnableButton();
-              return;
-            }
+          void withProjectsRestyle(async (restore) => {
             const shop = await import("./features/shop/shop-styles.ts");
             if (shop.initShopStyles()) restore.initRestoreButton();
-          });
+          }, "enable");
         }
 
         // Event dialogs (calendar, events site) get a Subscribers button.

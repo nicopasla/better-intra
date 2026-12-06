@@ -10,6 +10,7 @@ import {
 } from "./features/profile/avatar-hold.ts";
 import { AVATAR_SELECTOR } from "./features/profile/selectors.ts";
 import { initSelectionGuard } from "./utils/selection-guard.ts";
+import { primeSharedStyles } from "./utils/shadow-styles.ts";
 import {
   IS_EVENTS,
   IS_PROFILE,
@@ -29,6 +30,10 @@ void initThemeManager();
 // Intra closes dialogs on press; this stops the stray text selection that the
 // release behind the dialog would otherwise create.
 initSelectionGuard();
+
+// Shadow-root features (profile cards, logtime, students…) share one sheet:
+// start its one-time fetch now so the first card paints styled.
+if (IS_PROFILE || IS_PROJECTS) primeSharedStyles();
 
 // Shared intranet chrome (pinned navbar, user menu chips, no help link).
 void import("./features/chrome/intra-chrome.ts").then((m) =>

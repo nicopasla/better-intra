@@ -1,6 +1,11 @@
 import generateRandomUsername from "generate-random-username";
 import { WORKER_URL, workerFetch } from "../../utils/worker.ts";
-import { BetterIntraConfig, getConfig, CLOUD_SYNC_KEYS } from "../../config.ts";
+import {
+  BetterIntraConfig,
+  getConfig,
+  getConfigMany,
+  CLOUD_SYNC_KEYS,
+} from "../../config.ts";
 import type { VisualUrls } from "../profile/visuals.ts";
 import { hashLogin } from "../../utils/crypto.ts";
 import {
@@ -242,11 +247,8 @@ export interface SyncResult {
 }
 
 export async function collectLocalSettings(): Promise<Record<string, unknown>> {
-  const settings: Record<string, unknown> = {};
-  for (const key of CLOUD_SYNC_KEYS) {
-    settings[key] = await getConfig(key);
-  }
-  return settings;
+  const settings = await getConfigMany(CLOUD_SYNC_KEYS);
+  return { ...settings };
 }
 
 export async function syncToCloud(opts?: {

@@ -321,16 +321,19 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
           m.updateNavAvatar(),
         );
 
-        // Initialize the user's active scripts in order.
-        for (const scriptId of activeScripts) {
-          const init = featureInitializers[scriptId];
-          if (!init) continue;
-          try {
-            await init();
-          } catch (e) {
-            console.error(`Feature "${scriptId}" failed to initialize:`, e);
-          }
-        }
+        // Features are independent (they only share the loaded entry modules),
+        // so initialize them together instead of serialising their imports.
+        await Promise.all(
+          activeScripts.map(async (scriptId) => {
+            const init = featureInitializers[scriptId];
+            if (!init) return;
+            try {
+              await init();
+            } catch (e) {
+              console.error(`Feature "${scriptId}" failed to initialize:`, e);
+            }
+          }),
+        );
 
         const pendingRestore = await chrome.storage.local.get(
           "PENDING_SETTINGS_RESTORE",

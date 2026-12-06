@@ -1,7 +1,7 @@
 import { html, render } from "lit-html";
 import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
 import { ref } from "lit-html/directives/ref.js";
-import { getConfig, VISUAL_CLOUD_KEYS } from "../../config.ts";
+import { getConfigMany, VISUAL_CLOUD_KEYS } from "../../config.ts";
 import {
   fetchMySettings,
   loginWith42,
@@ -1255,12 +1255,20 @@ export const createSettingsModal = async (
   activeTab = "avatar";
   previewingOriginalAvatar = false;
 
-  const token = await getConfig("CLOUD_TOKEN");
-  const authFailed = !!(await getConfig("CLOUD_AUTH_FAILED"));
+  const {
+    CLOUD_TOKEN: token,
+    CLOUD_AUTH_FAILED: authFailedRaw,
+    PROFILE_THEME_PRESET: presetKeyRaw,
+  } = await getConfigMany([
+    "CLOUD_TOKEN",
+    "CLOUD_AUTH_FAILED",
+    "PROFILE_THEME_PRESET",
+  ] as const);
+  const authFailed = !!authFailedRaw;
   const isConnected = !!token && !authFailed;
   const needsReconnect = !!token && authFailed;
 
-  const presetKey = (await getConfig("PROFILE_THEME_PRESET")) || "dark";
+  const presetKey = presetKeyRaw || "dark";
   const currentTheme =
     presetKey !== "dark" && presetKey !== "light"
       ? presetKey
@@ -1341,47 +1349,77 @@ export const createSettingsModal = async (
     }
   }
 
+  const settings = await getConfigMany([
+    "PROFILE_IMAGE_URL",
+    "PROFILE_BANNER_URL",
+    "PROFILE_BANNER_MODE",
+    "PROFILE_BANNER_COLOR",
+    "PROFILE_BACKGROUND_URL",
+    "PROFILE_BACKGROUND_MODE",
+    "PROFILE_BACKGROUND_COLOR",
+    "PROFILE_AVATAR_BG",
+    "PROFILE_AVATAR_SHAPE",
+    "PROFILE_DECORATION",
+    "PROFILE_AVATAR_POSITION_X",
+    "PROFILE_AVATAR_POSITION_Y",
+    "PROFILE_AVATAR_SCALE",
+    "PROFILE_BADGE_BG",
+    "PROFILE_BADGE_ORDER",
+    "PROFILE_BADGE_WRAP",
+    "PROFILE_BADGE_ALIGN",
+    "PROFILE_BADGE_AFTER_AVATAR",
+    "PROFILE_NAME_ALIGN",
+    "PROFILE_USERNAME_BADGE_ALIGN",
+    "PROFILE_USERNAME_BADGE_BG",
+    "PROFILE_USERNAME_BADGE_TEXT",
+    "PROFILE_USERNAME_BADGE_BORDER",
+    "PROFILE_USERNAME_BADGE_BORDER_WIDTH",
+    "PROFILE_USERNAME_BADGE_SHAPE",
+    "PROFILE_USERNAME_BADGE_TITLE_NEWLINE",
+    "PROFILE_USERNAME_BADGE_ANIMATION",
+    "PROFILE_USERNAME_BADGE_PADDING",
+    "PROFILE_IMAGE_HISTORY",
+    "PROFILE_BANNER_HISTORY",
+    "PROFILE_BACKGROUND_HISTORY",
+  ] as const);
+
   const saved = {
-    avatar: await getConfig("PROFILE_IMAGE_URL"),
-    banner: await getConfig("PROFILE_BANNER_URL"),
-    bannerMode: (await getConfig("PROFILE_BANNER_MODE")) || "fill",
-    bannerColor: await getConfig("PROFILE_BANNER_COLOR"),
-    background: await getConfig("PROFILE_BACKGROUND_URL"),
-    backgroundMode: (await getConfig("PROFILE_BACKGROUND_MODE")) || "fill",
-    backgroundColor: await getConfig("PROFILE_BACKGROUND_COLOR"),
-    avatarBg: await getConfig("PROFILE_AVATAR_BG"),
-    avatarShape: (await getConfig("PROFILE_AVATAR_SHAPE")) || "round",
-    decoration: await getConfig("PROFILE_DECORATION"),
-    avatarPosX: await getConfig("PROFILE_AVATAR_POSITION_X"),
-    avatarPosY: await getConfig("PROFILE_AVATAR_POSITION_Y"),
-    avatarScale: await getConfig("PROFILE_AVATAR_SCALE"),
-    badgeBg: await getConfig("PROFILE_BADGE_BG"),
-    badgeOrder: await getConfig("PROFILE_BADGE_ORDER"),
-    badgeWrap: await getConfig("PROFILE_BADGE_WRAP"),
-    badgeAlign: await getConfig("PROFILE_BADGE_ALIGN"),
-    badgeAfterAvatar: await getConfig("PROFILE_BADGE_AFTER_AVATAR"),
-    nameAlign: await getConfig("PROFILE_NAME_ALIGN"),
-    usernameBadgeAlign: await getConfig("PROFILE_USERNAME_BADGE_ALIGN"),
-    usernameBadgeBg: await getConfig("PROFILE_USERNAME_BADGE_BG"),
-    usernameBadgeText: await getConfig("PROFILE_USERNAME_BADGE_TEXT"),
-    usernameBadgeBorder: await getConfig("PROFILE_USERNAME_BADGE_BORDER"),
-    usernameBadgeBorderWidth: await getConfig(
-      "PROFILE_USERNAME_BADGE_BORDER_WIDTH",
-    ),
-    usernameBadgeShape: await getConfig("PROFILE_USERNAME_BADGE_SHAPE"),
-    usernameBadgeTitleNewline: await getConfig(
-      "PROFILE_USERNAME_BADGE_TITLE_NEWLINE",
-    ),
-    usernameBadgeAnimation: await getConfig("PROFILE_USERNAME_BADGE_ANIMATION"),
-    usernameBadgePadding: await getConfig("PROFILE_USERNAME_BADGE_PADDING"),
+    avatar: settings.PROFILE_IMAGE_URL,
+    banner: settings.PROFILE_BANNER_URL,
+    bannerMode: settings.PROFILE_BANNER_MODE || "fill",
+    bannerColor: settings.PROFILE_BANNER_COLOR,
+    background: settings.PROFILE_BACKGROUND_URL,
+    backgroundMode: settings.PROFILE_BACKGROUND_MODE || "fill",
+    backgroundColor: settings.PROFILE_BACKGROUND_COLOR,
+    avatarBg: settings.PROFILE_AVATAR_BG,
+    avatarShape: settings.PROFILE_AVATAR_SHAPE || "round",
+    decoration: settings.PROFILE_DECORATION,
+    avatarPosX: settings.PROFILE_AVATAR_POSITION_X,
+    avatarPosY: settings.PROFILE_AVATAR_POSITION_Y,
+    avatarScale: settings.PROFILE_AVATAR_SCALE,
+    badgeBg: settings.PROFILE_BADGE_BG,
+    badgeOrder: settings.PROFILE_BADGE_ORDER,
+    badgeWrap: settings.PROFILE_BADGE_WRAP,
+    badgeAlign: settings.PROFILE_BADGE_ALIGN,
+    badgeAfterAvatar: settings.PROFILE_BADGE_AFTER_AVATAR,
+    nameAlign: settings.PROFILE_NAME_ALIGN,
+    usernameBadgeAlign: settings.PROFILE_USERNAME_BADGE_ALIGN,
+    usernameBadgeBg: settings.PROFILE_USERNAME_BADGE_BG,
+    usernameBadgeText: settings.PROFILE_USERNAME_BADGE_TEXT,
+    usernameBadgeBorder: settings.PROFILE_USERNAME_BADGE_BORDER,
+    usernameBadgeBorderWidth: settings.PROFILE_USERNAME_BADGE_BORDER_WIDTH,
+    usernameBadgeShape: settings.PROFILE_USERNAME_BADGE_SHAPE,
+    usernameBadgeTitleNewline: settings.PROFILE_USERNAME_BADGE_TITLE_NEWLINE,
+    usernameBadgeAnimation: settings.PROFILE_USERNAME_BADGE_ANIMATION,
+    usernameBadgePadding: settings.PROFILE_USERNAME_BADGE_PADDING,
   };
 
   const state: FormState = { ...saved, uploading: "" };
 
   const imgHistory = {
-    avatar: await getConfig("PROFILE_IMAGE_HISTORY"),
-    banner: await getConfig("PROFILE_BANNER_HISTORY"),
-    background: await getConfig("PROFILE_BACKGROUND_HISTORY"),
+    avatar: settings.PROFILE_IMAGE_HISTORY,
+    banner: settings.PROFILE_BANNER_HISTORY,
+    background: settings.PROFILE_BACKGROUND_HISTORY,
   };
 
   if (saved.avatar)

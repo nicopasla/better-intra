@@ -942,9 +942,6 @@ input[data-git-url] {
   border-radius: 14px !important;
   border: 1px solid color-mix(in srgb, CanvasText 10%, transparent) !important;
   background: color-mix(in srgb, CanvasText 6%, transparent) !important;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  text-align: justify !important;
   overflow-wrap: normal !important;
   word-break: normal !important;
   hyphens: none !important;

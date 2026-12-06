@@ -718,13 +718,13 @@ export function renderTemplate(state: DialogState): TemplateResult {
         min-width: 0;
         padding: 4px 6px;
         border-radius: var(--radius-field);
-        border: 1px solid var(--color-accent);
+        border: 1px solid var(--color-info);
         background: color-mix(
           in oklab,
-          var(--color-accent) 15%,
+          var(--color-info) 15%,
           transparent
         );
-        color: var(--color-accent);
+        color: var(--color-info);
         font-family: var(--font-mono);
         font-size: 13px;
         font-weight: 600;
@@ -733,15 +733,11 @@ export function renderTemplate(state: DialogState): TemplateResult {
         white-space: nowrap;
         cursor: pointer;
       }
-      .active-location:hover {
-        background: var(--color-accent);
-        color: var(--color-accent-content);
+      .active-location:not(.is-static):hover {
+        background: var(--color-info);
+        color: var(--color-info-content);
       }
       .active-location.is-static {
-        border-color: var(--color-base-300);
-        background: transparent;
-        color: var(--color-base-content);
-        opacity: 0.7;
         cursor: default;
       }
       .active-since {

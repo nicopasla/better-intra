@@ -64,6 +64,12 @@ html:not(.dark) .app-sidebar-left {
   color: inherit;
   opacity: 0.65;
 }
+/* Keep the icon readable on the grey hover surface instead of grey-on-grey. */
+.app-sidebar-left .projects-menu-list .sidebar-item:hover .project-status-icon,
+.app-sidebar-left .projects-menu-list .sidebar-item.active .project-status-icon {
+  opacity: 1;
+  color: var(--theme-color, #00babc);
+}
 /* Inline SVG icons must fill the glyph box instead of their default size. */
 .app-sidebar-left .project-status-icon svg,
 .app-sidebar-left .sidebar-item svg {

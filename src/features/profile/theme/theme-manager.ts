@@ -16,10 +16,7 @@ import {
   isDarkAtCampus,
   type CampusLocation,
 } from "./campus-coords.ts";
-import themev3 from "./theme-dark-v3.css?inline";
-import themev2 from "./theme-dark-v2.css?inline";
-import themeLightV3 from "./theme-light-default-v3.css?inline";
-import themeLightV3Overrides from "./theme-light-v3.css?inline";
+import { getThemeSheets } from "./theme-sheets.ts";
 import themesJson from "./themes.json";
 import { refreshChipContrasts, startChipContrasts } from "./chip-contrast.ts";
 
@@ -166,6 +163,7 @@ export async function applyThemePreset() {
   }
 
   const theme = await syncShadowTheme();
+  const sheets = await getThemeSheets();
   if (!theme.valid) {
     styleEl.textContent = "";
     refreshChipContrasts();
@@ -176,7 +174,9 @@ export async function applyThemePreset() {
     ? "html.dark, html.dark body, html.dark #root"
     : "html:not(.dark), html:not(.dark) body, html:not(.dark) #root";
   let content = `${selector} {\n    ${theme.vars.join(";\n    ")};\n  }`;
-  if (!theme.isDark) content += `\n${themeLightV3Overrides}`;
+  if (!theme.isDark && sheets.lightOverrides) {
+    content += `\n${sheets.lightOverrides}`;
+  }
 
   styleEl.textContent = content;
   (document.head || document.documentElement).appendChild(styleEl);
@@ -186,9 +186,12 @@ export async function applyThemePreset() {
   refreshChipContrasts();
 }
 
-function applyTheme(theme: "dark" | "light") {
+async function applyTheme(theme: "dark" | "light") {
   const isDark = theme === "dark";
   const isV3 = IS_PROFILE_V3;
+  // Only this host's sheets are loaded: v3 pages skip the ~56 KB legacy v2
+  // sheet, v2 pages skip the v3 ones.
+  const sheets = await getThemeSheets();
 
   if (!isV3) {
     let styleEl = document.getElementById("better-intra-theme-stylesheet");
@@ -200,7 +203,7 @@ function applyTheme(theme: "dark" | "light") {
         styleEl.id = "better-intra-theme-stylesheet";
         (document.head || document.documentElement).appendChild(styleEl);
       }
-      styleEl.textContent = themev2;
+      styleEl.textContent = sheets.dark;
       document.documentElement.classList.add("dark");
     } else {
       if (styleEl) styleEl.remove();
@@ -222,7 +225,7 @@ function applyTheme(theme: "dark" | "light") {
   let styleEl = document.getElementById("better-intra-theme-stylesheet");
 
   if (isDark) {
-    const css = isV3 ? themev3 : themev2;
+    const css = sheets.dark;
     if (styleEl) {
       styleEl.textContent = css;
     } else {
@@ -231,8 +234,8 @@ function applyTheme(theme: "dark" | "light") {
       styleEl.textContent = css;
       (document.head || document.documentElement).appendChild(styleEl);
     }
-  } else if (isV3) {
-    const css = themeLightV3;
+  } else if (isV3 && sheets.light) {
+    const css = sheets.light;
     if (styleEl) {
       styleEl.textContent = css;
     } else {
@@ -322,7 +325,7 @@ async function checkScheduledFlip(): Promise<void> {
     await chrome.storage.local.set({ PROFILE_THEME_PRESET: preset });
   }
   if (mode !== currentMode()) {
-    applyTheme(mode);
+    await applyTheme(mode);
   }
 }
 
@@ -345,12 +348,15 @@ export async function initThemeManager() {
     | "dark"
     | "light"
     | null;
+  // Start the storage read in parallel with the stylesheet chunk so the first
+  // apply is not two serial round-trips.
+  const initialThemePromise = getEffectiveTheme();
   if (cachedTheme) {
-    applyTheme(cachedTheme);
+    await applyTheme(cachedTheme);
   }
-  const initialTheme = await getEffectiveTheme();
+  const initialTheme = await initialThemePromise;
   if (initialTheme !== cachedTheme) {
-    applyTheme(initialTheme);
+    await applyTheme(initialTheme);
   }
 
   // On non-v3 hosts (e.g. the redesigned project page) applyTheme never runs
@@ -393,7 +399,7 @@ export async function initThemeManager() {
     .addEventListener("change", async (e) => {
       const savedTheme = await getConfig("BETTER_INTRA_THEME");
       if (savedTheme === "system") {
-        applyTheme(e.matches ? "dark" : "light");
+        void applyTheme(e.matches ? "dark" : "light");
       }
     });
 }

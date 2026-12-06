@@ -117,6 +117,29 @@ function waitForCursusId(timeout = 10000): Promise<string> {
 
 let outstandingCache: Record<number, number> | null = null;
 
+interface OutstandingCacheEntry {
+  ids: Record<number, number>;
+  count?: number;
+  fetchedAt: number;
+}
+
+/**
+ * Read a cached outstanding-projects entry. Storage may hold a value written
+ * by an older version (or a corrupt one); parsing must never break the marks.
+ */
+function readOutstandingCache(raw: string): OutstandingCacheEntry | null {
+  try {
+    const parsed = JSON.parse(raw) as Partial<OutstandingCacheEntry> | null;
+    if (!parsed || typeof parsed !== "object") return null;
+    const { ids, count, fetchedAt } = parsed;
+    if (typeof fetchedAt !== "number") return null;
+    if (!ids || typeof ids !== "object" || Array.isArray(ids)) return null;
+    return { ids, count, fetchedAt };
+  } catch {
+    return null;
+  }
+}
+
 async function fetchOutstandingProjects(
   targetLogin?: string,
   count?: number,
@@ -131,11 +154,13 @@ async function fetchOutstandingProjects(
   ]);
   const raw = stored[cacheKey];
   if (raw && typeof raw === "string") {
-    const parsed = JSON.parse(raw);
-    const age = Date.now() - parsed.fetchedAt;
-    if (age < OUTSTANDING_CACHE_TTL_MS && count === parsed.count) {
-      if (!targetLogin) outstandingCache = parsed.ids;
-      return parsed.ids;
+    const cached = readOutstandingCache(raw);
+    if (cached) {
+      const age = Date.now() - cached.fetchedAt;
+      if (age < OUTSTANDING_CACHE_TTL_MS && count === cached.count) {
+        if (!targetLogin) outstandingCache = cached.ids;
+        return cached.ids;
+      }
     }
   }
 

@@ -5,6 +5,7 @@ import { getConfig } from "../../config.ts";
 import { getCloudLogin } from "../account/account.ts";
 import { hashLogin } from "../../utils/crypto.ts";
 import { getLoginFromPage } from "../../utils/profile-login.ts";
+import { IS_PROFILE_V3 } from "../../hosts.ts";
 import { parseIntraDate } from "../../utils/dates.ts";
 import { intrapyFetch, waitForIntrapyToken } from "../../utils/intrapy.ts";
 import { INTRA_FONT } from "../logtime/constants.ts";
@@ -140,6 +141,34 @@ function readOutstandingCache(raw: string): OutstandingCacheEntry | null {
   }
 }
 
+const OUTSTANDING_CACHE_PREFIX = "OUTSTANDING_CACHE_";
+const OUTSTANDING_CACHE_MAX_LOGINS = 50;
+let outstandingCachePrunedAt = 0;
+
+/** Drop the least recently written per-login caches; refilling one is cheap. */
+async function pruneOutstandingCache(): Promise<void> {
+  const now = Date.now();
+  if (now - outstandingCachePrunedAt < 24 * 60 * 60 * 1000) return;
+  outstandingCachePrunedAt = now;
+  try {
+    const all = await chrome.storage.local.get(null);
+    const entries: { key: string; fetchedAt: number }[] = [];
+    for (const [key, value] of Object.entries(all)) {
+      if (!key.startsWith(OUTSTANDING_CACHE_PREFIX)) continue;
+      const entry =
+        typeof value === "string" ? readOutstandingCache(value) : null;
+      entries.push({ key, fetchedAt: entry?.fetchedAt ?? 0 });
+    }
+    if (entries.length <= OUTSTANDING_CACHE_MAX_LOGINS) return;
+    entries.sort((a, b) => b.fetchedAt - a.fetchedAt);
+    await chrome.storage.local.remove(
+      entries.slice(OUTSTANDING_CACHE_MAX_LOGINS).map((entry) => entry.key),
+    );
+  } catch {
+    // a cache that cannot be pruned must not break the marks
+  }
+}
+
 async function fetchOutstandingProjects(
   targetLogin?: string,
   count?: number,
@@ -195,6 +224,7 @@ async function fetchOutstandingProjects(
       }),
     });
     if (!targetLogin) outstandingCache = ids;
+    else void pruneOutstandingCache();
     return ids;
   } catch (err) {
     return targetLogin ? {} : outstandingCache || {};
@@ -946,7 +976,7 @@ export async function initMarks() {
   const showMarks = await getConfig("PROFILE_SHOW_MARKS");
   if (!showMarks) return;
 
-  if (location.hostname !== "profile-v3.intra.42.fr") return;
+  if (!IS_PROFILE_V3) return;
 
   const isOwnProfile = location.pathname === "/";
   if (isOwnProfile) {

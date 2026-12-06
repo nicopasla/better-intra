@@ -96,12 +96,18 @@ async function writeFreezeCache(login: string, until: string | null) {
   try {
     const stored = await chrome.storage.local.get(FREEZE_CACHE_KEY);
     const raw = stored[FREEZE_CACHE_KEY];
-    const map = (typeof raw === "string" ? JSON.parse(raw) : raw) || {};
-    if (until) {
-      map[login] = until;
-    } else {
-      delete map[login];
+    const map: Record<string, string> =
+      (typeof raw === "string" ? JSON.parse(raw) : raw) || {};
+    // Expired entries are only dropped when read otherwise, so a few logins
+    // viewed once would keep the map growing forever: prune on every write.
+    const now = Date.now();
+    for (const [key, value] of Object.entries(map)) {
+      if (typeof value !== "string" || parseIntraDate(value).getTime() <= now) {
+        delete map[key];
+      }
     }
+    if (until && parseIntraDate(until).getTime() > now) map[login] = until;
+    else delete map[login];
     await chrome.storage.local.set({
       [FREEZE_CACHE_KEY]: JSON.stringify(map),
     });

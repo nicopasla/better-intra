@@ -118,6 +118,10 @@ const CSS = `
   font-weight: 700;
   opacity: 0.65;
 }
+/* Author display beats the UA [hidden] rule, so hide it explicitly. */
+.ft-total-badge[hidden] {
+  display: none !important;
+}
 .ft-total-badge.is-low {
   border-color: color-mix(in srgb, var(--fail-color, #d8636f) 45%, transparent);
   background: color-mix(in srgb, var(--fail-color, #d8636f) 14%, Canvas);
@@ -397,9 +401,14 @@ function buildStars(input: HTMLInputElement): HTMLElement {
     button.appendChild(icon);
 
     button.addEventListener("click", () => {
-      // Clicking the active rating clears it back to 0.
-      const next = value() === starValue ? min : starValue;
-      if (starValue === min && next === min) input.dataset.ftZero = "1";
+      // Clicking the active rating clears it back to 0. The "0" star is also
+      // the answer "0", so an untouched one stores 0 and clicking it again
+      // removes that answer.
+      const zeroAnswer = input.dataset.ftZero === "1";
+      const isCurrent =
+        value() === starValue && (starValue > min || zeroAnswer);
+      const next = isCurrent ? min : starValue;
+      if (!isCurrent && starValue === min) input.dataset.ftZero = "1";
       else delete input.dataset.ftZero;
       input.value = String(next);
       input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -436,6 +445,9 @@ function buildStars(input: HTMLInputElement): HTMLElement {
       Math.max(min, value() + (event.key === "ArrowRight" ? 1 : -1)),
     );
     input.value = String(next);
+    // Stepping down to 0 is an explicit "0" answer, not an empty criterion.
+    if (next === min) input.dataset.ftZero = "1";
+    else delete input.dataset.ftZero;
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
     paint(next);
@@ -486,13 +498,23 @@ function decorate(): void {
   const ratingError = document.createElement("div");
   ratingError.className = "ft-field-error";
   ratingError.hidden = true;
-  const totalBadge = document.createElement("div");
-  totalBadge.className = "ft-total-badge";
-  totalBadge.hidden = true;
   const identity = form
     .closest(".row")
     ?.querySelector<HTMLElement>(".col-sm-2.text-center");
-  (identity ?? form).appendChild(totalBadge);
+  const badgeHost = identity ?? form;
+  // Reuse the badge when decorate() runs twice instead of stacking duplicates.
+  const existingBadge = badgeHost.querySelector<HTMLElement>(".ft-total-badge");
+  const totalBadge = existingBadge ?? document.createElement("div");
+  if (!existingBadge) {
+    totalBadge.className = "ft-total-badge";
+    badgeHost.appendChild(totalBadge);
+  }
+  totalBadge.hidden = true;
+
+  // A criterion counts as answered once it is above 0 or the user explicitly
+  // picked the "0" star; the range input defaults to 0, which is unrated.
+  const isAnswered = (input: HTMLInputElement): boolean =>
+    Number(input.value) > 0 || input.dataset.ftZero === "1";
 
   const syncSubmit = (): void => {
     if (!submit) return;
@@ -500,24 +522,26 @@ function decorate(): void {
     const ratings = [
       ...form.querySelectorAll<HTMLInputElement>("input.star-range"),
     ];
-    const rated = ratings.some((input) => Number(input.value) > 0);
+    const answered = ratings.filter(isAnswered);
     const commentEmpty = comment.trim() === "";
-    submit.disabled = commentEmpty || !rated;
+    submit.disabled = commentEmpty || answered.length === 0;
 
     // Always reflect the current validity, not just after interaction.
     if (textarea && commentError) {
       commentError.hidden = !commentEmpty;
       textarea.setAttribute("aria-invalid", commentEmpty ? "true" : "false");
     }
-    const total = ratings.reduce(
+    // Average only the answered criteria so untouched rows don't drag the
+    // score down while the form is still being filled.
+    const answeredTotal = answered.reduce(
       (sum, input) => sum + (Number(input.value) || 0),
       0,
     );
     const perCriterion = Number(ratings[0]?.max || 4);
-    const average = ratings.length ? total / ratings.length : 0;
+    const average = answered.length ? answeredTotal / answered.length : 0;
     const ratio = perCriterion ? average / perCriterion : 0;
-    totalBadge.hidden = ratings.length === 0 || total === 0;
-    if (ratings.length > 0 && total > 0) {
+    totalBadge.hidden = answered.length === 0;
+    if (answered.length > 0) {
       totalBadge.classList.toggle("is-low", ratio <= 0.34);
       totalBadge.classList.toggle("is-mid", ratio > 0.34 && ratio <= 0.67);
       totalBadge.classList.toggle("is-high", ratio > 0.67);
@@ -529,7 +553,7 @@ function decorate(): void {
       );
     }
 
-    const unrated = ratings.filter((input) => Number(input.value) === 0).length;
+    const unrated = ratings.length - answered.length;
     ratingError.hidden = unrated === 0;
     ratingError.textContent = `Please rate ${unrated} more ${
       unrated === 1 ? "criterion" : "criteria"

@@ -362,6 +362,41 @@ html :is(body, #project-show) .tooltip.right .tooltip-arrow {
   min-width: 0 !important;
   max-width: 100% !important;
 }
+/* Keep the summary under the fixed navbar while the description scrolls past,
+   so the status and actions stay reachable. Desktop only: below that the
+   forced nowrap row leaves a tall summary beside a squeezed description. */
+@media (min-width: 992px) {
+  .project-summary {
+    position: sticky;
+    top: calc(var(--ft-navbar-height, 56px) + 16px);
+    align-self: flex-start;
+    z-index: 1;
+  }
+}
+/* Very short windows: a full-height summary would be cut off below the fold,
+   so let the column scroll on its own instead. */
+@media (min-width: 992px) and (max-height: 640px) {
+  .project-summary {
+    max-height: calc(100vh - var(--ft-navbar-height, 56px) - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+/* Small screens: the forced nowrap row squeezed the description and the teams
+   accordion beside the summary. Give every column the full width so the
+   description (and the teams under it) land below the summary instead. */
+@media (max-width: 991px) {
+  .project-main {
+    flex-wrap: wrap;
+    row-gap: 18px;
+  }
+  .project-main > *,
+  .teams-accordion {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
 
 /* Project header: owner link, project name and the settings gear on one row. */
 .project-header {

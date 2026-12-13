@@ -1,12 +1,17 @@
 import { html, render } from "lit-html";
 import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
 import USBC_SVG from "../../../assets/svg/usbc.svg?raw";
-import FRIENDS_SVG from "../../../assets/svg/friends.svg?raw";
+import FRIEND_CHECK_SVG from "../../../assets/svg/user-check.svg?raw";
 import SORT_AZ_SVG from "../../../assets/svg/sort-az.svg?raw";
 import SORT_ZA_SVG from "../../../assets/svg/sort-za.svg?raw";
 import CAL_DOWN_SVG from "../../../assets/svg/calendar-arrow-down.svg?raw";
 import CAL_UP_SVG from "../../../assets/svg/calendar-arrow-up.svg?raw";
-import type { ActiveFilter, DialogState, SeatGeom, SeatOverlay } from "./context";
+import type {
+  ActiveFilter,
+  DialogState,
+  SeatGeom,
+  SeatOverlay,
+} from "./context";
 import { keyOf } from "./context";
 import { normalizeSeatId } from "./seats";
 import { seatIssueTooltipHtml } from "./seat-icons";
@@ -374,16 +379,11 @@ export function renderSeatOverlays(
 }
 
 /** Red tint for a seat whose computer is broken (Power/Network). */
-function setBrokenTint(
-  overlay: SeatOverlay,
-  key: string,
-  on: boolean,
-): void {
+function setBrokenTint(overlay: SeatOverlay, key: string, on: boolean): void {
   const raw = overlay.rawIds.get(key) ?? key;
-  const escaped = typeof CSS !== "undefined" && CSS.escape ? CSS.escape(raw) : raw;
-  const rect = overlay.svg.querySelector<Element>(
-    `rect[id="${escaped}"]`,
-  );
+  const escaped =
+    typeof CSS !== "undefined" && CSS.escape ? CSS.escape(raw) : raw;
+  const rect = overlay.svg.querySelector<Element>(`rect[id="${escaped}"]`);
   rect?.classList.toggle("seat-broken", on);
   overlay.links.get(key)?.classList.toggle("seat-broken", on);
 }
@@ -695,7 +695,10 @@ function activeCard(state: DialogState, user: OccupancyEntry): HTMLElement {
   if (wifi) {
     location.classList.add("is-static");
     location.textContent = "Wi-Fi";
-    location.setAttribute("data-tip", `Connected over Wi-Fi · since ${connectedAt}`);
+    location.setAttribute(
+      "data-tip",
+      `Connected over Wi-Fi · since ${connectedAt}`,
+    );
   } else if (location instanceof HTMLButtonElement) {
     location.type = "button";
     location.textContent = user.host;
@@ -726,10 +729,7 @@ function activeCard(state: DialogState, user: OccupancyEntry): HTMLElement {
     friend.setAttribute("aria-label", "Friend");
     render(
       unsafeHTML(
-        FRIENDS_SVG.replace(
-          "<svg",
-          '<svg fill="currentColor" width="13" height="13"',
-        ),
+        FRIEND_CHECK_SVG.replace("<svg", '<svg width="12" height="12"'),
       ),
       friend,
     );
@@ -767,7 +767,8 @@ export function renderActiveList(
     : users;
 
   const input = view.querySelector<HTMLInputElement>(".active-search");
-  if (input && input.value !== state.activeQuery) input.value = state.activeQuery;
+  if (input && input.value !== state.activeQuery)
+    input.value = state.activeQuery;
   const count = view.querySelector<HTMLElement>(".active-count");
   if (count) {
     count.textContent = query

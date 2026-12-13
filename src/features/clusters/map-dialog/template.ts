@@ -499,10 +499,13 @@ export function renderTemplate(state: DialogState): TemplateResult {
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 1px;
+        width: 1.25rem;
+        height: 1.25rem;
+        padding: 0;
         border-radius: 50%;
-        background: var(--color-base-100);
-        color: var(--color-info);
+        background: var(--color-info);
+        color: var(--color-info-content);
+        box-shadow: 0 0 0 2px var(--color-base-200);
       }
       #map-area svg text,
       #map-area svg tspan {

@@ -8,6 +8,7 @@ import { getIsLight } from "./theme/theme-manager.ts";
 import ARROW_SHARE_SVG from "../../assets/svg/arrow_share.svg?raw";
 import { initShortcutButtons, initFriendBadge } from "./personal-info.ts";
 import { getLoginFromPage } from "../../utils/profile-login.ts";
+import { ensureDocumentStyle } from "../../utils/style.ts";
 
 const PROFILE_CARD_CLASS = "ft-profile-card";
 const SHADOW_HOST_ID = "profile-badges-shadow";
@@ -564,12 +565,9 @@ function moveStatsBar(profileCard: HTMLElement | null) {
 }
 
 function injectProfileCardStyles() {
-  const STYLE_ID = "ft-profile-card-styles";
-  document.getElementById(STYLE_ID)?.remove();
-
-  const style = document.createElement("style");
-  style.id = STYLE_ID;
-  style.textContent = `
+  ensureDocumentStyle(
+    "ft-profile-card-styles",
+    `
     /* --- Main Card Container --- */
     .ft-profile-card {
       border: 1px solid var(--user-color-translucent, rgba(255, 255, 255, 0.1)) !important;
@@ -775,8 +773,8 @@ function injectProfileCardStyles() {
       color: var(--user-color, hsl(var(--legacy-main))) !important;
     }
 
-  `;
-  document.head.appendChild(style);
+  `,
+  );
 }
 
 function rgbToHex(color: string): string {

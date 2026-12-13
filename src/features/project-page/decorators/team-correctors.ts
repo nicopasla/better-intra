@@ -133,19 +133,30 @@ export function decorateTeamCorrectors(): void {
     // Gather evaluators, preferring the SVG avatar when the same login has
     // both a raster and the custom icon.
     const candidates = new Map<string, Candidate>();
+    let moulinetteCount = 0;
     for (const corrected of team.querySelectorAll<HTMLElement>(
       ".corrected-item",
     )) {
       const avatar = corrected.querySelector<HTMLElement>(".bg-image-item");
-      const image = avatar?.style.backgroundImage;
-      if (!image) continue;
+      const image = avatar?.style.backgroundImage ?? "";
+      const header = corrected.querySelector<HTMLElement>(".corrected-header");
+      const headerText = (header?.textContent ?? "")
+        .replace(/\s+/g, " ")
+        .trim();
       const login = (
         avatar?.dataset.tooltipLogin ||
         avatar?.getAttribute("data-original-title") ||
         avatar?.getAttribute("title") ||
         ""
       ).trim();
-      const key = login || image;
+      // Cancelled evaluations can lose the avatar/login, so rely on the
+      // "moulinette" header too (same detection as the profile page).
+      const isMoulinette =
+        /moulinette/i.test(login) || /moulinette/i.test(headerText);
+      if (!image && !isMoulinette) continue;
+      const key = isMoulinette
+        ? `moulinette-${moulinetteCount++}`
+        : login || image;
       const previous = candidates.get(key);
       if (previous && (isSvg(previous.image) || !isSvg(image))) continue;
 
@@ -158,7 +169,7 @@ export function decorateTeamCorrectors(): void {
 
       // Moulinette always uses our robot icons from the repo.
       let resolved = image;
-      if (/moulinette/i.test(login)) {
+      if (isMoulinette) {
         const svg = danger ? robotBrokenSvg : robotSvg;
         resolved = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
         if (avatar) {
@@ -171,7 +182,7 @@ export function decorateTeamCorrectors(): void {
       }
 
       candidates.set(key, {
-        login,
+        login: login || (isMoulinette ? "moulinette" : ""),
         image: resolved,
         note: markEl?.textContent?.replace(/\s+/g, " ").trim() ?? "",
         danger,

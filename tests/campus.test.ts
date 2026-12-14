@@ -143,7 +143,11 @@ describe("campus cache", () => {
 
     const campusIdReads = vi
       .mocked(chrome.storage.local.get)
-      .mock.calls.filter(([keys]) => keys === "CLUSTERS_CAMPUS").length;
+      .mock.calls.filter(([keys]) =>
+        Array.isArray(keys)
+          ? keys.includes("CLUSTERS_CAMPUS")
+          : keys === "CLUSTERS_CAMPUS",
+      ).length;
     expect(campusIdReads).toBe(1);
   });
 });

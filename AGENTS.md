@@ -77,7 +77,8 @@ The version is injected at build time as `__APP_VERSION__` (see `better-intra-pw
 
 - Runs as a content script injected at `document_start` on `https://*.intra.42.fr/*`.
 - Hooks `window.fetch` in `public/hook.js` (web accessible resource) to intercept `/locations_stats` for logtime data.
-- Settings stored in `chrome.storage.local` via typed `getConfig()` helper.
+- Settings stored in `chrome.storage.local` via typed `getConfig()` helper. Reads go through an in-memory cache (`src/utils/storage-cache.ts`): it wraps `chrome.storage.local.set/remove/clear` in the content script and drops keys on `storage.onChanged`, so direct writes stay visible; entries expire after 5 s.
+- Shadow roots share the compiled `style.css` through one constructed sheet (`src/utils/adopted-sheets.ts`): its layered rules are adopted, the few unlayered ones stay in a `<style>` placed first so feature styles keep overriding them. Add shadow-root styles with `adoptSharedStyles`/`adoptShadowCss`, never by copying `style.css`.
 - Cloud sync (optional) talks to `better-intra-worker` Cloudflare Worker via OAuth2 with 42 API.
 - `src/background.ts` is a background service worker (built separately via `vite.background.config.ts`) that reloads intra tabs when cloud credentials change. It does **not** poll for notifications.
 - Web Push notifications are sent by the worker during eval state transitions and 15 minutes before subscribed 42 events, driven by an external cron (cron-job.org) — doesn't require the browser to be open.

@@ -1,11 +1,26 @@
+import { adoptInOrder, makeSheet } from "./adopted-sheets.ts";
+
+const THEMES_SHEET_RANK = 1;
+
 let customThemesCss: string | null = null;
 let loadPromise: Promise<void> | null = null;
 let customDaisyCss: string | null = null;
 const pendingRoots = new Set<ShadowRoot>();
 const knownRoots = new Set<ShadowRoot>();
 
+let themesSheet: CSSStyleSheet | null = null;
+
 function injectThemeStyle(root: ShadowRoot): void {
   if (!customThemesCss) return;
+  // Adopted sheets apply after the root's own `<style>` elements, so
+  // `themes.css` now lands after the feature styles instead of before them:
+  // at equal specificity a feature `[data-theme]` rule no longer wins. Feature
+  // styles that need to override a theme variable must be more specific than a
+  // bare attribute selector, or set the property inline.
+  if (themesSheet) {
+    adoptInOrder(root, themesSheet);
+    return;
+  }
   if (root.querySelector("style[data-ft-themes]")) return;
   const style = document.createElement("style");
   style.setAttribute("data-ft-themes", "1");
@@ -66,6 +81,7 @@ function loadCustomThemes(): Promise<void> {
   if (!loadPromise) {
     loadPromise = import("../assets/themes.css?inline").then((m) => {
       customThemesCss = m.default;
+      themesSheet = makeSheet(m.default, THEMES_SHEET_RANK);
       for (const root of pendingRoots) injectThemeStyle(root);
       pendingRoots.clear();
     });

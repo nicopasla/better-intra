@@ -11,6 +11,7 @@ interface Entry {
 
 const cache = new Map<string, Entry>();
 const epochs = new Map<string, number>();
+const patched = new WeakSet<object>();
 let enabled: boolean | null = null;
 
 const clone = <T>(value: T): T =>
@@ -40,26 +41,41 @@ function install(): boolean {
     const storage = globalThis.chrome?.storage;
     const local = storage?.local;
     if (!local || !storage.onChanged?.addListener) return false;
+    // resetStorageCache() drops the decision, so re-enter here; never wrap twice.
+    if (patched.has(local)) return true;
 
     const set = local.set.bind(local);
     const remove = local.remove.bind(local);
     const clear = local.clear.bind(local);
     const area = local as unknown as Record<string, unknown>;
 
-    area.set = (items: Raw, ...rest: unknown[]) => {
+    const wrappedSet = (items: Raw, ...rest: unknown[]) => {
       writeThrough(items);
       return (set as (...a: unknown[]) => Promise<void>)(items, ...rest);
     };
-    area.remove = (keys: string | string[], ...rest: unknown[]) => {
+    const wrappedRemove = (keys: string | string[], ...rest: unknown[]) => {
       forget(keys);
       return (remove as (...a: unknown[]) => Promise<void>)(keys, ...rest);
     };
-    area.clear = (...rest: unknown[]) => {
+    const wrappedClear = (...rest: unknown[]) => {
       for (const key of cache.keys()) bump(key);
       cache.clear();
       return (clear as (...a: unknown[]) => Promise<void>)(...rest);
     };
-    if (local.set !== area.set) return false;
+
+    area.set = wrappedSet;
+    area.remove = wrappedRemove;
+    area.clear = wrappedClear;
+    // An API object that refuses writes (frozen, or a getter that hands out a
+    // fresh function) would leave write-through inert while the cache pretends
+    // to stay fresh: only trust the cache once the patch is really in place.
+    if (
+      area.set !== wrappedSet ||
+      area.remove !== wrappedRemove ||
+      area.clear !== wrappedClear
+    )
+      return false;
+
     storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== "local") return;
       for (const key of Object.keys(changes)) {
@@ -68,6 +84,7 @@ function install(): boolean {
         cache.delete(key);
       }
     });
+    patched.add(local);
     return true;
   } catch {
     return false;
@@ -107,7 +124,9 @@ export async function readStored(keys: readonly string[]): Promise<Raw> {
   return out;
 }
 
+/** Test helper: forget every cached value and let `install()` decide again. */
 export function resetStorageCache(): void {
   cache.clear();
   epochs.clear();
+  enabled = null;
 }

@@ -1,4 +1,8 @@
-/** Ranked stylesheets shared by all shadow roots */
+/**
+ * Ranked stylesheets shared by all shadow roots. The ranks fix the cascade
+ * order between modules: adopted sheets always apply *after* the root's own
+ * `<style>`/`<link>` elements, so ranking is the only way to order two of them.
+ */
 
 const ranks = new WeakMap<CSSStyleSheet, number>();
 let supported: boolean | null = null;
@@ -31,7 +35,10 @@ export function makeSheet(css: string, rank: number): CSSStyleSheet | null {
   }
 }
 
-/** Add a sheet once, keeping this module's sheets rank-ordered */
+/**
+ * Add a sheet once, keeping this module's sheets rank-ordered. Sheets that were
+ * not built by `makeSheet` carry no rank and therefore land last.
+ */
 export function adoptInOrder(root: ShadowRoot, sheet: CSSStyleSheet): void {
   const current = [...root.adoptedStyleSheets];
   if (current.includes(sheet)) return;
@@ -42,7 +49,21 @@ export function adoptInOrder(root: ShadowRoot, sheet: CSSStyleSheet): void {
   root.adoptedStyleSheets = current;
 }
 
-/** Extract unlayered rules so callers can keep them in a <style> element */
+/**
+ * Move the sheet's unlayered rules out of it, returning them as CSS text so a
+ * caller can keep them in a `<style>` element placed first in the root.
+ *
+ * Layer membership does not depend on source order, so only the rules that are
+ * *not* in a layer have to stay in front of the feature styles that override
+ * them. `@property`, `@keyframes` and `@font-face` are left in the sheet: they
+ * register globally rather than participate in the cascade.
+ *
+ * Every other top-level at-rule — `@media`, `@supports`, `@container`, `@scope`
+ * — is moved whole, i.e. treated as unlayered. That matches today's compiled
+ * `style.css`, where only lightningcss `color-mix()` fallbacks are wrapped that
+ * way, but a `@layer` block nested inside such a wrapper would silently leave
+ * its layer and outrank everything else.
+ */
 export function splitLayered(sheet: CSSStyleSheet): string {
   const unlayered: string[] = [];
   for (let i = sheet.cssRules.length - 1; i >= 0; i--) {

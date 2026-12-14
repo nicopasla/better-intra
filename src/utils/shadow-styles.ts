@@ -19,6 +19,9 @@ let shared: SharedStyles | null = null;
 let sharedLoad: Promise<SharedStyles | null> | null = null;
 
 function buildShared(css: string): SharedStyles {
+  // `replaceSync()` ignores `@import`, so the Google Fonts import at the top of
+  // `style.css` does not apply inside shadow roots. Web fonts are installed on
+  // the document by `font-manager.ts`, which is what shadow content uses.
   const sheet = makeSheet(css, SHARED_SHEET_RANK);
   if (!sheet) return { sheet: null, inlineCss: css };
   return { sheet, inlineCss: splitLayered(sheet) };
@@ -47,7 +50,9 @@ function injectShared(root: ShadowRoot, styles: SharedStyles): void {
   if (styles.sheet) adoptInOrder(root, styles.sheet);
   if (!styles.inlineCss || root.querySelector("style[data-ft-shared]")) return;
   // First in the root, where the whole sheet used to be: feature styles that
-  // follow keep overriding these rules as before.
+  // follow keep overriding these rules as before. The layered part rides along
+  // in the adopted sheet, which the browser applies after every `<style>` in
+  // the root — harmless, because unlayered rules beat layered ones anyway.
   const style = document.createElement("style");
   style.setAttribute("data-ft-shared", "1");
   style.textContent = styles.inlineCss;

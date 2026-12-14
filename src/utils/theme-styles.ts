@@ -12,6 +12,11 @@ let themesSheet: CSSStyleSheet | null = null;
 
 function injectThemeStyle(root: ShadowRoot): void {
   if (!customThemesCss) return;
+  // Adopted sheets apply after the root's own `<style>` elements, so
+  // `themes.css` now lands after the feature styles instead of before them:
+  // at equal specificity a feature `[data-theme]` rule no longer wins. Feature
+  // styles that need to override a theme variable must be more specific than a
+  // bare attribute selector, or set the property inline.
   if (themesSheet) {
     adoptInOrder(root, themesSheet);
     return;

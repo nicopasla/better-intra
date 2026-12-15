@@ -385,14 +385,22 @@ body:has(.achievements-container) .tooltip {
 }
 #achievement-list .achievement-item--container[data-done="false"] {
   border-style: dashed !important;
-  background: color-mix(in srgb, Canvas 97%, CanvasText 3%) !important;
+  background: color-mix(in srgb, Canvas 96%, CanvasText 4%) !important;
 }
 #achievement-list
   .achievement-item--container[data-done="false"]
-  .achievement-item--image
-  img {
-  opacity: 0.55;
-  filter: grayscale(0.25);
+  .achievement-item--content,
+#achievement-list
+  .achievement-item--container[data-done="false"]
+  .achievement-item--image {
+  filter: grayscale(1);
+  opacity: 0.62;
+}
+#achievement-list
+  .achievement-item--container[data-done="false"]
+  .achievement-item--progress-success
+  .progress-bar {
+  background: color-mix(in srgb, CanvasText 32%, transparent) !important;
 }
 
 #achievement-list .achievement-item--content {

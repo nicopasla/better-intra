@@ -1,7 +1,7 @@
 {
   "name": "better-intra",
   "private": true,
-  "version": "1.12.1",
+  "version": "1.13.0",
   "type": "module",
   "scripts": {
     "dev:firefox": "concurrently \"npm run watch:firefox\" \"npm run web-ext:firefox\"",
@@ -28,10 +28,10 @@
     "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",
     "daisyui": "^5.8.3",
-    "jsdom": "^31.2.0",
+    "jsdom": "^31.3.0",
     "sharp": "^0.35.6",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2",
     "web-ext": "^10.10.0"
   },

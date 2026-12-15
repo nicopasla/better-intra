@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "version": "1.13.0",
+      "date": "2026-12-15",
+      "highlights": [
+        "Cluster maps are limited to your own campus (the campus switcher is gone), with a larger totals seat counter and a refreshed friend badge.",
+        "Students moves its search and filters into the dialog header.",
+        "The Thursday roulette is now limited to the Belgium campus.",
+        "Faster startup and page loads: features initialize in parallel, heavy modules load on demand, shared styles load once, config reads are cached and production bundles are minified.",
+        "Bug fixes: stale profile caches are pruned and a corrupt outstanding-projects cache is ignored."
+      ]
+    },
+    {
       "version": "1.12.1",
       "date": "2026-12-02",
       "highlights": [

@@ -2,6 +2,86 @@
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-15
+
+### Features 🎉
+
+- feat(clusters): use the user-check friend badge ([1c5feb0](https://github.com/nicopasla/better-intra/commit/1c5feb0))
+- feat(projects): pin the summary and stack the page on small screens ([6868fb4](https://github.com/nicopasla/better-intra/commit/6868fb4))
+- feat(students): move the search and filters into the dialog header ([b439d55](https://github.com/nicopasla/better-intra/commit/b439d55))
+- feat(profile): restrict thursday roulette to the belgium campus ([618991f](https://github.com/nicopasla/better-intra/commit/618991f))
+- feat(projects): show xp and prerequisites in the holy graph popup ([c004500](https://github.com/nicopasla/better-intra/commit/c004500))
+- feat(clusters): enlarge the totals seat counter ([ba73a21](https://github.com/nicopasla/better-intra/commit/ba73a21))
+- feat(clusters): remove the campus switcher and restrict maps to the own campus ([8951d1f](https://github.com/nicopasla/better-intra/commit/8951d1f))
+- feat(profile): restyle the correction points page ([0cc4a90](https://github.com/nicopasla/better-intra/commit/0cc4a90))
+- feat(shop): restyle the shop items, sidebar and buy dialog ([4361e21](https://github.com/nicopasla/better-intra/commit/4361e21))
+- feat(chrome): widen the search and settle the navbar chips ([6144cd8](https://github.com/nicopasla/better-intra/commit/6144cd8))
+- feat(projects): show the status dots on open teams only ([8c868bc](https://github.com/nicopasla/better-intra/commit/8c868bc))
+- feat(projects): badge the evaluation grade and its flag ([698b01f](https://github.com/nicopasla/better-intra/commit/698b01f))
+- feat(chrome): restyle the user menu and its dropdown ([a54af14](https://github.com/nicopasla/better-intra/commit/a54af14))
+- feat(events): style the event dialog ([3a158e6](https://github.com/nicopasla/better-intra/commit/3a158e6))
+- feat(events): restyle the event feedback cards ([05d0c95](https://github.com/nicopasla/better-intra/commit/05d0c95))
+- feat(events): style the event marks page ([6fcc536](https://github.com/nicopasla/better-intra/commit/6fcc536))
+- feat(events): style the feedback form and its ratings ([b9ca939](https://github.com/nicopasla/better-intra/commit/b9ca939))
+
+### Bug fixes 🐛
+
+- fix(settings): verify the storage cache patch and allow resetting ([014722c](https://github.com/nicopasla/better-intra/commit/014722c))
+- fix(project-page): show moulinette chips for cancelled evaluations ([ace5982](https://github.com/nicopasla/better-intra/commit/ace5982))
+- fix(events): count explicit 0 ratings and refresh the total badge ([4f008b4](https://github.com/nicopasla/better-intra/commit/4f008b4))
+- fix(profile): prune stale profile caches ([4aaa2fa](https://github.com/nicopasla/better-intra/commit/4aaa2fa))
+- fix(profile): ignore a corrupt outstanding-projects cache ([efd3bd1](https://github.com/nicopasla/better-intra/commit/efd3bd1))
+- fix(test): exclude the worker suite from the root run ([47664f4](https://github.com/nicopasla/better-intra/commit/47664f4))
+- fix(projects): keep the holy graph selects visible on hover ([d67fe56](https://github.com/nicopasla/better-intra/commit/d67fe56))
+- fix(chrome): stop the search bar from stealing focus ([5a5847c](https://github.com/nicopasla/better-intra/commit/5a5847c))
+- fix(chrome): centre the navbar action chips ([dff8495](https://github.com/nicopasla/better-intra/commit/dff8495))
+- fix(projects): hide the beta chip under a dialog ([e2104b5](https://github.com/nicopasla/better-intra/commit/e2104b5))
+- fix(projects): keep the restyle alive across turbolinks ([5ddfb7f](https://github.com/nicopasla/better-intra/commit/5ddfb7f))
+
+### Maintenance 🧹
+
+- chore: update subproject commits for better-intra-pwa and better-intra-worker ([137486f](https://github.com/nicopasla/better-intra/commit/137486f))
+- chore: update dependencies to latest versions ([75fee46](https://github.com/nicopasla/better-intra/commit/75fee46))
+- chore: update worker submodule reference ([70110d1](https://github.com/nicopasla/better-intra/commit/70110d1))
+
+### Other Changes 🔄
+
+- docs(theme): note the shadow sheet cascade order and unlayered split ([98087a9](https://github.com/nicopasla/better-intra/commit/98087a9))
+- test(settings): cover the config read cache ([420ff92](https://github.com/nicopasla/better-intra/commit/420ff92))
+- test(campus): match batched config reads in the cache test ([ad6ec06](https://github.com/nicopasla/better-intra/commit/ad6ec06))
+- perf(profile): inject the profile card styles once ([e75bcee](https://github.com/nicopasla/better-intra/commit/e75bcee))
+- perf(settings): cache config reads in memory ([b5c6da7](https://github.com/nicopasla/better-intra/commit/b5c6da7))
+- perf(theme): share one constructed stylesheet across shadow roots ([cc660bb](https://github.com/nicopasla/better-intra/commit/cc660bb))
+- perf(popup): ship a popup-only stylesheet ([7f84dc7](https://github.com/nicopasla/better-intra/commit/7f84dc7))
+- perf(account): load the username dictionaries on demand ([e2a8867](https://github.com/nicopasla/better-intra/commit/e2a8867))
+- perf(theme): load the schedule module on demand ([22eadab](https://github.com/nicopasla/better-intra/commit/22eadab))
+- perf(tooltip): load the tooltip stack on demand ([13d57b2](https://github.com/nicopasla/better-intra/commit/13d57b2))
+- perf(theme): load the profile theme sheets per host ([1e849d0](https://github.com/nicopasla/better-intra/commit/1e849d0))
+- perf(theme): fetch the shared shadow stylesheet once ([ee739d2](https://github.com/nicopasla/better-intra/commit/ee739d2))
+- refactor(logtime): drop the unused tracker card renderer ([69b568c](https://github.com/nicopasla/better-intra/commit/69b568c))
+- build: drop the unused activeTab permission ([6ee1b0d](https://github.com/nicopasla/better-intra/commit/6ee1b0d))
+- refactor(hub): type the settings panel controls ([2e445fe](https://github.com/nicopasla/better-intra/commit/2e445fe))
+- refactor(account): type the sync button state ([dbce489](https://github.com/nicopasla/better-intra/commit/dbce489))
+- refactor: resolve the projects restyle gate once ([91b9030](https://github.com/nicopasla/better-intra/commit/91b9030))
+- refactor: single-source the host checks and storage keys ([240429f](https://github.com/nicopasla/better-intra/commit/240429f))
+- build: minify the production bundles ([0c6b2a2](https://github.com/nicopasla/better-intra/commit/0c6b2a2))
+- perf: init independent features in parallel ([c5688ab](https://github.com/nicopasla/better-intra/commit/c5688ab))
+- perf: keep heavy modules out of the boot entry ([dc067f0](https://github.com/nicopasla/better-intra/commit/dc067f0))
+- perf(friends): batch the widget settings reads ([9c4ffea](https://github.com/nicopasla/better-intra/commit/9c4ffea))
+- perf(settings): batch the cloud settings collection ([f40748b](https://github.com/nicopasla/better-intra/commit/f40748b))
+- perf(profile): batch the settings modal storage reads ([d256c0c](https://github.com/nicopasla/better-intra/commit/d256c0c))
+- perf: init local UI before the cloud merge ([5180e18](https://github.com/nicopasla/better-intra/commit/5180e18))
+- ci: run typecheck, tests and build on PRs ([562e344](https://github.com/nicopasla/better-intra/commit/562e344))
+- style(correction-points): let log entries inherit the page font size ([c7c9048](https://github.com/nicopasla/better-intra/commit/c7c9048))
+- style(projects): keep the sidebar icon readable on hover ([539209a](https://github.com/nicopasla/better-intra/commit/539209a))
+- style(projects): let correction comments inherit their typography ([70e9f76](https://github.com/nicopasla/better-intra/commit/70e9f76))
+- style(clusters): recolour the active seat and wifi chips ([2edea98](https://github.com/nicopasla/better-intra/commit/2edea98))
+- style(projects): drop the padding on the feedback button ([d7c87c8](https://github.com/nicopasla/better-intra/commit/d7c87c8))
+- style(projects): enlarge the input groups ([21225a2](https://github.com/nicopasla/better-intra/commit/21225a2))
+- refactor(chrome): share the intranet chrome across pages ([eedef0a](https://github.com/nicopasla/better-intra/commit/eedef0a))
+- style(projects): enlarge the summary action labels ([9726637](https://github.com/nicopasla/better-intra/commit/9726637))
+- refactor(projects): use the shared tooltip system ([738700c](https://github.com/nicopasla/better-intra/commit/738700c))
+
 ## [1.12.1] - 2026-12-02
 
 ### Bug fixes 🐛
@@ -1733,7 +1813,8 @@
 - chore(profile): Refactor profile visuals ([8aa3ff8](https://github.com/nicopasla/better-intra/commit/8aa3ff8))
 - chore: Update README ([773a0f2](https://github.com/nicopasla/better-intra/commit/773a0f2))
 
-[unreleased]: https://github.com/nicopasla/better-intra/compare/v1.12.1...HEAD
+[unreleased]: https://github.com/nicopasla/better-intra/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/nicopasla/better-intra/compare/v1.12.1...v1.13.0
 [1.12.1]: https://github.com/nicopasla/better-intra/compare/v1.12.0...v1.12.1
 [1.12.0]: https://github.com/nicopasla/better-intra/compare/v1.11.15...v1.12.0
 [1.11.15]: https://github.com/nicopasla/better-intra/compare/v1.11.14...v1.11.15

@@ -5,6 +5,7 @@ import {
   holdAvatar,
   injectCustomStyles,
   releaseAvatar,
+  resyncVisuals,
   updateVisuals,
 } from "./visuals.ts";
 import { handleProfileRedirect } from "./highlight.ts";
@@ -31,6 +32,7 @@ import { initPace } from "./pace.ts";
 import { initBlackholeMode } from "./blackhole.ts";
 import { initGroupColors } from "./group-colors.ts";
 import { ensureCampusData } from "../campus/campus.ts";
+import { ensureThemeApplied } from "./theme/theme-manager.ts";
 
 const waitForBody = () =>
   document.body
@@ -61,6 +63,21 @@ export async function initProfile() {
   let isUpdating = false;
   let needsRerun = false;
   let initialised = false;
+  let appearanceTimer: number | null = null;
+
+  const scheduleAppearanceResync = () => {
+    if (document.hidden || appearanceTimer !== null) return;
+    appearanceTimer = window.setTimeout(async () => {
+      appearanceTimer = null;
+      if (document.hidden || isUpdating) return;
+      try {
+        if (!resyncVisuals()) await updateVisuals();
+        await ensureThemeApplied();
+      } catch (error) {
+        console.error("Better Intra: appearance resync failed:", error);
+      }
+    }, 50);
+  };
 
   const scheduleUpdate = () => {
     needsRerun = false;
@@ -106,8 +123,7 @@ export async function initProfile() {
       if (needsRerun) {
         scheduleUpdate();
       } else if (initialised && location.pathname.startsWith("/users")) {
-        observer.disconnect();
-        releaseAvatar();
+        stopObserver();
       }
     }
   };
@@ -140,29 +156,52 @@ export async function initProfile() {
       scheduleUpdate();
     }
   });
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true,
-  });
+
+  let observerActive = false;
+  let observerStopTimer: number | null = null;
+
+  function stopObserver(): void {
+    if (observerStopTimer !== null) {
+      window.clearTimeout(observerStopTimer);
+      observerStopTimer = null;
+    }
+    if (observerActive) {
+      observer.disconnect();
+      observerActive = false;
+    }
+    releaseAvatar();
+  }
+
+  function startObserver(durationMs: number): void {
+    if (!document.body) return;
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+    observerActive = true;
+    if (observerStopTimer !== null) {
+      window.clearTimeout(observerStopTimer);
+    }
+    observerStopTimer = window.setTimeout(stopObserver, durationMs);
+  }
+
+  startObserver(location.pathname === "/" ? 30000 : 10000);
   scheduleUpdate();
 
-  if (location.pathname !== "/") {
-    setTimeout(() => {
-      observer.disconnect();
-      releaseAvatar();
-    }, 10000);
-  } else {
-    setTimeout(() => {
-      observer.disconnect();
-      releaseAvatar();
-    }, 30000);
-    window.addEventListener(
-      "pagehide",
-      () => {
-        observer.disconnect();
-        releaseAvatar();
-      },
-      { once: true },
-    );
-  }
+  // Intra can re-render the profile or reset the document while the tab sits
+  // in the background. Re-apply the cached visuals/theme when the tab wakes up
+  // (and briefly watch the page again for a refresh triggered by the wake-up).
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    scheduleAppearanceResync();
+    if (!observerActive) startObserver(3000);
+  });
+  window.addEventListener("pageshow", scheduleAppearanceResync);
+  window.addEventListener("focus", scheduleAppearanceResync);
+
+  const headObserver = new MutationObserver(scheduleAppearanceResync);
+  const head = document.head || document.documentElement;
+  if (head) headObserver.observe(head, { childList: true });
+
+  window.addEventListener("pagehide", stopObserver, { once: true });
 }

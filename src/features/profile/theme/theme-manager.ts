@@ -181,9 +181,12 @@ export async function applyThemePreset() {
   refreshChipContrasts();
 }
 
-async function applyTheme(theme: "dark" | "light") {
+let lastAppliedTheme: "dark" | "light" | null = null;
+
+export async function applyTheme(theme: "dark" | "light") {
   const isDark = theme === "dark";
   const isV3 = IS_PROFILE_V3;
+  lastAppliedTheme = theme;
   // Only this host's sheets are loaded: v3 pages skip the ~56 KB legacy v2
   // sheet, v2 pages skip the v3 ones.
   const sheets = await getThemeSheets();
@@ -327,6 +330,83 @@ export async function getIsLight(): Promise<boolean> {
 }
 
 let themeManagerInitialized = false;
+let themeManagerReady = false;
+let themeResyncScheduled = false;
+
+function scheduleThemeResync(): void {
+  if (document.hidden || themeResyncScheduled) return;
+  themeResyncScheduled = true;
+  window.setTimeout(() => {
+    themeResyncScheduled = false;
+    if (!document.hidden) void ensureThemeApplied();
+  }, 50);
+}
+
+function bindThemeResync(): void {
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) scheduleThemeResync();
+  });
+  window.addEventListener("pageshow", scheduleThemeResync);
+  window.addEventListener("focus", scheduleThemeResync);
+
+  const root = document.documentElement;
+  if (root) {
+    new MutationObserver(scheduleThemeResync).observe(root, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme"],
+    });
+  }
+  const head = document.head || root;
+  if (head) {
+    new MutationObserver(scheduleThemeResync).observe(head, {
+      childList: true,
+    });
+  }
+}
+
+/**
+ * Self-heal the document theme after Intra re-renders, changes the root
+ * attributes or removes our injected style nodes while the tab is open in the
+ * background. Uses the cached theme state; only re-applies when something is
+ * missing.
+ */
+export async function ensureThemeApplied(): Promise<void> {
+  if (!themeManagerReady) return;
+
+  const expected =
+    lastAppliedTheme ??
+    (sessionStorage.getItem("intra-theme") as "dark" | "light" | null);
+  let needsTheme = false;
+  if (expected) {
+    const root = document.documentElement;
+    const isDark = expected === "dark";
+    if (root.classList.contains("dark") !== isDark) needsTheme = true;
+    if (IS_PROFILE_V3) {
+      if (root.getAttribute("data-theme") !== expected) needsTheme = true;
+      if (!document.getElementById("better-intra-theme-stylesheet")) {
+        needsTheme = true;
+      }
+    } else if (isDark && !document.getElementById("better-intra-theme-stylesheet")) {
+      needsTheme = true;
+    }
+  }
+  if (needsTheme && expected) await applyTheme(expected);
+
+  if (
+    IS_PROFILE_V3 &&
+    !document.getElementById("better-intra-theme-preset")
+  ) {
+    await applyThemePreset();
+  }
+
+  if (
+    appliedLookLogin &&
+    pendingLook &&
+    !document.documentElement.style.getPropertyValue("--primary")
+  ) {
+    reapplyProfileLook();
+  }
+}
 
 export async function initThemeManager() {
   const cachedTheme = sessionStorage.getItem("intra-theme") as
@@ -359,8 +439,11 @@ export async function initThemeManager() {
     stopScheduleTimer();
   }
 
+  themeManagerReady = true;
+
   if (themeManagerInitialized) return;
   themeManagerInitialized = true;
+  bindThemeResync();
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.BETTER_INTRA_THEME) {

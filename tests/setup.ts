@@ -38,5 +38,10 @@ const store = new Map<string, unknown>();
       }),
       clear: vi.fn(async () => store.clear()),
     },
+    onChanged: {
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      hasListener: vi.fn(),
+    },
   },
 };

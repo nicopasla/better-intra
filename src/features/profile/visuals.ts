@@ -970,7 +970,11 @@ export const needsReapply = (urls: VisualUrls) => {
       return true;
     }
   }
-  if (urls?.banner && !hasBackground(banner, urls.banner)) return true;
+  if (urls?.banner) {
+    const style = document.getElementById("ft-banner-style");
+    if (!style || !(style.textContent || "").includes(urls.banner)) return true;
+    if (!hasBackground(banner, urls.banner)) return true;
+  }
   if (urls?.bannerColor && banner) {
     const style = document.getElementById("ft-banner-style");
     const expectedColor = `background-color: ${urls.bannerColor} !important; background-image: none !important;`;
@@ -980,8 +984,13 @@ export const needsReapply = (urls: VisualUrls) => {
     )
       return true;
   }
-  if (urls?.background && !hasBackground(background, urls.background))
-    return true;
+  if (urls?.background) {
+    const style = document.getElementById("ft-bg-style");
+    if (!style || !(style.textContent || "").includes(urls.background)) {
+      return true;
+    }
+    if (!hasBackground(background, urls.background)) return true;
+  }
   if (urls?.backgroundColor && background) {
     const style = document.getElementById("ft-bg-style");
     const expectedColor = `background-color: ${urls.backgroundColor} !important; background-image: none !important;`;
@@ -1355,9 +1364,33 @@ export const updateVisuals = async () => {
   }
 };
 
+/**
+ * Re-applies the cached profile visuals after Intra re-renders the page or
+ * removes the injected style nodes. No storage or network reads: returns false
+ * when nothing has been cached yet so the caller can run a full update.
+ */
+export function resyncVisuals(): boolean {
+  if (
+    !visualCache ||
+    lastPathname !== location.pathname ||
+    document.getElementById("profile-modal-host")
+  ) {
+    return false;
+  }
+  injectCustomStyles();
+  if (!needsReapply(visualCache)) return true;
+  applyImgs(visualCache);
+  lastAppliedUser = lastUser;
+  lastAppliedKey = getVisualKey(visualCache);
+  if (activeLogin) applyProfileLook(activeLogin, visualCache.look ?? null);
+  return true;
+}
+
 let activeLogin: string | null = null;
+let lastPathname: string | null = null;
 
 const runUpdateVisuals = async () => {
+  lastPathname = location.pathname;
   const pathParts = location.pathname.split("/").filter((p) => p);
   injectCustomStyles();
   installHistoryListener();

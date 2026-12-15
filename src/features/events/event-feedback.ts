@@ -4,6 +4,8 @@
  * receiving the submitted values (0–4).
  */
 
+import { scoreTone } from "../../utils/score-tone";
+
 const STYLE_ID = "ft-event-feedback-styles";
 const STARS_CLASS = "ft-stars";
 const STAR_CLASS = "ft-star";
@@ -130,7 +132,7 @@ const CSS = `
 .ft-total-badge.is-mid {
   border-color: color-mix(in srgb, #e0a800 45%, transparent);
   background: color-mix(in srgb, #e0a800 14%, Canvas);
-  color: #b98600;
+  color: #e0a800;
 }
 .ft-total-badge.is-high {
   border-color: color-mix(in srgb, var(--success-color, #5cb85c) 45%, transparent);
@@ -542,9 +544,10 @@ function decorate(): void {
     const ratio = perCriterion ? average / perCriterion : 0;
     totalBadge.hidden = answered.length === 0;
     if (answered.length > 0) {
-      totalBadge.classList.toggle("is-low", ratio <= 0.34);
-      totalBadge.classList.toggle("is-mid", ratio > 0.34 && ratio <= 0.67);
-      totalBadge.classList.toggle("is-high", ratio > 0.67);
+      const tone = scoreTone(ratio);
+      totalBadge.classList.toggle("is-low", tone === "low");
+      totalBadge.classList.toggle("is-mid", tone === "mid");
+      totalBadge.classList.toggle("is-high", tone === "high");
       totalBadge.replaceChildren(
         document.createTextNode(average.toFixed(1)),
         Object.assign(document.createElement("small"), {

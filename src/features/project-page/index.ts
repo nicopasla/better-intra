@@ -11,6 +11,7 @@ import { decorateSummaryFacts } from "./decorators/summary-facts.ts";
 import { decorateMoulinetteResults } from "./decorators/moulinette-tests.ts";
 import { decorateTeamCorrectors } from "./decorators/team-correctors.ts";
 import { decorateTeamFeedback } from "./decorators/team-feedback.ts";
+import { decorateFeedbackRatings } from "./decorators/feedback-ratings.ts";
 import { decorateTeamUsers } from "./decorators/team-users.ts";
 import { initRestoreButton } from "./restore.ts";
 import { initGraphFit } from "./graph/fit.ts";
@@ -42,6 +43,9 @@ function refresh(): void {
     initChartCollapse();
   }
   if (document.querySelector(".corrected-item")) decorateTeamFeedback();
+  if (document.querySelector(".correction-comment-body .feedback-item")) {
+    decorateFeedbackRatings();
+  }
   if (document.querySelector(".correction-comment-item")) {
     decorateMoulinetteResults();
   }

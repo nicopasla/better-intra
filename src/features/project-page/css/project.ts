@@ -1097,6 +1097,38 @@ input[data-git-url] {
   font-weight: 600;
   line-height: 1.4;
 }
+/* Evaluation ratings: same red/yellow/green scale as the event feedback cards. */
+.correction-comment-body .feedback-item {
+  border: 1px solid transparent;
+}
+.correction-comment-body .feedback-item.is-low {
+  border: 1px solid
+    color-mix(in srgb, var(--fail-color, #d8636f) 45%, transparent);
+  background: color-mix(in srgb, var(--fail-color, #d8636f) 12%, transparent);
+  color: var(--fail-color, #d8636f);
+}
+.correction-comment-body .feedback-item.is-mid {
+  border: 1px solid color-mix(in srgb, #e0a800 45%, transparent);
+  background: color-mix(in srgb, #e0a800 12%, transparent);
+  color: #e0a800;
+}
+.correction-comment-body .feedback-item.is-high {
+  border: 1px solid
+    color-mix(in srgb, var(--success-color, #5cb85c) 45%, transparent);
+  background: color-mix(in srgb, var(--success-color, #5cb85c) 12%, transparent);
+  color: var(--success-color, #5cb85c);
+}
+.correction-comment-body .feedback-item.is-low .text-success,
+.correction-comment-body .feedback-item.is-mid .text-success,
+.correction-comment-body .feedback-item.is-high .text-success,
+.correction-comment-body .feedback-item.is-low .text-danger,
+.correction-comment-body .feedback-item.is-mid .text-danger,
+.correction-comment-body .feedback-item.is-high .text-danger,
+.correction-comment-body .feedback-item.is-low .iconf-star-9,
+.correction-comment-body .feedback-item.is-mid .iconf-star-9,
+.correction-comment-body .feedback-item.is-high .iconf-star-9 {
+  color: inherit !important;
+}
 
 /* Keywords / Skills under the description: the <br>-separated words are turned
    into chips by the skill-chips decorator. */

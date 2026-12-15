@@ -4,6 +4,8 @@
  * language of the projects/feedback pages.
  */
 
+import { scoreTone } from "../../utils/score-tone";
+
 const STYLE_ID = "ft-event-marks-styles";
 
 const CSS = `
@@ -182,7 +184,7 @@ h2 {
   background: color-mix(in srgb, #e0a800 14%, Canvas);
 }
 .table-list--list .h3.is-mid .text-success {
-  color: #b98600 !important;
+  color: #e0a800 !important;
 }
 .table-list--list .h3.is-high {
   border-color: color-mix(in srgb, var(--success-color, #5cb85c) 45%, transparent);
@@ -351,20 +353,30 @@ h2 {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.ft-pp-eval-ratings .ft-pp-eval-score.is-low {
-  border-color: color-mix(in srgb, var(--fail-color, #d8636f) 45%, transparent);
+.ft-pp-eval-ratings .feedback-item.is-low {
+  border: 1px solid
+    color-mix(in srgb, var(--fail-color, #d8636f) 45%, transparent);
   background: color-mix(in srgb, var(--fail-color, #d8636f) 12%, transparent);
   color: var(--fail-color, #d8636f);
 }
-.ft-pp-eval-ratings .ft-pp-eval-score.is-mid {
-  border-color: color-mix(in srgb, #e0a800 45%, transparent);
+.ft-pp-eval-ratings .feedback-item.is-mid {
+  border: 1px solid color-mix(in srgb, #e0a800 45%, transparent);
   background: color-mix(in srgb, #e0a800 12%, transparent);
-  color: #b98600;
+  color: #e0a800;
 }
-.ft-pp-eval-ratings .ft-pp-eval-score.is-high {
-  border-color: color-mix(in srgb, var(--success-color, #5cb85c) 45%, transparent);
+.ft-pp-eval-ratings .feedback-item.is-high {
+  border: 1px solid
+    color-mix(in srgb, var(--success-color, #5cb85c) 45%, transparent);
   background: color-mix(in srgb, var(--success-color, #5cb85c) 12%, transparent);
   color: var(--success-color, #5cb85c);
+}
+.ft-pp-eval-ratings .feedback-item.is-low .text-success,
+.ft-pp-eval-ratings .feedback-item.is-mid .text-success,
+.ft-pp-eval-ratings .feedback-item.is-high .text-success,
+.ft-pp-eval-ratings .feedback-item.is-low .text-danger,
+.ft-pp-eval-ratings .feedback-item.is-mid .text-danger,
+.ft-pp-eval-ratings .feedback-item.is-high .text-danger {
+  color: inherit !important;
 }
 
 /* The chips live inside Intra's own flex wrapper: space them there. */
@@ -626,11 +638,10 @@ function redesignRows(): void {
       const makeScore = (valueText: string, maxText: string): HTMLElement => {
         const value = Number(valueText);
         const max = Number(maxText) || 5;
-        const ratio = value / max;
         const score = document.createElement("span");
-        score.className = `feedback-item ft-pp-eval-score${
-          ratio <= 0.34 ? " is-low" : ratio <= 0.67 ? " is-mid" : " is-high"
-        }`;
+        score.className = `feedback-item ft-pp-eval-score is-${scoreTone(
+          value / max,
+        )}`;
         score.textContent = `${valueText} / ${maxText}`;
         score.setAttribute(
           "data-original-title",
@@ -660,6 +671,14 @@ function redesignRows(): void {
           rating.replaceWith(makeScore(String(stars), "5"));
         } else {
           rating.classList.add("feedback-item");
+          const valueMatch = rating
+            .querySelector(".text-success, .text-danger")
+            ?.textContent?.match(/([\d.]+)\s*\/\s*([\d.]+)/);
+          if (valueMatch) {
+            const ratio =
+              Number(valueMatch[1]) / (Number(valueMatch[2]) || 5);
+            rating.classList.add(`is-${scoreTone(ratio)}`);
+          }
         }
       }
 
@@ -689,8 +708,8 @@ function styleTotals(): void {
     if (!match) continue;
     const ratio = Number(match[1]) / Number(match[2] || 1);
     header.classList.toggle("is-low", ratio <= 0.34);
-    header.classList.toggle("is-mid", ratio > 0.34 && ratio <= 0.67);
-    header.classList.toggle("is-high", ratio > 0.67);
+    header.classList.toggle("is-mid", ratio > 0.34 && ratio <= 0.75);
+    header.classList.toggle("is-high", ratio > 0.75);
   }
 }
 

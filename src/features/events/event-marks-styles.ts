@@ -118,6 +118,15 @@ h2 {
   color: var(--success-color, #5cb85c) !important;
   font-size: 0.82rem;
 }
+.topic-item .is-low .iconf-star-9 {
+  color: var(--fail-color, #d8636f) !important;
+}
+.topic-item .is-mid .iconf-star-9 {
+  color: #e0a800 !important;
+}
+.topic-item .is-high .iconf-star-9 {
+  color: var(--success-color, #5cb85c) !important;
+}
 .topic-item .icon-bubble-comment-1 {
   opacity: 0.6;
 }
@@ -126,6 +135,18 @@ h2 {
   font-size: 0.82rem;
   font-weight: 700;
   white-space: nowrap;
+}
+.topic-item .text-success.is-low,
+.topic-item .text-danger.is-low {
+  color: var(--fail-color, #d8636f) !important;
+}
+.topic-item .text-success.is-mid,
+.topic-item .text-danger.is-mid {
+  color: #e0a800 !important;
+}
+.topic-item .text-success.is-high,
+.topic-item .text-danger.is-high {
+  color: var(--success-color, #5cb85c) !important;
 }
 
 /* Single event page (#scales-list-container): header + feedback cards. */
@@ -696,6 +717,47 @@ function redesignRows(): void {
   }
 }
 
+/** Color an element's tone classes from a "X / Y" score. */
+function applyTone(element: HTMLElement, ratio: number): void {
+  const tone = scoreTone(ratio);
+  element.classList.toggle("is-low", tone === "low");
+  element.classList.toggle("is-mid", tone === "mid");
+  element.classList.toggle("is-high", tone === "high");
+}
+
+/** Color the event marks list rows' stars and score by their rating. */
+function styleMarksListRatings(): void {
+  for (const item of document.querySelectorAll<HTMLElement>(
+    ".topic-item:has(> header)",
+  )) {
+    const rating = [...item.querySelectorAll<HTMLElement>("span")].find(
+      (span) => {
+        const label =
+          span.getAttribute("data-original-title") ??
+          span.getAttribute("title") ??
+          "";
+        return /([\d.]+)\s*\/\s*([\d.]+)/.test(label);
+      },
+    );
+    if (!rating) continue;
+    const label =
+      rating.getAttribute("data-original-title") ??
+      rating.getAttribute("title") ??
+      "";
+    const match = label.match(/([\d.]+)\s*\/\s*([\d.]+)/);
+    if (!match) continue;
+    const ratio = Number(match[1]) / (Number(match[2]) || 5);
+    applyTone(rating, ratio);
+
+    const score = [...item.querySelectorAll<HTMLElement>(
+      ".text-success, .text-danger",
+    )].find((el) =>
+      /([\d.]+)\s*\/\s*([\d.]+)/.test(el.textContent ?? ""),
+    );
+    if (score) applyTone(score, ratio);
+  }
+}
+
 /** Turn the event's star header into a total badge. */
 function styleTotals(): void {
   for (const header of document.querySelectorAll<HTMLElement>(
@@ -706,10 +768,7 @@ function styleTotals(): void {
     const value = header.querySelector(".text-success")?.textContent ?? "";
     const match = value.match(/([\d.]+)\s*\/\s*([\d.]+)/);
     if (!match) continue;
-    const ratio = Number(match[1]) / Number(match[2] || 1);
-    header.classList.toggle("is-low", ratio <= 0.34);
-    header.classList.toggle("is-mid", ratio > 0.34 && ratio <= 0.75);
-    header.classList.toggle("is-high", ratio > 0.75);
+    applyTone(header, Number(match[1]) / (Number(match[2]) || 1));
   }
 }
 
@@ -724,6 +783,7 @@ export function initEventMarksStyles(): boolean {
   wrapNotes();
   attachComments();
   redesignRows();
+  styleMarksListRatings();
   styleTotals();
   console.info(
     "[ft-marks] styled",

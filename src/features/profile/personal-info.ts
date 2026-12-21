@@ -101,6 +101,21 @@ export async function initShortcutButtons() {
 
   const style = document.createElement("style");
   style.textContent = `
+    [data-ft-shortcuts] {
+      flex-wrap: wrap !important;
+    }
+    [data-ft-shortcuts].ft-shortcuts-column {
+      flex-direction: column !important;
+      align-items: center !important;
+    }
+    [data-ft-shortcuts].ft-shortcuts-column > div {
+      width: 100%;
+    }
+    [data-ft-shortcuts].ft-shortcuts-column a {
+      width: 100%;
+      justify-content: center;
+      box-sizing: border-box;
+    }
     [data-ft-shortcuts] a {
       border: 3px solid var(--user-color, hsl(var(--legacy-main))) !important;
       border-radius: 0.5rem;
@@ -119,8 +134,66 @@ export async function initShortcutButtons() {
       fill: currentColor !important;
       stroke: currentColor !important;
     }
+    [data-ft-shortcuts].ft-shortcuts-icons a span {
+      display: none !important;
+    }
   `;
   container.appendChild(style);
+
+  const labelWidths = new WeakMap<Element, number>();
+  const fitShortcuts = () => {
+    const items = Array.from(container.children).filter(
+      (el): el is HTMLElement =>
+        el instanceof HTMLElement && el.tagName === "DIV",
+    );
+    let iconWidth = 0;
+    let labelWidth = 0;
+    for (const item of items) {
+      const itemStyle = getComputedStyle(item);
+      const link = item.querySelector<HTMLElement>("a");
+      let width =
+        (parseFloat(itemStyle.paddingLeft) || 0) +
+        (parseFloat(itemStyle.paddingRight) || 0);
+      if (link) {
+        const cs = getComputedStyle(link);
+        width +=
+          (parseFloat(cs.paddingLeft) || 0) +
+          (parseFloat(cs.paddingRight) || 0) +
+          (parseFloat(cs.borderLeftWidth) || 0) +
+          (parseFloat(cs.borderRightWidth) || 0) +
+          (parseFloat(cs.gap) || 0);
+        const svg = link.querySelector("svg");
+        if (svg) width += svg.getBoundingClientRect().width;
+        const span = link.querySelector("span");
+        if (span) {
+          let spanWidth = labelWidths.get(span);
+          if (spanWidth === undefined && getComputedStyle(span).display !== "none") {
+            const range = document.createRange();
+            range.selectNodeContents(span);
+            spanWidth = range.getBoundingClientRect().width;
+            if (spanWidth > 0) labelWidths.set(span, spanWidth);
+          }
+          labelWidth += spanWidth ?? 0;
+        }
+      }
+      iconWidth += width;
+    }
+    const rect = container.getBoundingClientRect();
+    const visibleWidth =
+      typeof window !== "undefined" ? window.innerWidth - rect.left : rect.width;
+    const available = Math.max(
+      0,
+      Math.min(container.clientWidth, visibleWidth),
+    );
+    const withLabels = iconWidth + labelWidth;
+    const pushedOffScreen =
+      typeof window !== "undefined" && rect.right > window.innerWidth + 1;
+    const hideLabels =
+      pushedOffScreen || (available > 0 && withLabels > available + 1);
+    const stack = hideLabels && iconWidth > available + 1;
+    container.classList.toggle("ft-shortcuts-icons", hideLabels);
+    container.classList.toggle("ft-shortcuts-column", stack);
+  };
 
   const makeButton = (
     href: string,
@@ -174,4 +247,15 @@ export async function initShortcutButtons() {
     "Settings",
     openNewTab,
   );
+
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(fitShortcuts);
+    observer.observe(container);
+    if (container.parentElement) observer.observe(container.parentElement);
+  }
+  window.addEventListener("resize", fitShortcuts, { passive: true });
+  fitShortcuts();
+  if (typeof requestAnimationFrame !== "undefined") {
+    requestAnimationFrame(fitShortcuts);
+  }
 }

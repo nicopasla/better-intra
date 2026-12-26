@@ -147,6 +147,140 @@ async function openStudentsDialogImpl() {
   let searchTimeout: number | null = null;
   let sentinelObserver: IntersectionObserver | null = null;
   let isMaximized = false;
+  let disposed = false;
+  let requestSeq = 0;
+  let resetInFlight = false;
+  let stale = false;
+  let refreshing = false;
+  let refreshError = false;
+  let loadMoreError = false;
+  /** The worker is still filling the cache; rows are a partial snapshot. */
+  let partial = false;
+
+  let activeController: AbortController | null = null;
+  let pollTimer: number | null = null;
+  let pollController: AbortController | null = null;
+  let pollGeneration = 0;
+  let pollDelay = 2000;
+  let pollFailures = 0;
+
+  const stopPollTimer = () => {
+    if (pollTimer !== null) {
+      window.clearTimeout(pollTimer);
+      pollTimer = null;
+    }
+  };
+
+  const cancelPoll = () => {
+    stopPollTimer();
+    pollController?.abort();
+    pollController = null;
+  };
+
+  const bumpPollGeneration = () => {
+    pollGeneration++;
+    pollDelay = 2000;
+    pollFailures = 0;
+    cancelPoll();
+  };
+
+  const scheduleRefreshPoll = (generation = pollGeneration) => {
+    if (disposed || pollTimer !== null) return;
+    pollTimer = window.setTimeout(() => {
+      pollTimer = null;
+      void pollBackgroundRefresh(generation);
+    }, pollDelay);
+  };
+
+  const pollBackgroundRefresh = async (generation: number): Promise<void> => {
+    if (disposed || generation !== pollGeneration) return;
+    if (document.hidden) {
+      pollDelay = 5000;
+      scheduleRefreshPoll(generation);
+      return;
+    }
+    if (loading || resetInFlight || loadingMore) {
+      scheduleRefreshPoll(generation);
+      return;
+    }
+
+    pollController?.abort();
+    const controller = new AbortController();
+    pollController = controller;
+    const limit = Math.min(
+      100,
+      Math.max(INITIAL_VISIBLE_COUNT, entries.length || INITIAL_VISIBLE_COUNT),
+    );
+    const res = await fetchStudentsPage(
+      {
+        offset: 0,
+        limit,
+        sort: sortField,
+        dir: sortField === "name" ? nameDir : dateDir,
+        filter,
+        poolIntake,
+        poolYear,
+        query,
+      },
+      { signal: controller.signal },
+    );
+    if (disposed || generation !== pollGeneration || controller.signal.aborted)
+      return;
+    if (pollController === controller) pollController = null;
+    if (loading || resetInFlight || loadingMore || entries.length > limit) {
+      scheduleRefreshPoll(generation);
+      return;
+    }
+
+    if (res?.unauthorized) {
+      entries = [];
+      lastFetched = 0;
+      authError = true;
+      baseTotal = 0;
+      filteredTotal = 0;
+      activeCount = 0;
+      stale = false;
+      refreshing = false;
+      refreshError = false;
+      partial = false;
+      rerender();
+      return;
+    }
+    if (!res?.data) {
+      pollFailures++;
+      if (pollFailures >= 3) {
+        refreshing = false;
+        refreshError = true;
+        stale = entries.length > 0;
+        rerender();
+        return;
+      }
+      pollDelay = Math.min(5000, pollDelay + 1000);
+      scheduleRefreshPoll(generation);
+      return;
+    }
+
+    const page = res.data;
+    entries = page.data ?? [];
+    baseTotal = page.total ?? entries.length;
+    filteredTotal = page.filtered ?? entries.length;
+    activeCount = page.active ?? 0;
+    if (page.options) filterOptions = page.options;
+    lastFetched = page.cached_at || 0;
+    stale = Boolean(page.stale);
+    refreshing = Boolean(page.refreshing);
+    refreshError = Boolean(page.refresh_failed);
+    partial = Boolean(page.partial);
+    loadMoreError = false;
+    pollFailures = 0;
+    if (refreshing) {
+      pollDelay = Math.min(5000, pollDelay + 1000);
+      scheduleRefreshPoll(generation);
+    } else {
+      pollDelay = 2000;
+    }
+    rerender();
+  };
 
   const dialog = Object.assign(document.createElement("dialog"), {
     id: "students-dialog",
@@ -183,6 +317,10 @@ async function openStudentsDialogImpl() {
   });
 
   const close = () => {
+    disposed = true;
+    activeController?.abort();
+    activeController = null;
+    bumpPollGeneration();
     hideFloatingTooltip();
     if (tooltipShowTimer !== null) window.clearTimeout(tooltipShowTimer);
     if (sentinelObserver) {
@@ -232,27 +370,68 @@ async function openStudentsDialogImpl() {
     if (dd) dd.open = false;
   });
 
-  const loadStudentsPage = async (reset: boolean) => {
+  const loadStudentsPage = async (
+    reset: boolean,
+    forceRefresh = false,
+  ): Promise<void> => {
+    if (!reset) {
+      if (
+        loadingMore ||
+        resetInFlight ||
+        loadMoreError ||
+        entries.length >= filteredTotal
+      )
+        return;
+    }
+    if (reset && searchTimeout !== null) {
+      window.clearTimeout(searchTimeout);
+      searchTimeout = null;
+    }
+    const requestId = ++requestSeq;
+    let controller: AbortController;
+
     if (reset) {
-      loading = true;
+      bumpPollGeneration();
+      activeController?.abort();
+      controller = new AbortController();
+      activeController = controller;
+      resetInFlight = true;
       authError = false;
+      loadMoreError = false;
+      refreshError = false;
+      stale = false;
+      refreshing = false;
+      partial = false;
+      loading = true;
       rerender();
     } else {
-      if (loadingMore || entries.length >= filteredTotal) return;
       loadingMore = true;
+      loadMoreError = false;
+      activeController?.abort();
+      controller = new AbortController();
+      activeController = controller;
       rerender();
     }
 
-    const res = await fetchStudentsPage({
-      offset: reset ? 0 : entries.length,
-      limit: INITIAL_VISIBLE_COUNT,
-      sort: sortField,
-      dir: sortField === "name" ? nameDir : dateDir,
-      filter,
-      poolIntake,
-      poolYear,
-      query,
-    });
+    const res = await fetchStudentsPage(
+      {
+        offset: reset ? 0 : entries.length,
+        limit: INITIAL_VISIBLE_COUNT,
+        sort: sortField,
+        dir: sortField === "name" ? nameDir : dateDir,
+        filter,
+        poolIntake,
+        poolYear,
+        query,
+      },
+      { signal: controller.signal, forceRefresh },
+    );
+    if (disposed || requestId !== requestSeq) return;
+    if (activeController === controller) activeController = null;
+
+    loading = false;
+    loadingMore = false;
+    resetInFlight = false;
 
     if (res?.unauthorized) {
       entries = [];
@@ -261,15 +440,27 @@ async function openStudentsDialogImpl() {
       baseTotal = 0;
       filteredTotal = 0;
       activeCount = 0;
+      stale = false;
+      refreshing = false;
+      refreshError = false;
+      partial = false;
+      loadMoreError = false;
     } else if (res?.data) {
-      const page = res.data.data || [];
-      entries = reset ? page : [...entries, ...page];
-      baseTotal = res.data.total ?? entries.length;
-      filteredTotal = res.data.filtered ?? entries.length;
-      activeCount = res.data.active ?? 0;
-      if (res.data.options) filterOptions = res.data.options;
-      lastFetched = res.data.cached_at || 0;
+      const page = res.data;
+      const rows = page.data || [];
+      entries = reset ? rows : [...entries, ...rows];
+      baseTotal = page.total ?? entries.length;
+      filteredTotal = page.filtered ?? entries.length;
+      activeCount = page.active ?? 0;
+      if (page.options) filterOptions = page.options;
+      lastFetched = page.cached_at || 0;
+      stale = Boolean(page.stale);
+      refreshing = Boolean(page.refreshing);
+      refreshError = Boolean(page.refresh_failed);
+      partial = Boolean(page.partial);
+      loadMoreError = false;
       if (reset) visibleCount = INITIAL_VISIBLE_COUNT;
+      if (refreshing) scheduleRefreshPoll();
     } else if (reset) {
       entries = [];
       lastFetched = 0;
@@ -277,12 +468,15 @@ async function openStudentsDialogImpl() {
       filteredTotal = 0;
       activeCount = 0;
       filterOptions = null;
+      stale = false;
+      refreshing = false;
+      refreshError = true;
+      partial = false;
+      loadMoreError = false;
     } else {
-      filteredTotal = entries.length;
+      loadMoreError = true;
     }
 
-    loading = false;
-    loadingMore = false;
     rerender();
   };
 
@@ -291,10 +485,13 @@ async function openStudentsDialogImpl() {
       await loadStudentsPage(true);
       return;
     }
+    const requestId = ++requestSeq;
+    resetInFlight = false;
     loading = true;
     authError = false;
     rerender();
     const res = await fetchFutureStudents();
+    if (disposed || requestId !== requestSeq) return;
     if (res?.unauthorized) {
       entries = [];
       lastFetched = 0;
@@ -346,7 +543,23 @@ async function openStudentsDialogImpl() {
       query = value;
       visibleCount = INITIAL_VISIBLE_COUNT;
       if (searchTimeout !== null) window.clearTimeout(searchTimeout);
+      requestSeq++;
+      activeController?.abort();
+      activeController = null;
+      bumpPollGeneration();
+      if (tab === "students") {
+        loading = true;
+        resetInFlight = true;
+        authError = false;
+        loadMoreError = false;
+        refreshError = false;
+        stale = false;
+        refreshing = false;
+        partial = false;
+        rerender();
+      }
       searchTimeout = window.setTimeout(() => {
+        searchTimeout = null;
         if (tab === "students") {
           void loadStudentsPage(true);
           return;
@@ -355,7 +568,14 @@ async function openStudentsDialogImpl() {
       }, 150);
     },
     onLoadMore: () => {
-      if (tab === "students") void loadStudentsPage(false);
+      if (tab === "students" && !loadMoreError) void loadStudentsPage(false);
+    },
+    onRetryLoadMore: () => {
+      loadMoreError = false;
+      void loadStudentsPage(false);
+    },
+    onRetry: () => {
+      void loadStudentsPage(true, true);
     },
     onPoolIntake: (value) => {
       const intakes =
@@ -424,9 +644,15 @@ async function openStudentsDialogImpl() {
     filterOptions,
     currentYear,
     isMaximized,
+    stale,
+    refreshing,
+    refreshError,
+    loadMoreError,
+    partial,
   });
 
   const rerender = () => {
+    if (disposed) return;
     render(renderStudentsDialogTemplate(buildState(), handlers), shadow);
     adoptShadowStyles(shadow);
 

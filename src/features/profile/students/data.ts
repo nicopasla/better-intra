@@ -3,7 +3,7 @@ import { workerFetch } from "../../../utils/worker.ts";
 import { hashLogin } from "../../../utils/crypto.ts";
 
 
-export const INITIAL_VISIBLE_COUNT = 60;
+export const INITIAL_VISIBLE_COUNT = 30;
 export const WINDOW_STEP = 90;
 
 export type SortField = "name" | "date";
@@ -48,6 +48,20 @@ export interface StudentsPageResponse {
   limit?: number;
   options?: StudentsFilterOptions;
   data?: StudentEntry[];
+  /** The worker served the last full cache while refreshing in the background. */
+  stale?: boolean;
+  /** A background refresh is running (or waiting for its first result). */
+  refreshing?: boolean;
+  /** The last background refresh failed; keep showing the cached data. */
+  refresh_failed?: boolean;
+  /** The cache is still being filled; these rows are a partial snapshot. */
+  partial?: boolean;
+}
+
+export interface StudentsPageRequestOptions {
+  signal?: AbortSignal;
+  /** Bypass the worker's failed-refresh cooldown on an explicit Retry. */
+  forceRefresh?: boolean;
 }
 
 export interface StudentsPageParams {
@@ -293,7 +307,10 @@ export async function fetchStudents(): Promise<{
   return fetchEndpoint(new URLSearchParams());
 }
 
-export async function fetchStudentsPage(params: StudentsPageParams): Promise<{
+export async function fetchStudentsPage(
+  params: StudentsPageParams,
+  options: StudentsPageRequestOptions = {},
+): Promise<{
   data?: StudentsPageResponse;
   unauthorized?: boolean;
 } | null> {
@@ -318,8 +335,12 @@ export async function fetchStudentsPage(params: StudentsPageParams): Promise<{
       search.set("pool_year", String(params.poolYear));
     }
     if (params.query.trim()) search.set("q", params.query.trim());
+    if (options.forceRefresh) search.set("refresh", "1");
 
-    const res = await workerFetch(`/api/v1/students?${search}`, { token });
+    const res = await workerFetch(`/api/v1/students?${search}`, {
+      token,
+      signal: options.signal,
+    });
     if (res.status === 401) return { unauthorized: true };
     if (!res.ok) return null;
     return { data: (await res.json()) as StudentsPageResponse };

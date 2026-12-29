@@ -274,7 +274,7 @@ function renderFriendRow(
           style="color:color-mix(in oklab, var(--color-primary) 75%, var(--color-base-content));background-color:color-mix(in oklab, var(--color-primary) 10%, transparent);border-radius:0.75rem;height:auto;padding-block:0.15rem;font-weight:600;"
         >
           <span
-            class="w-4 h-4 shrink-0 opacity-70 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+            class="w-4 h-4 shrink-0 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
             >${unsafeHTML(svgIcon(RANKING_SVG))}</span
           >
           <span class="text-xs font-semibold opacity-70">Level</span>
@@ -289,7 +289,7 @@ function renderFriendRow(
             style="color:color-mix(in oklab, var(--color-warning) 75%, var(--color-base-content));border:3px solid color-mix(in oklab, var(--color-warning) 45%, transparent);background-color:color-mix(in oklab, var(--color-warning) 10%, transparent);border-radius:0.75rem;height:auto;padding-block:0.15rem;font-weight:600;"
           >
             <span
-              class="w-4 h-4 shrink-0 opacity-70 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+              class="w-4 h-4 shrink-0 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
               >${unsafeHTML(svgIcon(WALLET_SVG))}</span
             >
             <span class="text-xs font-semibold opacity-70">Wallet</span>
@@ -301,7 +301,7 @@ function renderFriendRow(
             style="color:color-mix(in oklab, var(--color-info) 75%, var(--color-base-content));border:3px solid color-mix(in oklab, var(--color-info) 45%, transparent);background-color:color-mix(in oklab, var(--color-info) 10%, transparent);border-radius:0.75rem;height:auto;padding-block:0.15rem;font-weight:600;"
           >
             <span
-              class="w-4 h-4 shrink-0 opacity-70 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+              class="w-4 h-4 shrink-0 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
               >${unsafeHTML(svgIcon(EVAL_SVG))}</span
             >
             <span class="text-xs font-semibold opacity-70">Ev.P</span>

@@ -1,3 +1,4 @@
+import LOG_OUT_SVG from "../../assets/svg/log-out.svg?raw";
 import { setLocallyDisabled } from "../beta/features.ts";
 
 /**
@@ -35,20 +36,23 @@ function injectStyles(): void {
   opacity: 1;
   transform: translateY(-1px);
 }
+.ft-beta-toggle--green {
+  background: #1f9d55;
+  border-color: rgba(255, 255, 255, 0.24);
+}
 .ft-beta-toggle--danger {
   background: #d8636f;
   border-color: rgba(255, 255, 255, 0.24);
 }
-.ft-beta-badge {
-  padding: 2px 7px;
-  border-radius: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  background: rgba(0, 0, 0, 0.2);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  line-height: 1.3;
+.ft-beta-icon {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.ft-beta-icon svg {
+  width: 100%;
+  height: 100%;
 }
 .ft-beta-toggle:hover {
   opacity: 1;
@@ -58,31 +62,50 @@ function injectStyles(): void {
 body.modal-open .ft-beta-toggle {
   display: none;
 }
+/* Classic Friends widget (floating FAB) sits bottom-right: sit to the left
+   of it, vertically centred, instead of covering the Friends button. */
+body:has(#friends-widget-host:not([data-ft-rail])) .ft-beta-toggle {
+  bottom: clamp(30px, calc(3vw + 6px), 42px);
+  right: calc(24px + clamp(48px, 6vw, 72px) + 12px);
+}
+@media (max-width: 520px) {
+  body:has(#friends-widget-host:not([data-ft-rail])) .ft-beta-toggle {
+    bottom: 22px;
+    right: calc(16px + clamp(48px, 6vw, 72px) + 12px);
+  }
+}
 `;
   (document.head || document.documentElement).appendChild(style);
+}
+
+function parseSvg(raw: string): SVGElement {
+  const doc = new DOMParser().parseFromString(raw, "image/svg+xml");
+  return document.importNode(doc.documentElement, true) as unknown as SVGElement;
 }
 
 function makeButton(
   id: string,
   label: string,
   title: string,
-  opts: { danger?: boolean; badge?: boolean } = {},
+  opts: { green?: boolean; danger?: boolean; icon?: string } = {},
 ): HTMLButtonElement {
   injectStyles();
   const button = document.createElement("button");
   button.id = id;
   button.type = "button";
-  button.className = `ft-beta-toggle${opts.danger ? " ft-beta-toggle--danger" : ""}`;
+  button.className = `ft-beta-toggle${opts.danger ? " ft-beta-toggle--danger" : opts.green ? " ft-beta-toggle--green" : ""}`;
   button.title = title;
-  if (opts.badge) {
-    const badge = document.createElement("span");
-    badge.className = "ft-beta-badge";
-    badge.textContent = "beta";
-    button.appendChild(badge);
+  if (opts.icon) {
+    const icon = document.createElement("span");
+    icon.className = "ft-beta-icon";
+    icon.appendChild(parseSvg(opts.icon));
+    button.appendChild(icon);
   }
-  const text = document.createElement("span");
-  text.textContent = label;
-  button.appendChild(text);
+  if (label) {
+    const text = document.createElement("span");
+    text.textContent = label;
+    button.appendChild(text);
+  }
   return button;
 }
 
@@ -116,9 +139,9 @@ export function initRestoreButton(): void {
     existing ??
     makeButton(
       "ft-beta-restore",
-      "↩ Original page",
-      "Restore Intra's original pages on this device",
-      { danger: true, badge: true },
+      "Beta",
+      "Leave the Better Intra v2 beta on this device",
+      { danger: true, icon: LOG_OUT_SVG },
     );
   if (!existing) {
     button.addEventListener("click", () => {
@@ -145,6 +168,7 @@ export function initEnableButton(): void {
       "ft-beta-enable",
       "Beta",
       "Enable the Better Intra v2 beta on this device",
+      { green: true },
     );
   if (!existing) {
     button.addEventListener("click", () => {

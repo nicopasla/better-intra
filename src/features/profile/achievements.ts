@@ -14,6 +14,8 @@ import {
 import { INTRA_FONT } from "../logtime/constants.ts";
 import CHECK_CIRCLE_SVG from "../../assets/svg/check-circle.svg?raw";
 import TROPHY_SVG from "../../assets/svg/trophy.svg?raw";
+import { isBetaV2Active } from "../beta/features.ts";
+import { ensureDocumentStyle } from "../../utils/style.ts";
 
 interface Achievement {
   name: string;
@@ -28,8 +30,133 @@ export type AchievementIcon =
   | { kind: "inline"; markup: string }
   | { kind: "url"; url: string };
 
+
+const STYLE_ID = "ft-achievements-card-style";
+
+function injectAchievementCardStyles(): void {
+  const CSS = `
+    .ft-ach-outer { overflow: hidden !important; }
+    .ft-ach-card {
+      height: 100%;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      gap: 8px;
+      overflow: hidden;
+    }
+    .ft-ach-header {
+      flex: none !important;
+      margin-bottom: 0 !important;
+      padding-bottom: 8px;
+      gap: 10px !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+    }
+    .ft-ach-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 2.25rem;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid hsl(var(--primary, 199 89% 48%));
+      background-color: color-mix(
+        in oklab,
+        hsl(var(--primary, 199 89% 48%)) 8%,
+        transparent
+      );
+      color: inherit !important;
+      font-size: 0.8125rem !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.04em;
+    }
+    .ft-ach-actions {
+      gap: 6px !important;
+      margin-left: auto !important;
+      justify-content: flex-end;
+      align-items: center !important;
+    }
+    .ft-ach-actions > a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.25rem;
+      padding: 0 12px !important;
+      border-radius: 10px !important;
+      border: 1px solid color-mix(in srgb, currentColor 16%, transparent) !important;
+      background-color: color-mix(in srgb, currentColor 5%, transparent) !important;
+      color: inherit !important;
+      font-size: 0.8125rem !important;
+      font-weight: 600 !important;
+      line-height: 1.2 !important;
+      letter-spacing: 0;
+      text-transform: none !important;
+    }
+    .ft-ach-actions > a:hover {
+      background-color: color-mix(in srgb, currentColor 12%, transparent) !important;
+      opacity: 1 !important;
+    }
+    .ft-ach-card > .h-full,
+    .ft-ach-scroll {
+      flex: 1 1 auto;
+      height: auto !important;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-right: 14px;
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
+    }
+    .ft-ach-card #ft-achievements-injected > .grid {
+      gap: 8px !important;
+      margin-top: 0 !important;
+    }
+    .ft-ach-card #ft-achievements-injected > .grid > div {
+      border: 1px solid color-mix(in srgb, currentColor 14%, transparent) !important;
+      border-radius: 10px !important;
+      background-color: color-mix(in srgb, currentColor 3%, transparent) !important;
+      height: auto !important;
+      min-height: 5.5rem;
+      overflow: hidden;
+    }
+    .ft-ach-card #ft-achievements-injected > .grid > div > div:last-child {
+      background-color: color-mix(in srgb, currentColor 6%, transparent) !important;
+    }
+    .ft-ach-card #ft-achievements-injected .text-neutral-400 {
+      color: inherit !important;
+      opacity: 0.55;
+    }
+  `;
+  const existing = document.getElementById(STYLE_ID);
+  if (existing) existing.textContent = CSS;
+  else ensureDocumentStyle(STYLE_ID, CSS);
+}
+
+function tagAchievementCard(card: HTMLElement): void {
+  const inner = card.querySelector<HTMLElement>(
+    ".flex.flex-col.w-full.h-full",
+  );
+  if (!inner) return;
+  const outer =
+    card.closest<HTMLElement>(".bg-white.md\\:h-96") ?? card;
+  outer.classList.add("ft-ach-outer");
+  inner.classList.add("ft-ach-card");
+  const header = inner.firstElementChild;
+  if (header instanceof HTMLElement) {
+    header.classList.add("ft-ach-header");
+    const title = header.firstElementChild;
+    if (title instanceof HTMLElement) title.classList.add("ft-ach-title");
+    const actions = header.children[1];
+    if (actions instanceof HTMLElement) actions.classList.add("ft-ach-actions");
+  }
+  const scroll = inner.children[1];
+  if (scroll instanceof HTMLElement) scroll.classList.add("ft-ach-scroll");
+}
+
 const INJECTED_ID = "ft-achievements-injected";
 let achievementsInitialized = false;
+let betaV2Active = false;
 let lastInjectedLogin: string | null = null;
 
 /** The intrapy API returns `svg` either as markup or as a URL, sometimes
@@ -130,12 +257,11 @@ function findCard(): HTMLElement | null {
   for (const card of document.querySelectorAll<HTMLElement>(
     ".bg-white.md\\:h-96",
   )) {
-    if (
-      card
-        .querySelector("[class*='uppercase']")
-        ?.textContent?.trim()
-        .toUpperCase() === "LAST ACHIEVEMENTS"
-    )
+    const label = card
+      .querySelector("[class*='uppercase']")
+      ?.textContent?.trim()
+      .toUpperCase();
+    if (label === "LAST ACHIEVEMENTS" || label === "ACHIEVEMENTS")
       return card;
   }
   return null;
@@ -233,6 +359,20 @@ function inject(achievements: Achievement[], token: string) {
     return;
   }
 
+  if (betaV2Active) {
+    injectAchievementCardStyles();
+    tagAchievementCard(card);
+    const titleEl = card.querySelector<HTMLElement>(
+      ".font-bold.text-black.uppercase.text-sm",
+    );
+    if (
+      titleEl &&
+      titleEl.textContent?.trim().toUpperCase() === "LAST ACHIEVEMENTS"
+    ) {
+      titleEl.textContent = "Achievements";
+    }
+  }
+
   const grid = card.querySelector<HTMLElement>(
     ":scope .h-full .grid, :scope .grid",
   );
@@ -295,6 +435,7 @@ export async function initAchievements() {
   )
     return;
 
+  betaV2Active = await isBetaV2Active();
   const pageLogin = getLoginFromPage();
   const login = (await getCloudLogin()) || pageLogin;
   if (!login) return;

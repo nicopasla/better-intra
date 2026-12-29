@@ -573,15 +573,24 @@ function normalizeConfigValue<T extends ConfigKey>(
   value = parseLegacyJson(value);
 
   if (key === "PROFILE_CARD_ORDER" && Array.isArray(value)) {
-    const stored = value.filter(
+    const raw = value.filter(
       (s): s is string => typeof s === "string" && s.trim() !== "",
     );
+    const stored: string[] = [];
+    const storedSet = new Set<string>();
+    for (const entry of raw) {
+      const hidden = entry.startsWith("-");
+      let name = entry.replace(/^-/, "").trim();
+      if (/^last achievements$/i.test(name)) name = "ACHIEVEMENTS";
+      const key = name.toUpperCase();
+      if (storedSet.has(key)) continue;
+      storedSet.add(key);
+      stored.push(`${hidden ? "-" : ""}${name}`);
+    }
     const defaults = CONFIG_DEFAULT.PROFILE_CARD_ORDER;
-    const storedSet = new Set(
-      stored.map((s) => s.replace(/^-/, "").toUpperCase()),
-    );
     for (const def of defaults) {
       if (!storedSet.has(def.toUpperCase())) {
+        storedSet.add(def.toUpperCase());
         stored.push(def);
       }
     }

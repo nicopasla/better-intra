@@ -32,6 +32,7 @@ function getCards(): HTMLElement[] {
       "LOGTIME",
       "AGENDA",
       "PENDING EVALUATIONS",
+      "ACHIEVEMENTS",
       "LAST ACHIEVEMENTS",
       "PROJECTS",
       "THURSDAY ROULETTE",
@@ -75,7 +76,7 @@ function getCardTitle(card: HTMLElement): string {
     "LOGTIME",
     "AGENDA",
     "PENDING EVALUATIONS",
-    "LAST ACHIEVEMENTS",
+    "ACHIEVEMENTS",
     "PROJECTS",
     "THURSDAY ROULETTE",
   ]) {

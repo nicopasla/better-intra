@@ -12,6 +12,75 @@ import {
 } from "../../utils/tooltip.ts";
 import { getIsLight } from "./theme/theme-manager.ts";
 import { createSkeleton, createSkeletonLines } from "../../utils/skeleton.ts";
+import { ensureDocumentStyle } from "../../utils/style.ts";
+import { isBetaV2Active } from "../beta/features.ts";
+
+let betaV2Active = false;
+let rerenderRoulette: (() => void) | null = null;
+const TITLE_STYLE_ID = "ft-roulette-title-style";
+
+function injectRouletteTitleStyles(): void {
+  const CSS = `
+    .ft-rt-title {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.25rem;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid hsl(var(--primary, 199 89% 48%));
+      background-color: color-mix(in oklab, hsl(var(--primary, 199 89% 48%)) 8%, transparent);
+      font-size: 0.8125rem !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    span.ft-rt-title { margin-bottom: 0; }
+    .ft-rt-eval-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+      margin-bottom: 6px !important;
+    }
+    .ft-rt-eval-title {
+      font-size: 0.6875rem !important;
+      letter-spacing: 0.05em;
+      color: hsl(var(--muted-foreground, 220 10% 60%)) !important;
+    }
+    .ft-rt-eval-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px !important;
+      margin-left: auto;
+    }
+    .ft-rt-eval-badge {
+      padding: 8px 14px !important;
+      border-radius: 10px !important;
+      border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+      font-size: 0.875rem !important;
+    }
+    .ft-rt-eval-badge > span:first-child {
+      font-size: 0.75rem !important;
+    }
+    .ft-rt-eval-badge > span:last-child {
+      font-size: 1.25rem !important;
+      margin-left: 6px !important;
+    }
+    .ft-rt-eval-badge:not(:has(> span)) {
+      font-size: 1.25rem !important;
+    }
+    .ft-rt-table-wrap {
+      border-radius: 10px;
+      border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+      overflow: hidden;
+    }
+  `;
+  const existing = document.getElementById(TITLE_STYLE_ID);
+  if (existing) existing.textContent = CSS;
+  else ensureDocumentStyle(TITLE_STYLE_ID, CSS);
+}
 
 const CARD_ID = "ft-roulette-card";
 
@@ -330,13 +399,14 @@ function buildEvalStatsSection(data: EvalStatsData): HTMLElement {
   const section = document.createElement("div");
 
   const titleRow = document.createElement("div");
+  titleRow.className = betaV2Active ? "ft-rt-eval-head" : "";
   titleRow.style.cssText =
     "display: flex; align-items: center; gap: 8px; margin-bottom: 8px;";
 
   const titleWrap = document.createElement("div");
   titleWrap.className = "inline-flex";
   const title = document.createElement("span");
-  title.className = "font-bold uppercase text-sm cursor-help";
+  title.className = "font-bold uppercase text-sm cursor-help ft-rt-title";
   title.textContent = "Evaluations as Corrector";
   titleWrap.appendChild(title);
   titleRow.appendChild(titleWrap);
@@ -366,6 +436,7 @@ function buildEvalStatsSection(data: EvalStatsData): HTMLElement {
   });
 
   const badgesWrap = document.createElement("div");
+  badgesWrap.className = betaV2Active ? "ft-rt-eval-badges" : "";
   badgesWrap.style.cssText =
     "display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; white-space: nowrap;";
 
@@ -375,6 +446,7 @@ function buildEvalStatsSection(data: EvalStatsData): HTMLElement {
     value: string,
   ): HTMLSpanElement {
     const badge = document.createElement("span");
+    badge.className = betaV2Active ? "ft-rt-eval-badge" : "";
     badge.style.cssText = containerStyle;
     const labelEl = document.createElement("span");
     labelEl.className =
@@ -393,6 +465,7 @@ function buildEvalStatsSection(data: EvalStatsData): HTMLElement {
     const color =
       data.global.successPercentage >= 67 ? "rgb(34,197,94)" : "rgb(239,68,68)";
     const badge = document.createElement("span");
+    badge.className = betaV2Active ? "ft-rt-eval-badge" : "";
     badge.style.cssText = `font-size: 20px; font-weight: 700; padding: 10px 20px; border-radius: 10px; font-family: var(--font-sans); color: ${color}; background: rgba(${data.global.successPercentage >= 67 ? "34,197,94" : "239,68,68"},0.1);`;
     badge.textContent = `${data.global.successPercentage}%`;
     badgesWrap.appendChild(badge);
@@ -419,6 +492,7 @@ function buildEvalStatsSection(data: EvalStatsData): HTMLElement {
   section.appendChild(titleRow);
 
   const tableWrap = document.createElement("div");
+  tableWrap.className = betaV2Active ? "ft-rt-table-wrap" : "";
 
   const table = document.createElement("table");
   table.style.cssText =
@@ -500,7 +574,7 @@ function buildEvalStatsSkeleton(): HTMLElement {
     "display: flex; align-items: center; gap: 8px; margin-bottom: 8px;";
 
   const title = document.createElement("span");
-  title.className = "font-bold uppercase text-sm";
+  title.className = "font-bold uppercase text-sm ft-rt-title";
   title.textContent = "Evaluations as Corrector";
   titleRow.appendChild(title);
 
@@ -570,7 +644,7 @@ function renderCard(
   // "uppercase" class, so the title has to be one — otherwise the card cannot
   // be matched against the user's dashboard card order.
   const rouletteTitle = document.createElement("div");
-  rouletteTitle.className = "font-bold uppercase text-sm";
+  rouletteTitle.className = "font-bold uppercase text-sm ft-rt-title";
   rouletteTitle.style.cssText =
     "font-weight: 700; text-transform: uppercase; font-size: 14px; margin-bottom: 8px;";
   rouletteTitle.textContent = "Thursday Roulette";
@@ -596,6 +670,9 @@ function renderCard(
     );
     card.appendChild(bottomSection);
   }
+
+  rerenderRoulette = () =>
+    renderCard(card, rouletteEntries, evalStats, showRouletteHistory, loading);
 
   countdownInterval = window.setInterval(() => {
     if (document.hidden) return;
@@ -637,6 +714,12 @@ export async function initRouletteStats() {
   // other campus.
   if ((await getConfig("CLUSTERS_CAMPUS")) !== "12") return;
 
+  void isBetaV2Active().then((active) => {
+    if (!active) return;
+    betaV2Active = true;
+    injectRouletteTitleStyles();
+    rerenderRoulette?.();
+  });
   const showHistory = await getConfig("PROFILE_SHOW_ROULETTE_HISTORY");
   const cloudLogin = await getCloudLogin();
   const targetLogin = getTargetLogin() || cloudLogin;

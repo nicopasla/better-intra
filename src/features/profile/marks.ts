@@ -285,9 +285,8 @@ export function renderStatusIcon(
   container: HTMLElement,
   isValidated: boolean,
 ): void {
-  container.className = `ft-proj-status ${
-    isValidated ? "text-green-500" : "text-red-500"
-  }`;
+  container.className = isValidated ? "text-green-500" : "text-red-500";
+  container.classList.toggle("ft-proj-status", betaV2Active);
   render(
     html`<span class="size-6 flex items-center justify-center"
       >${unsafeHTML(isValidated ? CHECK_SVG : X_SVG)}</span
@@ -464,10 +463,15 @@ function injectProjectsCardStyles() {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 10px;
+      min-height: 2.25rem;
+      padding: 0 12px;
       border-radius: 10px;
-      border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-      background-color: color-mix(in srgb, currentColor 5%, transparent);
+      border: 1px solid hsl(var(--primary, 199 89% 48%));
+      background-color: color-mix(
+        in oklab,
+        hsl(var(--primary, 199 89% 48%)) 8%,
+        transparent
+      );
       color: inherit !important;
       font-size: 0.8125rem !important;
       font-weight: 700 !important;
@@ -487,8 +491,8 @@ function injectProjectsCardStyles() {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-height: 1.9rem;
-      padding: 0 10px !important;
+      min-height: 2.25rem;
+      padding: 0 12px !important;
       border-radius: 10px !important;
       border: 1px solid
         color-mix(in srgb, currentColor 16%, transparent) !important;
@@ -498,7 +502,7 @@ function injectProjectsCardStyles() {
         transparent
       ) !important;
       color: inherit !important;
-      font-size: 0.75rem !important;
+      font-size: 0.8125rem !important;
       font-weight: 600 !important;
       line-height: 1.2 !important;
       letter-spacing: 0;
@@ -521,8 +525,6 @@ function injectProjectsCardStyles() {
       min-height: 0;
       overflow-y: auto;
       overscroll-behavior: contain;
-      border-top: 1px solid
-        color-mix(in srgb, currentColor 12%, transparent) !important;
       padding: 8px 10px 0 0 !important;
       margin-top: 4px;
       scrollbar-gutter: stable;
@@ -746,7 +748,7 @@ function showMarksSkeleton(card: HTMLElement) {
   const container = document.createElement("div");
   container.id = SKELETON_ID;
   container.className = "ft-proj-list";
-  container.style.cssText = `${hasBadges ? "border-top: 1px solid hsl(var(--primary) / 0.2); " : ""}padding: 0.5rem 8px 0.5rem 0; font-family: ${INTRA_FONT};`;
+  container.style.cssText = `padding: 0.5rem 8px 0.5rem 0; font-family: ${INTRA_FONT};`;
 
   const widths = ["58%", "44%", "66%", "38%", "52%", "48%"];
   for (const width of widths) {
@@ -795,7 +797,7 @@ function injectFinishedProjects(card: HTMLElement, marks: MarkedProject[]) {
   const container = document.createElement("div");
   container.id = INJECTED_ID;
   container.className = "ft-proj-list";
-  container.style.cssText = `${hasBadges ? "border-top: 1px solid hsl(var(--primary) / 0.2); " : ""}padding: 0.5rem 8px 0.5rem 0; font-family: ${INTRA_FONT};`;
+  container.style.cssText = `padding: 0.5rem 8px 0.5rem 0; font-family: ${INTRA_FONT};`;
 
   const list = document.createElement("div");
   list.className = "flex flex-col";

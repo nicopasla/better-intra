@@ -14,7 +14,11 @@ import { getEffectiveTheme } from "./theme/theme-manager.ts";
 import CHECK_SVG from "../../assets/svg/check.svg?raw";
 import X_SVG from "../../assets/svg/x.svg?raw";
 import CHEVRON_DOWN_SVG from "../../assets/svg/chevron-down.svg?raw";
+import STAR_SVG from "../../assets/svg/star.svg?raw";
+import RETRY_SVG from "../../assets/svg/retry.svg?raw";
 import { createSkeleton } from "../../utils/skeleton.ts";
+import { ensureDocumentStyle } from "../../utils/style.ts";
+import { isBetaV2Active } from "../beta/features.ts";
 
 
 const OUTSTANDING_CACHE_TTL_MS = 60 * 1000;
@@ -47,6 +51,7 @@ const sidebarObservers: MutationObserver[] = [];
 
 let marksCache: Record<string, MarkedProject[]> = {};
 let marksInitialized = false;
+let betaV2Active = false;
 let ownProfileLoading = false;
 let otherProfileRunning = false;
 let cachedToken: string | null = null;
@@ -280,7 +285,9 @@ export function renderStatusIcon(
   container: HTMLElement,
   isValidated: boolean,
 ): void {
-  container.className = isValidated ? "text-green-500" : "text-red-500";
+  container.className = `ft-proj-status ${
+    isValidated ? "text-green-500" : "text-red-500"
+  }`;
   render(
     html`<span class="size-6 flex items-center justify-center"
       >${unsafeHTML(isValidated ? CHECK_SVG : X_SVG)}</span
@@ -294,6 +301,24 @@ export function renderStatusIcon(
     svg.style.display = "block";
     svg.style.fill = isValidated ? "#22c55e" : "#ef4444";
   }
+}
+
+function createStars(count: number): HTMLElement {
+  const wrap = document.createElement("span");
+  wrap.className = "ft-proj-stars";
+  wrap.dataset.starCount = String(count);
+  if (!betaV2Active) {
+    wrap.textContent = "⭐".repeat(count);
+    return wrap;
+  }
+  render(
+    html`${Array.from(
+      { length: count },
+      () => html`<span class="ft-proj-star">${unsafeHTML(STAR_SVG)}</span>`,
+    )}`,
+    wrap,
+  );
+  return wrap;
 }
 
 export function createChevronElement(): SVGElement {
@@ -314,10 +339,23 @@ export function createProjectLink(project: MarkedProject): HTMLAnchorElement {
   link.rel = "noreferrer";
   link.className = "text-legacy-main hover:underline text-xs";
   link.textContent =
-    project.teams.length > 1
+    !betaV2Active && project.teams.length > 1
       ? `${project.project_name} #${project.occurrence}`
       : project.project_name;
   return link;
+}
+
+function createRetryBadge(occurrence: number): HTMLElement {
+  const badge = document.createElement("span");
+  badge.className = "ft-proj-retry";
+  badge.title = `${occurrence} ${occurrence === 1 ? "retry" : "retries"}`;
+  render(
+    html`${occurrence}<span class="ft-proj-retry-icon">${unsafeHTML(
+      RETRY_SVG.replace("<svg", '<svg width="11" height="11" aria-hidden="true"'),
+    )}</span>`,
+    badge,
+  );
+  return badge;
 }
 
 export function createTeamRow(
@@ -326,16 +364,22 @@ export function createTeamRow(
 ): HTMLElement {
   const row = document.createElement("div");
   row.className =
-    "flex flex-row justify-between text-gray-400 hover:text-black hover:bg-gray-300 py-1 px-2";
+    "ft-proj-row ft-proj-team-row flex flex-row justify-between text-gray-400 hover:text-black hover:bg-gray-300 py-1 px-2";
 
   const left = document.createElement("div");
-  left.className = "flex flex-row gap-1 items-center flex-1";
+  left.className =
+    "ft-proj-left flex flex-row gap-1 items-center flex-1";
   const label = document.createElement("span");
   label.className = "text-xs";
-  label.textContent = `${project.project_name} #${team.occurrence}`;
+  label.textContent = betaV2Active
+    ? project.project_name
+    : `${project.project_name} #${team.occurrence}`;
   left.appendChild(label);
+  if (betaV2Active && team.occurrence > 0) {
+    left.appendChild(createRetryBadge(team.occurrence));
+  }
   const date = document.createElement("span");
-  date.className = "text-xs opacity-60";
+  date.className = "ft-proj-date ft-proj-team-date text-xs opacity-60";
   date.style.cssText =
     "margin-left: auto; min-width: 170px; text-align: right; flex-shrink: 0; margin-right: 12px;";
   date.textContent = formatDate(team.last_event_date);
@@ -343,12 +387,14 @@ export function createTeamRow(
   row.appendChild(left);
 
   const right = document.createElement("p");
-  right.className = "text-xs flex flex-row items-center gap-1";
+  right.className =
+    "ft-proj-right text-xs flex flex-row items-center gap-1";
   right.style.minWidth = "52px";
   const icon = document.createElement("div");
   renderStatusIcon(icon, team.is_validated);
   right.appendChild(icon);
   const teamScore = document.createElement("span");
+  teamScore.className = "ft-proj-score";
   teamScore.style.display = "inline-block";
   teamScore.style.minWidth = SCORE_COLUMN_WIDTH;
   teamScore.style.textAlign = "right";
@@ -380,6 +426,309 @@ function removeMarksSkeleton() {
   document.getElementById(SKELETON_ID)?.remove();
 }
 
+function injectProjectsCardStyles() {
+  ensureDocumentStyle(
+    "ft-proj-card-style",
+    `
+    /* Mirrors the beta projects-page redesign: 10px corners, currentColor
+       tinted surfaces and compact chip action buttons. */
+    .ft-proj-outer {
+      overflow: hidden !important;
+    }
+
+    .ft-proj-card {
+      gap: 8px;
+      height: 100%;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    /* The native badges slot used to stretch to the full card height; let it
+       hug its content so the project list owns the scrollable remainder. */
+    .ft-proj-card > .h-full {
+      height: auto !important;
+      flex: 0 0 auto;
+    }
+
+    .ft-proj-header {
+      margin-bottom: 0 !important;
+      gap: 10px !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+    }
+
+    .ft-proj-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+      background-color: color-mix(in srgb, currentColor 5%, transparent);
+      color: inherit !important;
+      font-size: 0.8125rem !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.04em;
+      opacity: 1;
+    }
+
+    .ft-proj-actions {
+      gap: 6px !important;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      margin-left: auto !important;
+    }
+
+    .ft-proj-actions > a,
+    .ft-proj-actions > button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 1.9rem;
+      padding: 0 10px !important;
+      border-radius: 10px !important;
+      border: 1px solid
+        color-mix(in srgb, currentColor 16%, transparent) !important;
+      background-color: color-mix(
+        in srgb,
+        currentColor 5%,
+        transparent
+      ) !important;
+      color: inherit !important;
+      font-size: 0.75rem !important;
+      font-weight: 600 !important;
+      line-height: 1.2 !important;
+      letter-spacing: 0;
+      text-transform: none !important;
+      transition: background-color 120ms ease;
+    }
+
+    .ft-proj-actions > a:hover,
+    .ft-proj-actions > button:hover {
+      background-color: color-mix(
+        in srgb,
+        currentColor 12%,
+        transparent
+      ) !important;
+      opacity: 1 !important;
+    }
+
+    .ft-proj-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-top: 1px solid
+        color-mix(in srgb, currentColor 12%, transparent) !important;
+      padding: 8px 10px 0 0 !important;
+      margin-top: 4px;
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
+      font-family: var(--font-sans) !important;
+    }
+
+    .ft-proj-list > .flex.flex-col {
+      gap: 6px;
+    }
+
+    .ft-proj-row {
+      padding: 8px 10px !important;
+      border-radius: 10px;
+      border: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+      background-color: color-mix(in srgb, currentColor 2%, transparent);
+      transition: background-color 120ms ease;
+    }
+
+    .ft-proj-row:hover {
+      background-color: color-mix(
+        in srgb,
+        currentColor 7%,
+        transparent
+      ) !important;
+      color: inherit !important;
+    }
+
+    .ft-proj-btn {
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .ft-proj-left {
+      min-width: 0;
+      gap: 8px !important;
+      align-items: center;
+    }
+
+    .ft-proj-left a {
+      font-size: 0.82rem !important;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .ft-proj-left a:hover {
+      text-decoration: underline;
+    }
+
+    .ft-proj-left .lucide-chevron-down {
+      width: 14px !important;
+      height: 14px !important;
+      opacity: 0.55;
+    }
+
+    .ft-proj-right {
+      gap: 8px !important;
+      min-width: 0 !important;
+    }
+
+    .ft-proj-date {
+      min-width: 9.5rem !important;
+      font-size: 0.7rem !important;
+      opacity: 0.55;
+      white-space: nowrap;
+    }
+
+    .ft-proj-team-date {
+      min-width: 10.5rem !important;
+      margin-right: 8px !important;
+    }
+
+    .ft-proj-score {
+      min-width: 1.5rem !important;
+      font-size: 0.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ft-proj-status {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    .ft-proj-status svg {
+      width: 16px !important;
+      height: 16px !important;
+    }
+
+    .ft-proj-teams {
+      padding-left: 12px !important;
+      border-top: 1px solid
+        color-mix(in srgb, currentColor 10%, transparent) !important;
+      border-left: 2px solid
+        color-mix(in srgb, currentColor 14%, transparent) !important;
+      margin: 0 4px 4px;
+      gap: 4px;
+    }
+
+    .ft-proj-teams .ft-proj-row {
+      border-color: transparent;
+      background: transparent;
+      padding: 6px 8px !important;
+    }
+
+    .ft-proj-teams .ft-proj-row:hover {
+      background-color: color-mix(
+        in srgb,
+        currentColor 6%,
+        transparent
+      ) !important;
+    }
+
+    .ft-proj-team-row {
+      color: inherit !important;
+      opacity: 0.7;
+    }
+
+    .ft-proj-list .ft-proj-stars,
+    .ft-proj-stars {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      color: #fbbf24 !important;
+      flex-shrink: 0;
+    }
+
+    .ft-proj-list .ft-proj-star,
+    .ft-proj-star {
+      display: inline-flex;
+      width: 15px;
+      height: 15px;
+      color: #fbbf24 !important;
+    }
+
+    .ft-proj-stars svg,
+    .ft-proj-stars svg path {
+      width: 100%;
+      height: 100%;
+      display: block;
+      fill: #fbbf24 !important;
+      stroke: #fbbf24 !important;
+    }
+
+    .ft-proj-retry {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px 6px;
+      border-radius: 9999px;
+      border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+      background-color: color-mix(in srgb, currentColor 6%, transparent);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.75;
+      flex-shrink: 0;
+    }
+
+    .ft-proj-retry-icon {
+      display: inline-flex;
+      width: 11px;
+      height: 11px;
+    }
+
+    .ft-proj-retry-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  `,
+  );
+}
+
+function tagProjectsCard(card: HTMLElement) {
+  const inner = card.querySelector<HTMLElement>(
+    ".flex.flex-col.w-full.h-full",
+  );
+  if (!inner) return;
+  card.classList.add("ft-proj-outer");
+  inner.classList.add("ft-proj-card");
+
+  const header = inner.firstElementChild;
+  if (header instanceof HTMLElement) {
+    header.classList.add("ft-proj-header");
+    const title = header.firstElementChild;
+    if (title instanceof HTMLElement) title.classList.add("ft-proj-title");
+    const actions = header.children[1];
+    if (actions instanceof HTMLElement) actions.classList.add("ft-proj-actions");
+  }
+
+  card
+    .querySelector<HTMLElement>("#ft-marks-injected")
+    ?.classList.add("ft-proj-list");
+  card
+    .querySelectorAll<HTMLElement>(".ft-proj-list .flex.flex-row.justify-between")
+    .forEach((row) => row.classList.add("ft-proj-row"));
+}
+
 /**
  * Holds the space of the finished-projects list inside the PROJECTS card while
  * the intra API request is in flight, so the rows do not pop in afterwards.
@@ -396,12 +745,13 @@ function showMarksSkeleton(card: HTMLElement) {
 
   const container = document.createElement("div");
   container.id = SKELETON_ID;
+  container.className = "ft-proj-list";
   container.style.cssText = `${hasBadges ? "border-top: 1px solid hsl(var(--primary) / 0.2); " : ""}padding: 0.5rem 8px 0.5rem 0; font-family: ${INTRA_FONT};`;
 
   const widths = ["58%", "44%", "66%", "38%", "52%", "48%"];
   for (const width of widths) {
     const row = document.createElement("div");
-    row.className = "flex flex-row justify-between items-center py-1 px-2";
+    row.className = "ft-proj-row flex flex-row justify-between items-center py-1 px-2";
     row.appendChild(createSkeleton({ width, height: "12px" }));
 
     const right = document.createElement("div");
@@ -444,6 +794,7 @@ function injectFinishedProjects(card: HTMLElement, marks: MarkedProject[]) {
 
   const container = document.createElement("div");
   container.id = INJECTED_ID;
+  container.className = "ft-proj-list";
   container.style.cssText = `${hasBadges ? "border-top: 1px solid hsl(var(--primary) / 0.2); " : ""}padding: 0.5rem 8px 0.5rem 0; font-family: ${INTRA_FONT};`;
 
   const list = document.createElement("div");
@@ -459,30 +810,32 @@ function injectFinishedProjects(card: HTMLElement, marks: MarkedProject[]) {
 
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "w-full text-xs";
+      btn.className = "ft-proj-btn w-full text-xs";
       btn.style.fontWeight = "400";
 
       const row = document.createElement("div");
       row.className =
-        "flex flex-row justify-between hover:bg-gray-300 py-1 px-2";
+        "ft-proj-row flex flex-row justify-between hover:bg-gray-300 py-1 px-2";
 
       const left = document.createElement("div");
-      left.className = "flex flex-row gap-1 items-center flex-1";
+      left.className =
+        "ft-proj-left flex flex-row gap-1 items-center flex-1";
       left.appendChild(createProjectLink(project));
       if (project.is_outstanding) {
-        const star = document.createElement("span");
-        star.className = "text-xs";
-        star.textContent = "⭐".repeat(project.is_outstanding);
-        left.appendChild(star);
+        left.appendChild(createStars(project.is_outstanding));
       }
       left.appendChild(createChevronElement());
+      if (betaV2Active && project.occurrence > 0) {
+        left.appendChild(createRetryBadge(project.occurrence));
+      }
       row.appendChild(left);
 
       const right = document.createElement("div");
-      right.className = "text-xs flex flex-row items-center gap-2";
+      right.className =
+        "ft-proj-right text-xs flex flex-row items-center gap-2";
       right.style.minWidth = "52px";
       const time = document.createElement("span");
-      time.className = "opacity-50";
+      time.className = "ft-proj-date opacity-50";
       time.style.display = "inline-block";
       time.style.minWidth = DATE_COLUMN_WIDTH;
       time.style.textAlign = "right";
@@ -493,6 +846,7 @@ function injectFinishedProjects(card: HTMLElement, marks: MarkedProject[]) {
       renderStatusIcon(iconWrap, project.is_validated);
       right.appendChild(iconWrap);
       const score = document.createElement("span");
+      score.className = "ft-proj-score";
       score.style.display = "inline-block";
       score.style.minWidth = SCORE_COLUMN_WIDTH;
       score.style.textAlign = "right";
@@ -505,6 +859,7 @@ function injectFinishedProjects(card: HTMLElement, marks: MarkedProject[]) {
 
       const panel = document.createElement("div");
       panel.id = uid;
+      panel.className = "ft-proj-teams";
       panel.style.display = "none";
       panel.style.padding = "0 0 0 12px";
       panel.style.borderTop = "1px solid hsl(var(--primary) / 0.2)";
@@ -535,24 +890,26 @@ function injectFinishedProjects(card: HTMLElement, marks: MarkedProject[]) {
     } else {
       const item = document.createElement("div");
       item.className =
-        "flex flex-row justify-between hover:bg-gray-300 py-1 px-2";
+        "ft-proj-row flex flex-row justify-between hover:bg-gray-300 py-1 px-2";
 
       const left = document.createElement("div");
-      left.className = "flex flex-row gap-1 items-center flex-1";
+      left.className =
+        "ft-proj-left flex flex-row gap-1 items-center flex-1";
       left.appendChild(createProjectLink(project));
       if (project.is_outstanding) {
-        const star = document.createElement("span");
-        star.className = "text-xs";
-        star.textContent = "⭐".repeat(project.is_outstanding);
-        left.appendChild(star);
+        left.appendChild(createStars(project.is_outstanding));
+      }
+      if (betaV2Active && project.occurrence > 0) {
+        left.appendChild(createRetryBadge(project.occurrence));
       }
       item.appendChild(left);
 
       const right = document.createElement("div");
-      right.className = "text-xs flex flex-row items-center gap-2";
+      right.className =
+        "ft-proj-right text-xs flex flex-row items-center gap-2";
       right.style.minWidth = "52px";
       const time = document.createElement("span");
-      time.className = "opacity-50";
+      time.className = "ft-proj-date opacity-50";
       time.style.display = "inline-block";
       time.style.minWidth = DATE_COLUMN_WIDTH;
       time.style.textAlign = "right";
@@ -563,6 +920,7 @@ function injectFinishedProjects(card: HTMLElement, marks: MarkedProject[]) {
       renderStatusIcon(iconWrap, project.is_validated);
       right.appendChild(iconWrap);
       const score = document.createElement("span");
+      score.className = "ft-proj-score";
       score.style.display = "inline-block";
       score.style.minWidth = SCORE_COLUMN_WIDTH;
       score.style.textAlign = "right";
@@ -581,6 +939,8 @@ function injectFinishedProjects(card: HTMLElement, marks: MarkedProject[]) {
   } else {
     inner.appendChild(container);
   }
+
+  if (betaV2Active) tagProjectsCard(card);
 
   const starTotal = sorted.reduce((sum, p) => sum + (p.is_outstanding || 0), 0);
   if (starTotal > 0) {
@@ -639,16 +999,43 @@ async function injectStarTotalBadge(
   wrap.style.cssText = "display:flex;align-items:center;";
   const pill = document.createElement("span");
   pill.className = "badge";
-  pill.style.height = "1.5rem";
-  pill.style.paddingLeft = "0.75rem";
-  pill.style.paddingRight = "0.75rem";
   pill.style.pointerEvents = "none";
-  pill.style.backgroundColor = "transparent";
-  pill.style.borderColor =
-    "color-mix(in oklab, var(--color-base-content) 20%, transparent)";
-  pill.style.color = "var(--color-base-content)";
   pill.style.fontFamily = "var(--font-sans)";
-  pill.textContent = `${total} ⭐`;
+  if (betaV2Active) {
+    pill.style.height = "auto";
+    pill.style.padding = "5px 10px";
+    pill.style.borderRadius = "10px";
+    pill.style.backgroundColor =
+      "color-mix(in oklab, var(--color-primary) 12%, transparent)";
+    pill.style.borderColor =
+      "color-mix(in oklab, var(--color-primary) 35%, transparent)";
+    pill.style.color = "var(--color-base-content)";
+    pill.style.fontSize = "0.8125rem";
+    pill.style.fontWeight = "700";
+    pill.textContent = `${total} `;
+    const starIcon = document.createElement("span");
+    starIcon.style.cssText =
+      "display:inline-flex;width:15px;height:15px;color:#fbbf24;vertical-align:middle;";
+    render(
+      html`${unsafeHTML(
+        STAR_SVG.replace(
+          "<svg",
+          '<svg width="15" height="15" style="width:100%;height:100%;fill:currentColor;stroke:currentColor;display:block"',
+        ),
+      )}`,
+      starIcon,
+    );
+    pill.appendChild(starIcon);
+  } else {
+    pill.style.height = "1.5rem";
+    pill.style.paddingLeft = "0.75rem";
+    pill.style.paddingRight = "0.75rem";
+    pill.style.backgroundColor = "transparent";
+    pill.style.borderColor =
+      "color-mix(in oklab, var(--color-base-content) 20%, transparent)";
+    pill.style.color = "var(--color-base-content)";
+    pill.textContent = `${total} ⭐`;
+  }
   wrap.appendChild(pill);
   if (title === "Projects") {
   } else if (sortEnabled) {
@@ -664,8 +1051,8 @@ async function injectStarTotalBadge(
     badge.style.marginLeft = "auto";
     sortHost.insertAdjacentElement("beforebegin", badge);
   } else if (title === "Projects") {
-    badge.style.marginLeft = "0.5rem";
-    header.insertAdjacentElement("beforeend", badge);
+    badge.style.marginLeft = "0";
+    header.insertAdjacentElement("afterend", badge);
   } else {
     badge.style.marginLeft = "0.5rem";
     header.insertAdjacentElement("afterend", badge);
@@ -723,11 +1110,8 @@ async function enhanceExistingMarks(
           const link = flexRow.querySelector("a");
           if (!link) continue;
 
-          const star = document.createElement("span");
-          star.className = "text-xs";
+          const star = createStars(count);
           star.style.marginLeft = "2px";
-          star.dataset.starCount = String(count);
-          star.textContent = "⭐".repeat(count);
           link.parentElement?.appendChild(star);
         }
 
@@ -882,6 +1266,8 @@ async function enhanceExistingMarks(
             }
             if (
               child instanceof HTMLElement &&
+              !child.classList.contains("ft-proj-stars") &&
+              !child.hasAttribute("data-star-count") &&
               !child.textContent?.includes("⭐")
             ) {
               dateNode = child;
@@ -891,7 +1277,7 @@ async function enhanceExistingMarks(
 
           if (dateNode && rightSide) {
             const dateSpan = document.createElement("span");
-            dateSpan.className = "opacity-50 text-sm";
+            dateSpan.className = "ft-proj-date opacity-50 text-sm";
             dateSpan.style.whiteSpace = "nowrap";
             dateSpan.style.display = "inline-block";
             dateSpan.style.minWidth = DATE_COLUMN_WIDTH;
@@ -928,6 +1314,7 @@ async function enhanceExistingMarks(
             }
             if (scoreNode) {
               const scoreSpan = document.createElement("span");
+              scoreSpan.className = "ft-proj-score";
               scoreSpan.style.display = "inline-block";
               scoreSpan.style.minWidth = SCORE_COLUMN_WIDTH;
               scoreSpan.style.textAlign = "right";
@@ -941,7 +1328,9 @@ async function enhanceExistingMarks(
           for (const child of [...leftSide.childNodes]) {
             if (
               child instanceof HTMLSpanElement &&
-              child.textContent?.includes("⭐")
+              (child.classList.contains("ft-proj-stars") ||
+                child.hasAttribute("data-star-count") ||
+                child.textContent?.includes("⭐"))
             ) {
               if (child.previousSibling !== prevSibling) {
                 (prevSibling as ChildNode).after(child);
@@ -959,6 +1348,7 @@ async function enhanceExistingMarks(
         });
         for (const entry of sortedEntries) container.appendChild(entry);
 
+        if (betaV2Active) tagProjectsCard(card);
         card.dataset.ftEntries = String(entries.length);
         card.dataset.ftEnhanced = "true";
         return true;
@@ -977,6 +1367,9 @@ export async function initMarks() {
   if (!showMarks) return;
 
   if (!IS_PROFILE_V3) return;
+
+  betaV2Active = await isBetaV2Active();
+  if (betaV2Active) injectProjectsCardStyles();
 
   const isOwnProfile = location.pathname === "/";
   if (isOwnProfile) {

@@ -2,10 +2,12 @@ import { html, render } from "lit-html";
 import { adoptSharedStyles } from "../../utils/shadow-styles.ts";
 import { waitFor } from "../../utils/wait-for.ts";
 import { IS_PROFILE_V3 } from "../../hosts.ts";
+import { isBetaV2Active } from "../beta/features.ts";
 
 const SHADOW_ID = "project-badges-shadow";
 
 let projectBadgesInitialized = false;
+let betaV2Active = false;
 let badgesObserver: MutationObserver | null = null;
 let badgesDebounce: number | null = null;
 
@@ -40,8 +42,9 @@ function insertBadges(
 
   const wrapper = document.createElement("div");
   wrapper.setAttribute("data-theme", theme);
-  wrapper.style.cssText =
-    "display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 8px 14px;";
+  wrapper.style.cssText = betaV2Active
+    ? "display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 2px 8px;"
+    : "display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 8px 14px;";
 
   render(
     html`
@@ -53,7 +56,9 @@ function insertBadges(
             target="_blank"
             rel="noreferrer"
             class="badge ${exam ? "" : "badge-success"} gap-1 no-underline"
-            style="font-weight: 700; ${exam
+            style="${betaV2Active
+              ? "font-weight: 600; font-size: 0.875rem; line-height: 1.2; padding: 0.45rem 0.75rem; border-radius: 10px;"
+              : "font-weight: 700;"} ${exam
               ? "background: #ed8179; color: #fff; border-color: #ed8179;"
               : ""}"
           >
@@ -123,6 +128,8 @@ export async function initProjectBadges() {
     !(location.pathname === "/" || location.pathname.startsWith("/users"))
   )
     return;
+
+  betaV2Active = await isBetaV2Active();
 
   await waitFor(() => findCard() !== null, 3000).then((ok) => {
     if (ok) applyBadges();

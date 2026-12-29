@@ -85,9 +85,9 @@ const CSS = `
 /* Native Agenda event rows: info presented as colored badges. */
 .ft-agenda-scroll .clear-both.border.rounded {
   cursor: pointer;
-  height: 5rem !important;
-  min-height: 5rem !important;
-  max-height: 5rem !important;
+  height: 5.7rem !important;
+  min-height: 5.7rem !important;
+  max-height: 5.7rem !important;
   box-sizing: border-box;
   border-radius: 10px !important;
   border-color: color-mix(

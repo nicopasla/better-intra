@@ -14,3 +14,4 @@ export const IS_PROFILE = IS_PROFILE_V3 || IS_PROFILE_V2;
 export const IS_PROJECTS = HOST === "projects.intra.42.fr";
 export const IS_EVENTS = HOST === "events.intra.42.fr";
 export const IS_SHOP = HOST === "shop.intra.42.fr";
+export const IS_META = HOST === "meta.intra.42.fr";

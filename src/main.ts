@@ -12,6 +12,7 @@ import { initSelectionGuard } from "./utils/selection-guard.ts";
 import { primeSharedStyles } from "./utils/shadow-styles.ts";
 import {
   IS_EVENTS,
+  IS_META,
   IS_PROFILE,
   IS_PROFILE_V2,
   IS_PROFILE_V3,
@@ -263,6 +264,30 @@ async function withProjectsRestyle(
 
     if (target) {
       try {
+        // Beta: sidebar tools (v3) and the Meta side-menu shortcuts.
+        void (async () => {
+          try {
+            const beta = await import("./features/beta/features.ts");
+            if (!(await beta.isFeatureEnabled("v3_sidebar"))) return;
+            if (await beta.isLocallyDisabled("v3_sidebar")) return;
+            if (IS_PROFILE_V3) {
+              const sidebar = await import("./features/chrome/v3-sidebar.ts");
+              sidebar.initV3Sidebar();
+            } else {
+              const v2 = await import("./features/chrome/v2-sidebar.ts");
+              v2.initV2Sidebar();
+              const sidebar = await import("./features/chrome/v3-sidebar.ts");
+              sidebar.initV3Sidebar();
+              if (IS_META) {
+                const meta = await import("./features/chrome/meta-sidebar.ts");
+                meta.initMetaSidebar();
+              }
+            }
+          } catch (error) {
+            console.error("Better Intra: sidebar feature failed:", error);
+          }
+        })();
+
         if (IS_PROJECTS) {
           void import("./features/subjects/tracker.ts").then((m) =>
             m.initSubjectTracker(),

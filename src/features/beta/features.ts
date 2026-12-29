@@ -8,7 +8,7 @@ import { workerFetch } from "../../utils/worker.ts";
  * (empty by default).
  */
 
-export type FeatureId = "projects_restyle";
+export type FeatureId = "projects_restyle" | "v3_sidebar";
 
 const CACHE_KEY = "ft-beta-features";
 const CACHE_TTL_MS = 15 * 60 * 1000;

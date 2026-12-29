@@ -41,8 +41,52 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .catch(() => sendResponse({ modifiedAt: null }));
     return true;
   }
+  if (message?.type === "FT_FETCH_TEXT") {
+    fetchAllowedText(String(message?.url ?? ""))
+      .then(sendResponse)
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  }
   return undefined;
 });
+
+/**
+ * Content scripts can't read other subdomains' HTML (MV3 CORS), so the
+ * sidebar's Projects panel asks the service worker for the projects site's
+ * own sidebar. Strictly allowlisted: GET only, HTML only, one host.
+ */
+const TEXT_FETCH_HOSTS = new Set([
+  "projects.intra.42.fr",
+  "meta.intra.42.fr",
+]);
+
+async function fetchAllowedText(
+  url: string,
+): Promise<{ ok: boolean; text?: string }> {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return { ok: false };
+  }
+  if (
+    parsed.protocol !== "https:" ||
+    !TEXT_FETCH_HOSTS.has(parsed.hostname)
+  ) {
+    return { ok: false };
+  }
+  try {
+    const res = await fetch(parsed.href, {
+      credentials: "include",
+      headers: { Accept: "text/html" },
+    });
+    if (!res.ok) return { ok: false };
+    const text = await res.text();
+    return { ok: true, text: text.slice(0, 400_000) };
+  } catch {
+    return { ok: false };
+  }
+}
 
 async function openHub() {
   const tabs = await chrome.tabs.query({ url: "https://*.intra.42.fr/*" });

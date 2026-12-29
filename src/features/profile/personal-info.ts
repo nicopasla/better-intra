@@ -4,7 +4,7 @@ import { addFriend, removeFriend, isFriend } from "../friends/friends.ts";
 import { getCloudLogin } from "../account/account.ts";
 import { getLoginFromPage } from "../../utils/profile-login.ts";
 import HOLY_GRAPH_SVG from "../../assets/svg/holy-graph.svg?raw";
-import CLUSTERS_SVG from "../../assets/svg/clusters.svg?raw";
+import MAP_SVG from "../../assets/svg/map.svg?raw";
 import USER_COG_SVG from "../../assets/svg/user-cog.svg?raw";
 import CHECK_SVG from "../../assets/svg/check.svg?raw";
 import PLUS_SVG from "../../assets/svg/plus.svg?raw";
@@ -131,8 +131,10 @@ export async function initShortcutButtons() {
     [data-ft-shortcuts] a svg {
       width: 20px;
       height: 20px;
+      flex: none;
+    }
+    [data-ft-shortcuts] a svg:not([fill="none"]) {
       fill: currentColor !important;
-      stroke: currentColor !important;
     }
     [data-ft-shortcuts].ft-shortcuts-icons a span {
       display: none !important;
@@ -234,7 +236,7 @@ export async function initShortcutButtons() {
         openClusterDialog();
       } catch (err) {}
     });
-    a.insertAdjacentHTML("beforeend", CLUSTERS_SVG);
+    a.insertAdjacentHTML("beforeend", MAP_SVG);
     const span = document.createElement("span");
     span.textContent = "Clusters";
     a.appendChild(span);

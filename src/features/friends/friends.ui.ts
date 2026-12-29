@@ -185,17 +185,6 @@ function renderFriendRow(
       </a>
     </div>
 
-    <!-- Level badge -->
-    <div
-      class="badge badge-md badge-primary gap-1 px-2 ${medalClass}"
-      data-ft-level-badge
-      style="border-radius:0.75rem;height:auto;padding-block:0.15rem;font-weight:600;"
-    >
-      <span class="text-sm font-bold font-mono"
-        >${friend.level.toFixed(2)}</span
-      >
-    </div>
-
     <!-- Main info -->
     <a
       href="https://profile-v3.intra.42.fr/users/${friend.login}"
@@ -231,14 +220,14 @@ function renderFriendRow(
               friend.grade
                 ? html`<span
                     class="badge badge-md gap-1 px-2"
-                    style="border:3px solid color-mix(in oklab, var(--color-accent) 40%, transparent);background-color:color-mix(in oklab, var(--color-accent) 10%, transparent);border-radius:0.75rem;height:auto;padding-block:0.15rem;"
+                    style="color:color-mix(in oklab, var(--color-accent) 75%, var(--color-base-content));border:3px solid color-mix(in oklab, var(--color-accent) 40%, transparent);background-color:color-mix(in oklab, var(--color-accent) 10%, transparent);border-radius:0.75rem;height:auto;padding-block:0.15rem;"
                     >${friend.grade}</span
                   >`
                 : "",
               friend.poolLabel
                 ? html`<span
                     class="badge badge-md gap-1 px-2"
-                    style="border:3px solid color-mix(in oklab, var(--color-accent) 40%, transparent);background-color:color-mix(in oklab, var(--color-accent) 10%, transparent);border-radius:0.75rem;height:auto;padding-block:0.15rem;"
+                    style="color:color-mix(in oklab, var(--color-accent) 75%, var(--color-base-content));border:3px solid color-mix(in oklab, var(--color-accent) 40%, transparent);background-color:color-mix(in oklab, var(--color-accent) 10%, transparent);border-radius:0.75rem;height:auto;padding-block:0.15rem;"
                     >${friend.poolLabel}</span
                   >`
                 : "",
@@ -250,7 +239,7 @@ function renderFriendRow(
                     class="badge badge-success badge-md gap-1 px-2 hover:brightness-110 transition-all cursor-pointer no-underline ${staleOnline
                       ? "opacity-50"
                       : ""}"
-                    style="border:3px solid color-mix(in oklab, var(--color-success) 55%, transparent);border-radius:0.75rem;height:auto;padding-block:0.15rem;font-weight:600;"
+                    style="color:color-mix(in oklab, var(--color-success) 75%, var(--color-base-content));background-color:color-mix(in oklab, var(--color-success) 10%, transparent);border:3px solid color-mix(in oklab, var(--color-success) 55%, transparent);border-radius:0.75rem;height:auto;padding-block:0.15rem;font-weight:600;"
                     data-tip="${staleOnline
                       ? `Last known seat ${friend.lastSeen} — online status may be stale`
                       : `View ${friend.lastSeen} on cluster map`}"
@@ -266,57 +255,63 @@ function renderFriendRow(
                 : !friend.isOnline && friend.lastOnlineTimestamp
                   ? html`<span
                       class="badge badge-md gap-1 px-2 font-mono"
-                      style="border:3px solid color-mix(in oklab, var(--color-accent) 40%, transparent);background-color:color-mix(in oklab, var(--color-accent) 10%, transparent);border-radius:0.75rem;height:auto;padding-block:0.15rem;"
+                      style="color:color-mix(in oklab, var(--color-accent) 75%, var(--color-base-content));border:3px solid color-mix(in oklab, var(--color-accent) 40%, transparent);background-color:color-mix(in oklab, var(--color-accent) 10%, transparent);border-radius:0.75rem;height:auto;padding-block:0.15rem;"
                       >${formatTimeAgo(friend.lastOnlineTimestamp)}</span
                     >`
                   : "",
-            ]
-              .filter((p) => p)
-              .map(
-                (part, i) =>
-                  html`${i > 0
-                    ? html`<span class="opacity-50 text-sm shrink-0">·</span>`
-                    : ""}${part}`,
-              )}
+            ].filter((part) => part)}
           </div>`
         : ""}
 
-      <!-- Level bar -->
+      <!-- Level + wallet + evaluation badges (full-width row) -->
       <div
-        class="overflow-hidden w-full"
-        style="border-radius:0.75rem;"
-        data-ft-row="level"
+        class="flex items-center gap-1.5 flex-wrap min-w-0"
+        data-ft-badges
       >
-        ${renderLevelBar(friend.level)}
+        <span
+          class="badge badge-md badge-primary gap-1.5 px-2 ${medalClass}"
+          data-ft-level-badge
+          style="color:color-mix(in oklab, var(--color-primary) 75%, var(--color-base-content));background-color:color-mix(in oklab, var(--color-primary) 10%, transparent);border-radius:0.75rem;height:auto;padding-block:0.15rem;font-weight:600;"
+        >
+          <span
+            class="w-4 h-4 shrink-0 opacity-70 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+            >${unsafeHTML(svgIcon(RANKING_SVG))}</span
+          >
+          <span class="text-xs font-semibold opacity-70">Level</span>
+          <span class="text-sm font-bold font-mono"
+            >${friend.level.toFixed(2)}</span
+          >
+        </span>
+        <span class="flex items-center gap-1.5 flex-wrap" data-ft-points>
+          <span
+            class="badge badge-md gap-1.5 px-2"
+            data-tip="Wallet"
+            style="color:color-mix(in oklab, var(--color-warning) 75%, var(--color-base-content));border:3px solid color-mix(in oklab, var(--color-warning) 45%, transparent);background-color:color-mix(in oklab, var(--color-warning) 10%, transparent);border-radius:0.75rem;height:auto;padding-block:0.15rem;font-weight:600;"
+          >
+            <span
+              class="w-4 h-4 shrink-0 opacity-70 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+              >${unsafeHTML(svgIcon(WALLET_SVG))}</span
+            >
+            <span class="text-xs font-semibold opacity-70">Wallet</span>
+            <span class="text-sm font-bold font-mono">${friend.wallet}</span>
+          </span>
+          <span
+            class="badge badge-md gap-1.5 px-2"
+            data-tip="Evaluation points"
+            style="color:color-mix(in oklab, var(--color-info) 75%, var(--color-base-content));border:3px solid color-mix(in oklab, var(--color-info) 45%, transparent);background-color:color-mix(in oklab, var(--color-info) 10%, transparent);border-radius:0.75rem;height:auto;padding-block:0.15rem;font-weight:600;"
+          >
+            <span
+              class="w-4 h-4 shrink-0 opacity-70 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+              >${unsafeHTML(svgIcon(EVAL_SVG))}</span
+            >
+            <span class="text-xs font-semibold opacity-70">Ev.P</span>
+            <span class="text-sm font-bold font-mono"
+              >${friend.correctionPoints}</span
+            >
+          </span>
+        </span>
       </div>
     </a>
-
-    <!-- Stats column -->
-    <div
-      class="shrink-0 flex flex-col justify-center items-end gap-2"
-      data-ft-stats-col
-    >
-      <div class="flex items-center gap-1.5" data-tip="Wallet">
-        <span
-          class="w-5 h-5 shrink-0 opacity-40 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
-          >${unsafeHTML(svgIcon(WALLET_SVG))}</span
-        >
-        <span
-          class="text-base font-bold font-mono opacity-80 w-14 text-right shrink-0"
-          >${friend.wallet}</span
-        >
-      </div>
-      <div class="flex items-center gap-1.5" data-tip="Evaluation points">
-        <span
-          class="w-5 h-5 shrink-0 opacity-40 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
-          >${unsafeHTML(svgIcon(EVAL_SVG))}</span
-        >
-        <span
-          class="text-base font-bold font-mono opacity-80 w-14 text-right shrink-0"
-          >${friend.correctionPoints}</span
-        >
-      </div>
-    </div>
 
     ${deleteMode
       ? html`<label
@@ -725,6 +720,7 @@ function renderWidget(state: WidgetState) {
 
       .friends-dropdown {
         position: fixed;
+        overscroll-behavior: contain;
         bottom: calc(clamp(48px, 6vw, 72px) + 32px);
         right: 24px;
         z-index: 9998;
@@ -755,6 +751,7 @@ function renderWidget(state: WidgetState) {
 
       .friends-list {
         overflow-y: auto;
+        overscroll-behavior: contain;
         flex: 1;
         scrollbar-width: thin;
         scrollbar-gutter: stable;
@@ -800,34 +797,51 @@ function renderWidget(state: WidgetState) {
         gap: 0.5rem;
       }
 
+      .friends-list .list {
+        gap: 0.5rem;
+        padding: 0.25rem 0.5rem 0;
+      }
+
       .friends-list .list-row {
-        padding-block: 0.75rem;
-        grid-template-columns: auto minmax(0, 1fr) auto;
+        padding: 0.75rem;
+        grid-template-columns: 3.5rem minmax(0, 1fr);
         grid-template-rows: repeat(3, auto);
         min-width: 0;
         column-gap: 0.75rem;
         row-gap: 0.25rem;
         align-items: stretch;
+        border: 1px solid
+          color-mix(in oklab, var(--color-base-content) 12%, transparent);
+        border-radius: 0.9rem;
+        background-color: color-mix(
+          in oklab,
+          var(--color-base-200) 65%,
+          transparent
+        );
+      }
+      .friends-list .list-row:has([data-ft-delete-col]) {
+        grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+      }
+      .friends-list .list-row[class*="bg-base-200"] {
+        border-color: color-mix(
+          in oklab,
+          var(--color-primary) 40%,
+          transparent
+        );
+        background-color: color-mix(
+          in oklab,
+          var(--color-primary) 10%,
+          transparent
+        );
       }
 
       .friends-list .list > :not(:last-child).list-row:after {
-        border-color: color-mix(
-          in oklab,
-          var(--color-base-content) 15%,
-          transparent
-        );
+        display: none;
       }
 
       .friends-list .list-row [data-ft-avatar-col] {
         grid-column: 1;
         grid-row: 1 / 3;
-        align-self: center;
-      }
-
-      .friends-list .list-row [data-ft-level-badge] {
-        grid-column: 1;
-        grid-row: 3;
-        justify-self: center;
         align-self: center;
       }
 
@@ -845,20 +859,41 @@ function renderWidget(state: WidgetState) {
         grid-row: 2;
       }
 
-      .friends-list .list-row [data-ft-row="level"] {
-        grid-column: 2;
+      /* The badge row ignores the columns above: it spans the full row,
+         starting under the avatar; level first, then wallet + evaluation. */
+      .friends-list .list-row [data-ft-badges] {
+        grid-column: 1 / -1;
         grid-row: 3;
-        align-self: center;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 0.375rem 0.5rem;
       }
-
-      .friends-list .list-row [data-ft-stats-col] {
-        grid-column: 3;
-        grid-row: 1 / 4;
-        align-self: center;
+      .friends-list .list-row:has([data-ft-delete-col]) [data-ft-badges] {
+        grid-column: 1 / 3;
+      }
+      .friends-list .list-row [data-ft-level-badge] {
+        flex: 1 1 auto;
+        flex-direction: row;
+        justify-content: center;
+        gap: 0.25rem;
+        line-height: 1.1;
+        white-space: nowrap;
+        width: max-content;
+        padding-inline: 0.5rem;
+      }
+      .friends-list .list-row [data-ft-points] {
+        flex: 0 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem 0.5rem;
       }
 
       .friends-list .list-row [data-ft-delete-col] {
-        grid-column: 4;
+        grid-column: 3;
         grid-row: 1 / 4;
         align-self: center;
       }
@@ -881,29 +916,7 @@ function renderWidget(state: WidgetState) {
         }
 
         .friends-list .list {
-          gap: 0;
-        }
-
-        .friends-list .list-row {
-          grid-template-columns: auto minmax(0, 1fr);
-          grid-template-rows: repeat(4, auto);
-        }
-
-        .friends-list .list-row [data-ft-stats-col] {
-          grid-column: 2;
-          grid-row: 4;
-          flex-direction: row;
-          justify-content: flex-start;
-          align-self: start;
-        }
-
-        .friends-list .list-row:has([data-ft-delete-col]) {
-          grid-template-columns: auto minmax(0, 1fr) auto;
-        }
-
-        .friends-list .list-row [data-ft-delete-col] {
-          grid-column: 3;
-          grid-row: 1 / 5;
+          gap: 0.5rem;
         }
 
         .friends-list .list-row [data-ft-avatar-col] .w-14 {
@@ -916,6 +929,84 @@ function renderWidget(state: WidgetState) {
         .friends-list .list-row .badge-md {
           font-size: 0.625rem;
           padding: 0.125rem 0.5rem;
+        }
+      }
+
+      /* Rail mode (Better Intra sidebar tools): no FAB; the panel opens next
+         to the sidebar instead of the bottom-right corner. */
+      :host([data-ft-rail]) .friends-fab {
+        display: none !important;
+      }
+      :host([data-ft-rail]) .friends-dropdown {
+        top: auto;
+        bottom: calc(100dvh - var(--ft-friends-btn-bottom, 100dvh));
+        left: calc(var(--ft-rail-w, 80px) + 12px);
+        right: auto;
+        width: min(380px, calc(100vw - var(--ft-rail-w, 80px) - 24px));
+        max-width: none;
+        height: auto;
+        max-height: min(
+          640px,
+          calc(var(--ft-friends-btn-bottom, 100dvh) - 12px)
+        );
+        transform-origin: left bottom;
+      }
+      :host([data-ft-rail]) .friends-dropdown.closed {
+        transform: scale(0.96) translateX(-8px);
+      }
+      /* The rail panel is narrower than the old 480px bottom-right popup:
+         wrap the header controls and use the compact two-column row layout. */
+      :host([data-ft-rail]) .friends-header {
+        flex-wrap: wrap;
+        padding: 0.75rem 0.875rem;
+        gap: 0.5rem;
+      }
+      :host([data-ft-rail]) .friends-header-actions {
+        width: 100%;
+        margin-left: 0;
+        flex-wrap: nowrap;
+        gap: 0.375rem;
+      }
+      :host([data-ft-rail]) .friends-header-actions .btn {
+        padding-inline: 0.375rem;
+      }
+      :host([data-ft-rail]) .friends-header-actions .join .btn {
+        width: 1.75rem;
+      }
+      :host([data-ft-rail]) .friends-list .list {
+        gap: 0.5rem;
+      }
+      :host([data-ft-rail]) .friends-list .list-row {
+        grid-template-columns: 3rem minmax(0, 1fr);
+        padding: 0.65rem;
+      }
+      :host([data-ft-rail]) .friends-list .list-row:has([data-ft-delete-col]) {
+        grid-template-columns: 3rem minmax(0, 1fr) auto;
+      }
+      :host([data-ft-rail]) .friends-list .list-row [data-ft-row="meta"] {
+        gap: 0.25rem;
+        row-gap: 0.2rem;
+      }
+      :host([data-ft-rail]) .friends-list .list-row [data-ft-row="meta"] .badge {
+        max-width: 100%;
+        padding-inline: 0.45rem;
+      }
+      :host([data-ft-rail]) .friends-list .list-row [data-ft-avatar-col] .w-14 {
+        width: 3rem;
+        height: 3rem;
+      }
+      @media (max-width: 720px) {
+        :host([data-ft-rail]) .friends-dropdown {
+          top: 8px;
+          bottom: 8px;
+          left: 8px;
+          right: 8px;
+          width: auto;
+          max-width: none;
+          height: auto;
+          max-height: none;
+          border-radius: 1.25rem;
+          transform-origin: center;
         }
       }
     </style>
@@ -974,19 +1065,23 @@ function renderWidget(state: WidgetState) {
       >
         <!-- Header -->
         <div
-          class="flex items-center gap-2 px-5 pt-3 pb-3 border-b border-base-300 bg-base-200/50 shrink-0"
+          class="friends-header flex items-center gap-2 px-5 pt-3 pb-3 border-b border-base-300 bg-base-200/50 shrink-0"
         >
           <div class="flex items-center gap-2.5 min-w-0 flex-none flex-wrap">
             <span class="font-bold text-lg text-base-content">Friends</span>
           </div>
           ${state.friends.length > 0
-            ? html`<div class="flex items-center gap-2 min-w-0 ml-auto">
+            ? html`<div class="friends-header-actions flex items-center gap-2 min-w-0 ml-auto">
                 <button
                   type="button"
                   class="btn btn-sm px-2 shrink-0 gap-1.5 border ${state.onlineOnly
                     ? "btn-success"
                     : "btn-ghost border-base-content/20"}"
-                  style="height:1.875rem;"
+                  style="height:1.875rem;border:3px solid ${state.onlineOnly
+                    ? "color-mix(in oklab, var(--color-success) 55%, transparent)"
+                    : "color-mix(in oklab, var(--color-base-content) 20%, transparent)"};${state.onlineOnly
+                    ? "color:color-mix(in oklab, var(--color-success) 75%, var(--color-base-content));background-color:color-mix(in oklab, var(--color-success) 10%, transparent);"
+                    : ""}"
                   data-tip="${onlineCount} of ${state.friends
                     .length} friend${state.friends.length === 1
                     ? ""
@@ -1272,16 +1367,41 @@ function renderWidget(state: WidgetState) {
 let _host: HTMLElement | null = null;
 let _shadow: ShadowRoot | null = null;
 let _state: WidgetState | null = null;
+let _railMode = false;
+let _lastNotifiedOpen = false;
+let _lastOnlineCount = 0;
+let _injecting: Promise<void> | null = null;
+
 function renderWidgetUI() {
   if (_state && _shadow) {
     render(renderWidget(_state), _shadow);
     adoptShadowStyles(_shadow);
+    if (_state.open !== _lastNotifiedOpen) {
+      _lastNotifiedOpen = _state.open;
+      document.dispatchEvent(
+        new CustomEvent("ft-friends-open", { detail: _state.open }),
+      );
+    }
+    const online = _state.friends.filter((friend) => friend.isOnline).length;
+    if (online !== _lastOnlineCount) {
+      _lastOnlineCount = online;
+      document.dispatchEvent(
+        new CustomEvent("ft-friends-count", { detail: online }),
+      );
+    }
   }
 }
 
-export async function injectFriendsWidget() {
-  if (_host) return;
+export function injectFriendsWidget(): Promise<void> {
+  if (_host) return Promise.resolve();
+  if (_injecting) return _injecting;
+  _injecting = doInjectFriendsWidget().finally(() => {
+    _injecting = null;
+  });
+  return _injecting;
+}
 
+async function doInjectFriendsWidget() {
   const settings = await getConfigMany([
     "SHOW_FRIENDS_WIDGET",
     "CLUSTERS_CAMPUS",
@@ -1301,6 +1421,7 @@ export async function injectFriendsWidget() {
 
   _host = document.createElement("div");
   _host.id = HOST_ID;
+  _host.toggleAttribute("data-ft-rail", _railMode);
   document.body.appendChild(_host);
   _shadow = _host.attachShadow({ mode: "open" });
   bindTooltips(_shadow, getIsLight);
@@ -1521,7 +1642,17 @@ export async function injectFriendsWidget() {
 
   const closeOnOutsideClick = (e: Event) => {
     if (!_state || !_state.open) return;
-    if (e.composedPath().includes(_host!)) return;
+    const path = e.composedPath();
+    if (path.includes(_host!)) return;
+    // The sidebar's Friends button toggles the panel itself.
+    if (
+      path.some(
+        (node) =>
+          node instanceof HTMLElement && node.matches("[data-ft-friends-toggle]"),
+      )
+    ) {
+      return;
+    }
     _state.open = false;
     _state.deleteMode = false;
     _state.selected = [];
@@ -1529,4 +1660,67 @@ export async function injectFriendsWidget() {
     renderWidgetUI();
   };
   document.addEventListener("click", closeOnOutsideClick);
+
+  // Never scroll the page behind the popup: wheel events inside it are
+  // swallowed unless an inner scrollable area can still move that way.
+  _shadow.addEventListener(
+    "wheel",
+    (event) => {
+      const e = event as WheelEvent;
+      if (!_state?.open) return;
+      const dropdown = _shadow?.querySelector<HTMLElement>(
+        ".friends-dropdown",
+      );
+      if (!dropdown) return;
+      const path = e.composedPath();
+      if (!path.includes(dropdown)) return;
+      let scrollable: HTMLElement | null = null;
+      for (const node of path) {
+        if (!(node instanceof HTMLElement)) continue;
+        if (!dropdown.contains(node)) break;
+        const cs = getComputedStyle(node);
+        if (
+          /(auto|scroll)/.test(cs.overflowY) &&
+          node.scrollHeight > node.clientHeight + 1
+        ) {
+          scrollable = node;
+          break;
+        }
+      }
+      if (!scrollable) {
+        e.preventDefault();
+        return;
+      }
+      const atTop = scrollable.scrollTop <= 0 && e.deltaY < 0;
+      const atBottom =
+        scrollable.scrollTop + scrollable.clientHeight >=
+          scrollable.scrollHeight - 1 && e.deltaY > 0;
+      if (atTop || atBottom) {
+        e.preventDefault();
+      } else {
+        e.stopPropagation();
+      }
+    },
+    { passive: false },
+  );
+}
+
+/** Sidebar tools: move the widget out of the way (no FAB) and dock the panel by the rail. */
+export function setFriendsWidgetRailMode(on: boolean): void {
+  _railMode = on;
+  _host?.toggleAttribute("data-ft-rail", on);
+}
+
+export function isFriendsWidgetMounted(): boolean {
+  return !!_state;
+}
+
+/** Open/close the friends panel from outside the widget (the rail button). */
+export function setFriendsPanelOpen(open: boolean): void {
+  if (!_state) return;
+  if (_state.needsReconnect) {
+    if (open) _state.onConnect();
+    return;
+  }
+  if (_state.open !== open) _state.onToggle();
 }

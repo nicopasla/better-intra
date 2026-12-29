@@ -1,8 +1,210 @@
 import { getConfig } from "../../config.ts";
 import { waitFor } from "../../utils/wait-for.ts";
 import { IS_PROFILE_V3 } from "../../hosts.ts";
+import { ensureDocumentStyle } from "../../utils/style.ts";
+import { isBetaV2Active } from "../beta/features.ts";
 
 const CARD_TITLE = "PENDING EVALUATIONS";
+const STYLE_ID = "ft-pending-evals-style";
+
+let betaV2Active = false;
+
+function injectPendingEvalStyles(): void {
+  const CSS = `
+    .ft-pe-outer { overflow: hidden !important; }
+    .ft-pe-card {
+      height: 100%;
+      min-height: 0;
+      gap: 8px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      overflow: hidden;
+    }
+    .ft-pe-header {
+      flex: none !important;
+      margin-bottom: 0 !important;
+      padding-bottom: 8px;
+      gap: 10px !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+    }
+    .ft-pe-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 2.25rem;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid hsl(var(--primary, 199 89% 48%));
+      background-color: color-mix(in oklab, hsl(var(--primary, 199 89% 48%)) 8%, transparent);
+      color: inherit !important;
+      font-size: 0.8125rem !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.04em;
+    }
+    .ft-pe-actions {
+      gap: 6px !important;
+      flex-wrap: wrap;
+      align-items: center !important;
+      justify-content: flex-end;
+      margin-left: auto !important;
+    }
+    .ft-pe-actions > * {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.25rem;
+      padding: 0 12px !important;
+      border-radius: 10px !important;
+      border: 1px solid color-mix(in srgb, currentColor 16%, transparent) !important;
+      background-color: color-mix(in srgb, currentColor 5%, transparent) !important;
+      color: inherit !important;
+      font-size: 0.8125rem !important;
+      font-weight: 600 !important;
+      line-height: 1.2 !important;
+      letter-spacing: 0;
+      text-transform: none !important;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .ft-pe-actions > *:hover {
+      background-color: color-mix(in srgb, currentColor 12%, transparent) !important;
+    }
+    .ft-pe-actions > div {
+      display: none !important;
+    }
+    .ft-pe-card > .h-full,
+    .ft-pe-scroll {
+      height: auto !important;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-right: 14px;
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
+    }
+    .ft-pe-scroll .ft-ev-fdb,
+    .ft-pe-scroll .ft-ev-top,
+    .ft-pe-scroll .ft-ev-bot,
+    .ft-pe-scroll .ft-ev-oth {
+      flex: 0 0 auto !important;
+      min-height: 0;
+      border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent) !important;
+      padding: 8px 0 !important;
+      margin-top: 0 !important;
+      gap: 4px !important;
+    }
+    .ft-pe-scroll .ft-ev-fdb { border-top: 0 !important; padding-top: 0 !important; }
+    .ft-pe-scroll .ft-ev-label {
+      margin: 0 0 4px 2px !important;
+      font-size: 0.6875rem !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: hsl(var(--muted-foreground, 220 10% 60%)) !important;
+      font-family: var(--font-sans) !important;
+    }
+    .ft-pe-row {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      padding: 8px 10px !important;
+      border-radius: 10px;
+      border: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+      background-color: color-mix(in srgb, currentColor 2%, transparent);
+      transition: background-color 120ms ease;
+    }
+    .ft-pe-row:hover {
+      background-color: color-mix(in srgb, currentColor 7%, transparent);
+    }
+    .ft-pe-row-info {
+      font-size: 0.75rem !important;
+      font-weight: 600;
+      line-height: 1.3;
+      color: hsl(var(--muted-foreground, 220 10% 60%));
+      flex-shrink: 0;
+    }
+    .ft-pe-row-info.ft-pe-warn {
+      padding: 2px 8px;
+      border-radius: 10px;
+      border: 1px solid color-mix(in srgb, #f59e0b 50%, transparent);
+      background-color: color-mix(in srgb, #f59e0b 12%, transparent);
+      color: #f59e0b !important;
+    }
+    .ft-pe-row-action {
+      display: flex;
+      min-width: 0;
+      justify-content: flex-end;
+    }
+    .ft-pe-row-action > button,
+    .ft-pe-row-action > a {
+      max-width: 100%;
+      padding: 4px 10px !important;
+      border-radius: 10px !important;
+      border: 1px solid color-mix(in srgb, hsl(var(--primary, 199 89% 48%)) 45%, transparent) !important;
+      background-color: color-mix(in srgb, hsl(var(--primary, 199 89% 48%)) 10%, transparent) !important;
+      color: hsl(var(--primary, 199 89% 48%)) !important;
+      font-size: 0.75rem !important;
+      font-weight: 600 !important;
+      line-height: 1.3 !important;
+      text-align: left;
+      white-space: normal;
+      cursor: pointer;
+    }
+    .ft-pe-row-action > button:hover,
+    .ft-pe-row-action > a:hover {
+      background-color: color-mix(in srgb, hsl(var(--primary, 199 89% 48%)) 18%, transparent) !important;
+    }
+  `;
+  const existing = document.getElementById(STYLE_ID);
+  if (existing) existing.textContent = CSS;
+  else ensureDocumentStyle(STYLE_ID, CSS);
+}
+
+function tagPendingEvaluations(nativeCard: HTMLElement): void {
+  if (!betaV2Active) return;
+  injectPendingEvalStyles();
+  const inner = nativeCard.querySelector<HTMLElement>(
+    ".flex.flex-col.w-full.h-full",
+  );
+  const cardRoot = inner ?? nativeCard;
+  if (!inner) return;
+  nativeCard.classList.add("ft-pe-outer");
+  inner.classList.add("ft-pe-card");
+  const header = inner.firstElementChild;
+  if (header instanceof HTMLElement) {
+    header.classList.add("ft-pe-header");
+    const title = header.firstElementChild;
+    if (title instanceof HTMLElement) title.classList.add("ft-pe-title");
+    const actions = header.children[1];
+    if (actions instanceof HTMLElement) actions.classList.add("ft-pe-actions");
+  }
+  const scroll = inner.children[1];
+  if (!(scroll instanceof HTMLElement)) return;
+  scroll.classList.add("ft-pe-scroll");
+  scroll
+    .querySelectorAll<HTMLElement>(
+      ".flex.justify-between.w-full.items-center, .flex.flex-row.justify-between",
+    )
+    .forEach((row) => {
+      row.classList.add("ft-pe-row");
+      const info = row.children[0];
+      const action = row.children[1];
+      if (info instanceof HTMLElement) {
+        info.classList.add("ft-pe-row-info");
+        if ((info.textContent ?? "").toLowerCase().includes("days left")) {
+          info.classList.add("ft-pe-warn");
+        }
+      }
+      if (action instanceof HTMLElement) {
+        action.classList.add("ft-pe-row-action");
+      }
+    });
+  void cardRoot;
+}
 
 function findNativeCard(): HTMLElement | null {
   const grid =
@@ -22,7 +224,7 @@ let sorted = false;
 
 function sortRows(nativeCard: HTMLElement) {
   const oldWraps = nativeCard.querySelectorAll(
-    ".ft-ev-top, .ft-ev-bot, .ft-ev-fdb",
+    ".ft-ev-top, .ft-ev-bot, .ft-ev-oth, .ft-ev-fdb",
   );
   for (const wrap of oldWraps) {
     const p = wrap.parentElement!;
@@ -46,6 +248,7 @@ function sortRows(nativeCard: HTMLElement) {
   const feedbackRows: HTMLElement[] = [];
   const evaluatorRows: HTMLElement[] = [];
   const evaluatedRows: HTMLElement[] = [];
+  const otherRows: HTMLElement[] = [];
   for (const row of rows) {
     row.style.fontSize = "0.9375rem";
     const text = row.textContent || "";
@@ -56,6 +259,7 @@ function sortRows(nativeCard: HTMLElement) {
     )
       evaluatorRows.push(row);
     else if (text.includes("You will be evaluated by")) evaluatedRows.push(row);
+    else otherRows.push(row);
   }
 
   if (feedbackRows.length > 0) {
@@ -106,6 +310,21 @@ function sortRows(nativeCard: HTMLElement) {
   edLabel.textContent = `Evaluated (${evaluatedRows.length})`;
   botWrap.insertBefore(edLabel, botWrap.firstChild);
 
+  if (betaV2Active && otherRows.length > 0) {
+    const othWrap = document.createElement("div");
+    othWrap.className = "ft-ev-oth";
+    othWrap.style.cssText =
+      "flex:1;display:flex;flex-direction:column;border-top:1px solid hsl(var(--border));padding:8px 0;margin-top:-1px";
+    parent.appendChild(othWrap);
+    const othLabel = document.createElement("div");
+    othLabel.className = "ft-ev-label";
+    othLabel.style.cssText =
+      "font-weight:600;font-size:1rem;color:hsl(var(--foreground));margin:4px 0 4px 4px;flex-shrink:0;font-family:var(--font-sans)";
+    othLabel.textContent = `Other (${otherRows.length})`;
+    othWrap.insertBefore(othLabel, othWrap.firstChild);
+    for (const row of otherRows) othWrap.appendChild(row);
+  }
+
   sorted = true;
 
   nativeCard.querySelectorAll(".lucide-clock5").forEach((svg) => {
@@ -115,13 +334,15 @@ function sortRows(nativeCard: HTMLElement) {
 
   const hideBtn = findHideBtn(nativeCard);
   if (hideBtn) hideBtn.textContent = "Show";
+  tagPendingEvaluations(nativeCard);
 }
 
 function unsortRows(nativeCard: HTMLElement) {
   const fdbWrap = nativeCard.querySelector(".ft-ev-fdb");
   const topWrap = nativeCard.querySelector(".ft-ev-top");
   const botWrap = nativeCard.querySelector(".ft-ev-bot");
-  if (!fdbWrap && !topWrap && !botWrap) return;
+  const othWrap = nativeCard.querySelector(".ft-ev-oth");
+  if (!fdbWrap && !topWrap && !botWrap && !othWrap) return;
 
   const contentParent = (fdbWrap || topWrap || botWrap)!.parentElement!;
 
@@ -143,6 +364,12 @@ function unsortRows(nativeCard: HTMLElement) {
     }
     botWrap.remove();
   }
+  if (othWrap) {
+    while (othWrap.firstChild) {
+      contentParent.appendChild(othWrap.firstChild);
+    }
+    othWrap.remove();
+  }
 
   contentParent.querySelectorAll(".ft-ev-label").forEach((l) => l.remove());
 
@@ -159,6 +386,7 @@ function unsortRows(nativeCard: HTMLElement) {
 
   const hideBtn = findHideBtn(nativeCard);
   if (hideBtn) hideBtn.textContent = "Hide";
+  tagPendingEvaluations(nativeCard);
 }
 
 function findHideBtn(nativeCard: HTMLElement): HTMLElement | null {
@@ -204,6 +432,8 @@ export async function initEvaluations() {
   )
     return;
 
+  betaV2Active = await isBetaV2Active();
+  if (betaV2Active) injectPendingEvalStyles();
   const show = await getConfig("PROFILE_SHOW_EVALUATIONS");
 
   const ready = () => {
@@ -219,12 +449,32 @@ export async function initEvaluations() {
     if (!ok) return;
     const native = findNativeCard();
     if (!native) return;
-    if (show) {
+    if (betaV2Active) {
+      // Beta: always show the categorized list, no Show/Hide toggle.
+      sortRows(native);
+      findHideBtn(native)?.remove();
+    } else if (show) {
       sortRows(native);
     } else {
       const btn = findHideBtn(native);
       if (btn) btn.textContent = "Hide";
     }
     hookToggleButton(native);
+    tagPendingEvaluations(native);
+    if (betaV2Active) {
+      let scheduled = false;
+      new MutationObserver(() => {
+        if (scheduled) return;
+        scheduled = true;
+        requestAnimationFrame(() => {
+          scheduled = false;
+          const card = findNativeCard();
+          if (card) tagPendingEvaluations(card);
+        });
+      }).observe(native.parentElement ?? native, {
+        childList: true,
+        subtree: true,
+      });
+    }
   });
 }

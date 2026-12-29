@@ -1,10 +1,12 @@
 import { waitFor } from "../../utils/wait-for.ts";
 import { ensureDocumentStyle } from "../../utils/style.ts";
+import { isBetaV2Active } from "../beta/features.ts";
 
 let milestonesStarted = false;
 
-export function initMilestones() {
-  injectMilestoneStyles();
+export async function initMilestones() {
+  const betaV2 = await isBetaV2Active();
+  injectMilestoneStyles(betaV2);
   if (milestonesStarted) return;
   milestonesStarted = true;
   const hasMilestones = () => {
@@ -17,11 +19,11 @@ export function initMilestones() {
     return validated.length > 0 || muted.length > 0;
   };
   void waitFor(hasMilestones).then((ok) => {
-    if (ok) enhanceMilestones();
+    if (ok) enhanceMilestones(betaV2);
   });
 }
 
-function enhanceMilestones() {
+function enhanceMilestones(betaV2: boolean) {
   const validated = document.querySelectorAll<HTMLElement>(
     ".bg-legacy-main.h-10[data-state]",
   );
@@ -43,8 +45,10 @@ function enhanceMilestones() {
     }
   }
 
-  const sample = validated[0] ?? muted[0];
-  if (sample) tagMilestoneCard(sample);
+  if (betaV2) {
+    const sample = validated[0] ?? muted[0];
+    if (sample) tagMilestoneCard(sample);
+  }
 }
 
 function tagMilestoneCard(pill: HTMLElement) {
@@ -86,10 +90,7 @@ function tagMilestoneCard(pill: HTMLElement) {
   }
 }
 
-function injectMilestoneStyles() {
-  ensureDocumentStyle(
-    "fire-milestone-style",
-    `
+const BASE_STYLES = `
     @property --ft-angle {
       syntax: "<angle>";
       initial-value: 0deg;
@@ -165,7 +166,32 @@ function injectMilestoneStyles() {
       position: relative;
       z-index: 2;
     }
+`;
 
+const LEGACY_MARKER_STYLES = `
+    div:has(> .bg-red-500.rounded-full.h-3.w-3) {
+      position: relative;
+      z-index: 1;
+      margin-top: -5rem !important;
+    }
+
+    .bg-red-500.rounded-full + .w-\\[2px\\] {
+      height: 75px;
+    }
+
+    .h-\\[59\\%\\].justify-between {
+      justify-content: flex-start;
+      padding-bottom: 0 !important;
+    }
+`;
+
+function injectMilestoneStyles(betaV2: boolean) {
+  ensureDocumentStyle(
+    "fire-milestone-style",
+    `${BASE_STYLES}${betaV2 ? "" : LEGACY_MARKER_STYLES}`,
+  );
+  if (!betaV2) return;
+  ensureDocumentStyle("ft-milestone-compact-style", `
     /* Compact modern card for the profile-v3 Common Core ETA + milestones. */
     .ft-ms-card {
       height: auto !important;

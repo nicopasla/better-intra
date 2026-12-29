@@ -69,6 +69,12 @@ export async function isLocallyDisabled(id: FeatureId): Promise<boolean> {
   return list.includes(id) || LEGACY_IDS.some((legacy) => list.includes(legacy));
 }
 
+/** True when the v2 beta is enabled for this user and not opted out here. */
+export async function isBetaV2Active(): Promise<boolean> {
+  if (!(await isFeatureEnabled("v2"))) return false;
+  return !(await isLocallyDisabled("v2"));
+}
+
 export async function setLocallyDisabled(
   id: FeatureId,
   disabled: boolean,

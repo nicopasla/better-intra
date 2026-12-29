@@ -755,7 +755,7 @@ function renderWidget(state: WidgetState) {
         flex: 1;
         scrollbar-width: thin;
         scrollbar-gutter: stable;
-        padding-bottom: 4rem;
+        padding-bottom: 5rem;
       }
 
       .friends-cache-chip {
@@ -1412,8 +1412,11 @@ function fitFriendsDialog(): void {
   const dropdown = _shadow.querySelector<HTMLElement>(".friends-dropdown");
   if (!dropdown) return;
   dropdown.style.removeProperty("--ft-friends-width");
-  const baseWidth = dropdown.getBoundingClientRect().width;
-  if (baseWidth <= 0) return;
+  // Use layout widths, not getBoundingClientRect(): while the panel is closed
+  // or animating open it is scaled, which shrinks transformed measurements.
+  const baseWidth = parseFloat(getComputedStyle(dropdown).width);
+  if (!(baseWidth > 0)) return;
+  const scale = dropdown.getBoundingClientRect().width / baseWidth || 1;
   const rail = _host?.hasAttribute("data-ft-rail") ?? false;
   let needed = baseWidth;
   const metas: { meta: HTMLElement; natural: number; colWidth: number }[] = [];
@@ -1421,19 +1424,38 @@ function fitFriendsDialog(): void {
     ".friends-list .list-row",
   )) {
     const meta = row.querySelector<HTMLElement>('[data-ft-row="meta"]');
-    if (!meta) continue;
-    meta.removeAttribute("data-ft-meta-wrap");
-    const children = Array.from(meta.children) as HTMLElement[];
-    if (children.length === 0) continue;
-    const colWidth = meta.getBoundingClientRect().width;
-    const gap = parseFloat(getComputedStyle(meta).columnGap) || 0;
-    let natural = gap * (children.length - 1);
-    for (const child of children) {
-      natural += child.getBoundingClientRect().width;
+    if (meta) {
+      meta.removeAttribute("data-ft-meta-wrap");
+      const children = Array.from(meta.children) as HTMLElement[];
+      if (children.length > 0) {
+        const colWidth = parseFloat(getComputedStyle(meta).width);
+        const gap = parseFloat(getComputedStyle(meta).columnGap) || 0;
+        let natural = gap * (children.length - 1);
+        for (const child of children) {
+          natural += child.getBoundingClientRect().width / scale;
+        }
+        metas.push({ meta, natural, colWidth });
+        if (natural > colWidth + 0.5) {
+          needed = Math.max(needed, baseWidth + (natural - colWidth));
+        }
+      }
     }
-    metas.push({ meta, natural, colWidth });
-    if (natural > colWidth + 0.5) {
-      needed = Math.max(needed, baseWidth + (natural - colWidth));
+    const badgesRow = row.querySelector<HTMLElement>("[data-ft-badges]");
+    if (badgesRow) {
+      const items = Array.from(
+        badgesRow.querySelectorAll<HTMLElement>(".badge"),
+      );
+      if (items.length > 0) {
+        const rowWidth = parseFloat(getComputedStyle(badgesRow).width);
+        const gap = parseFloat(getComputedStyle(badgesRow).columnGap) || 0;
+        let natural = gap * (items.length - 1);
+        for (const item of items) {
+          natural += item.getBoundingClientRect().width / scale;
+        }
+        if (natural > rowWidth + 0.5) {
+          needed = Math.max(needed, baseWidth + (natural - rowWidth));
+        }
+      }
     }
   }
   const railW = rail

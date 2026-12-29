@@ -573,7 +573,9 @@ function normalizeConfigValue<T extends ConfigKey>(
   value = parseLegacyJson(value);
 
   if (key === "PROFILE_CARD_ORDER" && Array.isArray(value)) {
-    const stored = value as string[];
+    const stored = value.filter(
+      (s): s is string => typeof s === "string" && s.trim() !== "",
+    );
     const defaults = CONFIG_DEFAULT.PROFILE_CARD_ORDER;
     const storedSet = new Set(
       stored.map((s) => s.replace(/^-/, "").toUpperCase()),
@@ -583,6 +585,7 @@ function normalizeConfigValue<T extends ConfigKey>(
         stored.push(def);
       }
     }
+    value = stored;
   }
 
   return value as BetterIntraConfig[T];

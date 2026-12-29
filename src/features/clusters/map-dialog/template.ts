@@ -439,6 +439,12 @@ export function renderTemplate(state: DialogState): TemplateResult {
         outline-offset: -2px;
         border-radius: 4px;
       }
+      .seat-hotspot.report-mode:hover,
+      .seat-hotspot.report-mode:focus-visible {
+        background: color-mix(in oklab, var(--color-primary) 18%, transparent);
+        outline-style: solid;
+        outline-color: var(--color-primary);
+      }
       .seat-link {
         -webkit-touch-callout: none;
       }

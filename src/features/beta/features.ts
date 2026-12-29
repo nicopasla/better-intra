@@ -8,9 +8,10 @@ import { workerFetch } from "../../utils/worker.ts";
  * (empty by default).
  */
 
-export type FeatureId = "projects_restyle" | "v3_sidebar";
+/** Better Intra v2 beta: the single flag that gates every beta feature. */
+export type FeatureId = "v2";
 
-const CACHE_KEY = "ft-beta-features";
+const CACHE_KEY = "ft-beta-features-v2";
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
 type Cache = { features: string[]; at: number };
@@ -57,12 +58,15 @@ export async function isFeatureEnabled(id: FeatureId): Promise<boolean> {
 }
 
 const OPTOUT_KEY = "ft-beta-optout";
+/** Pre-v2 flag ids: their per-device opt-out now applies to the whole v2 beta. */
+const LEGACY_IDS = ["projects_restyle", "v3_sidebar"];
 
 /** Per-device opt-out ("restore the original page"), independent of the beta list. */
 export async function isLocallyDisabled(id: FeatureId): Promise<boolean> {
   const stored = await chrome.storage.local.get(OPTOUT_KEY);
   const list = stored[OPTOUT_KEY];
-  return Array.isArray(list) && list.includes(id);
+  if (!Array.isArray(list)) return false;
+  return list.includes(id) || LEGACY_IDS.some((legacy) => list.includes(legacy));
 }
 
 export async function setLocallyDisabled(
@@ -75,6 +79,6 @@ export async function setLocallyDisabled(
     : [];
   const next = disabled
     ? [...new Set([...list, id])]
-    : list.filter((value) => value !== id);
+    : list.filter((value) => value !== id && !LEGACY_IDS.includes(value));
   await chrome.storage.local.set({ [OPTOUT_KEY]: next });
 }

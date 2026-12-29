@@ -1,8 +1,8 @@
 import { setLocallyDisabled } from "../beta/features.ts";
 
 /**
- * Small floating chip on the projects pages: beta users can restore Intra's
- * original page (per device), and switch back afterwards.
+ * Small floating chip shown on every page for v2 beta users: they can restore
+ * Intra's original pages on this device, and switch the beta back on later.
  */
 
 const STYLE_ID = "ft-beta-toggle-styles";
@@ -86,39 +86,73 @@ function makeButton(
   return button;
 }
 
-/** "Original page": opt this device out of the restyle and reload. */
+let keptButton: HTMLButtonElement | null = null;
+let keepAlive: MutationObserver | null = null;
+
+/** Keep the chip attached when Intra/React replaces parts of the page. */
+function keepAttached(button: HTMLButtonElement): void {
+  keptButton = button;
+  if (keepAlive) return;
+  keepAlive = new MutationObserver(() => {
+    if (!keptButton || keptButton.isConnected) return;
+    if (document.getElementById(keptButton.id)) return;
+    (document.body ?? document.documentElement).appendChild(keptButton);
+  });
+  keepAlive.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+  });
+}
+
+/** "Original page": opt this device out of the v2 beta and reload. */
 export function initRestoreButton(): void {
   // Only one chip at a time: drop the "Beta" one if it is still around.
   document.getElementById("ft-beta-enable")?.remove();
-  if (document.getElementById("ft-beta-restore")) return;
-  const button = makeButton(
+  const existing = document.getElementById(
     "ft-beta-restore",
-    "↩ Original page",
-    "Restore Intra's original page on this device",
-    { danger: true, badge: true },
-  );
-  button.addEventListener("click", () => {
-    void setLocallyDisabled("projects_restyle", true).then(() =>
-      window.location.reload(),
+  ) as HTMLButtonElement | null;
+  if (existing?.isConnected) return;
+  const button =
+    existing ??
+    makeButton(
+      "ft-beta-restore",
+      "↩ Original page",
+      "Restore Intra's original pages on this device",
+      { danger: true, badge: true },
     );
-  });
+  if (!existing) {
+    button.addEventListener("click", () => {
+      void setLocallyDisabled("v2", true).then(() =>
+        window.location.reload(),
+      );
+    });
+  }
   (document.body ?? document.documentElement).appendChild(button);
+  keepAttached(button);
 }
 
-/** "Beta": switch the restyle back on for this device. */
+/** "Beta": switch the v2 beta back on for this device. */
 export function initEnableButton(): void {
   // And drop the "Original page" chip if it outlived a state change.
   document.getElementById("ft-beta-restore")?.remove();
-  if (document.getElementById("ft-beta-enable")) return;
-  const button = makeButton(
+  const existing = document.getElementById(
     "ft-beta-enable",
-    "Beta",
-    "Enable the Better Intra projects restyle on this device",
-  );
-  button.addEventListener("click", () => {
-    void setLocallyDisabled("projects_restyle", false).then(() =>
-      window.location.reload(),
+  ) as HTMLButtonElement | null;
+  if (existing?.isConnected) return;
+  const button =
+    existing ??
+    makeButton(
+      "ft-beta-enable",
+      "Beta",
+      "Enable the Better Intra v2 beta on this device",
     );
-  });
+  if (!existing) {
+    button.addEventListener("click", () => {
+      void setLocallyDisabled("v2", false).then(() =>
+        window.location.reload(),
+      );
+    });
+  }
   (document.body ?? document.documentElement).appendChild(button);
+  keepAttached(button);
 }

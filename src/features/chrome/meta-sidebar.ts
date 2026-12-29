@@ -1,5 +1,5 @@
 /**
- * Meta side menu (beta flag `v3_sidebar`, with the sidebar declutter): the
+ * Meta side menu (beta flag `v2`, with the sidebar declutter): the
  * secondary apps hidden from the main rail (E-learning, Forum, Companies)
  * get a home in Meta's own sidebar column, so Meta stays the hub for them.
  */

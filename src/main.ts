@@ -190,31 +190,88 @@ const featureInitializers: { [key: string]: () => Promise<void> } = {
   });
 })();
 
-type RestoreAction = "enable" | "restore" | "none";
-
 /**
- * The projects restyle is gated by the beta cohort and a per-device opt-out.
- * Every host resolves both the same way and, when the user turned the restyle
- * off, shows the matching "enable again" control instead of the styling.
+ * Resolves the single v2 beta gate (worker allowlist + per-device opt-out)
+ * once per page. Every beta surface shares this decision: when enabled the
+ * revert chip is shown and the beta modules run; when opted out only the
+ * "Beta" re-enable chip is shown.
  */
-async function withProjectsRestyle(
-  run: (
-    restore: typeof import("./features/project-page/restore.ts"),
-  ) => Promise<void>,
-  onDisabled: RestoreAction = "none",
-): Promise<void> {
+async function initBetaFeatures(): Promise<void> {
   const beta = await import("./features/beta/features.ts");
-  if (!(await beta.isFeatureEnabled("projects_restyle"))) return;
+  if (!(await beta.isFeatureEnabled("v2"))) return;
 
-  if (await beta.isLocallyDisabled("projects_restyle")) {
-    if (onDisabled === "none") return;
-    const restore = await import("./features/project-page/restore.ts");
-    if (onDisabled === "enable") restore.initEnableButton();
-    else restore.initRestoreButton();
+  const restore = await import("./features/project-page/restore.ts");
+  if (await beta.isLocallyDisabled("v2")) {
+    restore.initEnableButton();
     return;
   }
+  restore.initRestoreButton();
 
-  await run(await import("./features/project-page/restore.ts"));
+  // Sidebar/top-bar tools (v3 rail on profile-v3, v2 parity on legacy hosts)
+  // and the Meta side-menu shortcuts.
+  void (async () => {
+    try {
+      if (IS_PROFILE_V3) {
+        const sidebar = await import("./features/chrome/v3-sidebar.ts");
+        sidebar.initV3Sidebar();
+      } else {
+        const v2 = await import("./features/chrome/v2-sidebar.ts");
+        v2.initV2Sidebar();
+        const sidebar = await import("./features/chrome/v3-sidebar.ts");
+        sidebar.initV3Sidebar();
+        if (IS_META) {
+          const meta = await import("./features/chrome/meta-sidebar.ts");
+          meta.initMetaSidebar();
+        }
+      }
+    } catch (error) {
+      console.error("Better Intra: sidebar feature failed:", error);
+    }
+  })();
+
+  if (IS_PROJECTS) {
+    void import("./features/project-page/index.ts").then((page) =>
+      page.initProjectPageStyles(),
+    );
+  }
+
+  if (IS_PROFILE) {
+    void import("./features/events/event-marks-styles.ts").then((marks) =>
+      marks.initEventMarksStyles(),
+    );
+  }
+
+  // Event dialog (opened from any host) shares the beta styling.
+  void import("./features/events/event-modal-styles.ts").then((modal) =>
+    modal.initEventModalStyles(),
+  );
+
+  // v2 "correction point historics" page: full page restyle.
+  void import("./features/profile-v2/correction-page.ts").then((page) =>
+    page.initCorrectionPageStyles(),
+  );
+
+  // v2 achievements page: same card language as the project pages.
+  void import("./features/profile-v2/achievements-page.ts").then((page) =>
+    page.initAchievementsPageStyles(),
+  );
+
+  // v2 notifications page: same card language as the project pages.
+  void import("./features/profile-v2/notifications-page.ts").then((page) =>
+    page.initNotificationsPageStyles(),
+  );
+
+  // Highcharts panels (correction points, etc.) follow the theme.
+  void import("./features/charts/highcharts-theme.ts").then((charts) =>
+    charts.initHighchartsTheme(),
+  );
+
+  // Shop: same beta cohort, own card/modal restyle.
+  if (IS_SHOP) {
+    void import("./features/shop/shop-styles.ts").then((shop) =>
+      shop.initShopStyles(),
+    );
+  }
 }
 
 (async function runBetterIntra() {
@@ -264,29 +321,8 @@ async function withProjectsRestyle(
 
     if (target) {
       try {
-        // Beta: sidebar tools (v3) and the Meta side-menu shortcuts.
-        void (async () => {
-          try {
-            const beta = await import("./features/beta/features.ts");
-            if (!(await beta.isFeatureEnabled("v3_sidebar"))) return;
-            if (await beta.isLocallyDisabled("v3_sidebar")) return;
-            if (IS_PROFILE_V3) {
-              const sidebar = await import("./features/chrome/v3-sidebar.ts");
-              sidebar.initV3Sidebar();
-            } else {
-              const v2 = await import("./features/chrome/v2-sidebar.ts");
-              v2.initV2Sidebar();
-              const sidebar = await import("./features/chrome/v3-sidebar.ts");
-              sidebar.initV3Sidebar();
-              if (IS_META) {
-                const meta = await import("./features/chrome/meta-sidebar.ts");
-                meta.initMetaSidebar();
-              }
-            }
-          } catch (error) {
-            console.error("Better Intra: sidebar feature failed:", error);
-          }
-        })();
+        // Beta: every v2 feature shares this single gate and revert chip.
+        void initBetaFeatures();
 
         if (IS_PROJECTS) {
           void import("./features/subjects/tracker.ts").then((m) =>
@@ -295,68 +331,11 @@ async function withProjectsRestyle(
           void import("./features/events/event-feedback.ts").then((m) =>
             m.initEventFeedback(),
           );
-          void withProjectsRestyle(async () => {
-            const page = await import("./features/project-page/index.ts");
-            page.initProjectPageStyles();
-          }, "enable");
         }
 
         void import("./features/back-to-v2.ts").then((m) =>
           m.initBackToV2Confirm(),
         );
-
-        if (IS_PROFILE) {
-          void withProjectsRestyle(async (restore) => {
-            const marks = await import(
-              "./features/events/event-marks-styles.ts"
-            );
-            if (marks.initEventMarksStyles()) restore.initRestoreButton();
-          }, "enable");
-        }
-
-        // Event dialog (opened from any host) shares the beta styling.
-        void withProjectsRestyle(async () => {
-          const modal = await import("./features/events/event-modal-styles.ts");
-          modal.initEventModalStyles();
-        });
-
-        // v2 "correction point historics" page: full page restyle.
-        void withProjectsRestyle(async (restore) => {
-          const page = await import(
-            "./features/profile-v2/correction-page.ts"
-          );
-          if (page.initCorrectionPageStyles()) restore.initRestoreButton();
-        }, "enable");
-
-        // v2 achievements page: same card language as the project pages.
-        void withProjectsRestyle(async (restore) => {
-          const page = await import(
-            "./features/profile-v2/achievements-page.ts"
-          );
-          if (page.initAchievementsPageStyles()) restore.initRestoreButton();
-        }, "enable");
-
-        // v2 notifications page: same card language as the project pages.
-        void withProjectsRestyle(async (restore) => {
-          const page = await import(
-            "./features/profile-v2/notifications-page.ts"
-          );
-          if (page.initNotificationsPageStyles()) restore.initRestoreButton();
-        }, "enable");
-
-        // Highcharts panels (correction points, etc.) follow the theme.
-        void withProjectsRestyle(async () => {
-          const charts = await import("./features/charts/highcharts-theme.ts");
-          charts.initHighchartsTheme();
-        });
-
-        // Shop: same beta cohort, own card/modal restyle.
-        if (IS_SHOP) {
-          void withProjectsRestyle(async (restore) => {
-            const shop = await import("./features/shop/shop-styles.ts");
-            if (shop.initShopStyles()) restore.initRestoreButton();
-          }, "enable");
-        }
 
         // Event dialogs (calendar, events site) get a Subscribers button.
         if (IS_EVENTS || IS_PROFILE) {

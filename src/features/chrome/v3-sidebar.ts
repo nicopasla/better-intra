@@ -1,5 +1,5 @@
 /**
- * v3 sidebar tools (beta flag `v3_sidebar`).
+ * v3 sidebar tools (beta flag `v2`).
  *
  * Adds a small tools strip at the bottom of the v3 rail: Friends (docked next
  * to the rail), Projects (a floating panel fed by the projects site's own

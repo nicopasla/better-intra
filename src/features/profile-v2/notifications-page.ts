@@ -1,7 +1,7 @@
 /**
  * profile.intra.42.fr v2 -> notifications page (`/notifications`): restyle the
  * raw Bootstrap notification list as cards matching the rest of the extension.
- * Gated behind the projects_restyle beta flag.
+ * Gated behind the v2 beta flag.
  */
 
 import { IS_PROFILE_V2 } from "../../hosts.ts";

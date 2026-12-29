@@ -336,6 +336,14 @@ async function withProjectsRestyle(
           if (page.initAchievementsPageStyles()) restore.initRestoreButton();
         }, "enable");
 
+        // v2 notifications page: same card language as the project pages.
+        void withProjectsRestyle(async (restore) => {
+          const page = await import(
+            "./features/profile-v2/notifications-page.ts"
+          );
+          if (page.initNotificationsPageStyles()) restore.initRestoreButton();
+        }, "enable");
+
         // Highcharts panels (correction points, etc.) follow the theme.
         void withProjectsRestyle(async () => {
           const charts = await import("./features/charts/highcharts-theme.ts");

@@ -39,6 +39,7 @@ import COMPASS_SVG from "../../assets/svg/compass.svg?raw";
 import SHOPPING_CART_SVG from "../../assets/svg/shopping-cart.svg?raw";
 import BELL_SVG from "../../assets/svg/bell-lucide.svg?raw";
 import SEARCH_SVG from "../../assets/svg/search-lucide.svg?raw";
+import EXTERNAL_LINK_SVG from "../../assets/svg/external-link.svg?raw";
 
 const RAIL_SELECTOR =
   ".fixed.top-0.flex.flex-col.items-center.w-20.z-50";
@@ -820,10 +821,16 @@ const PANEL_CSS = `
   outline: none;
 }
 .ft-link-external::after {
-  content: "↗";
+  content: "";
   flex: none;
-  font-size: 12px;
+  width: 12px;
+  height: 12px;
   opacity: 0.45;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 .ft-panel-note {
   margin: 16px 8px;
@@ -836,10 +843,22 @@ const PANEL_CSS = `
   flex: none;
 }
 .ft-foot-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12px;
   font-weight: 600;
   color: hsl(var(--muted-foreground, 220 10% 60%));
   text-decoration: none;
+}
+.ft-foot-icon {
+  display: inline-flex;
+  width: 12px;
+  height: 12px;
+}
+.ft-foot-icon svg {
+  width: 100%;
+  height: 100%;
 }
 .ft-foot-link:hover {
   color: hsl(var(--foreground, 213 31% 91%));
@@ -1711,7 +1730,9 @@ function menuPanel(
           class="ft-foot-link"
           href="${options.home}"
           @click="${() => closePanel()}"
-          >${options.footLabel}</a
+          >${options.footLabel}<span class="ft-foot-icon"
+            >${unsafeHTML(EXTERNAL_LINK_SVG)}</span
+          ></a
         >
       </div>
     </div>
@@ -1722,7 +1743,7 @@ function projectsPanel() {
   return menuPanel(_projects, {
     title: "Projects",
     home: PROJECTS_HOME,
-    footLabel: "Open projects site ↗",
+    footLabel: "Open projects page",
     className: "ft-projects-menu",
     error: "Couldn’t load the projects menu.",
   });
@@ -1730,7 +1751,7 @@ function projectsPanel() {
 
 function metaPanel() {
   const moved: ProjectsMenuGroup = {
-    title: "Apps",
+    title: "Shortcuts",
     items: (_movedLinks.length
       ? _movedLinks
       : MOVED_LINKS.map((link) => ({ label: link.label, href: link.href }))
@@ -1742,7 +1763,7 @@ function metaPanel() {
     {
       title: "Meta",
       home: META_HOME,
-      footLabel: "Open Meta ↗",
+      footLabel: "Open Meta page",
       className: "ft-meta-menu",
       error: "Couldn’t load the Meta menu.",
     },

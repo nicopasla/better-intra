@@ -8,6 +8,42 @@
 const STYLE_ID = "ft-event-modal-styles";
 
 const CSS = `
+
+/* Event detail meta items wherever Intra renders them (page or dialog). */
+.event-meta-item {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  margin: 0 !important;
+  padding: 5px 12px !important;
+  border: 1px solid color-mix(in srgb, CanvasText 20%, transparent) !important;
+  border-radius: 9999px !important;
+  background: transparent !important;
+  color: CanvasText !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0.01em;
+  opacity: 1 !important;
+  white-space: nowrap;
+}
+.event-meta-item > span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+.event-meta-item [class^="icon-"],
+.event-meta-item [class*=" icon-"] {
+  color: var(--theme-color, #00babc) !important;
+  font-size: 1rem !important;
+  line-height: 1 !important;
+  opacity: 1 !important;
+}
+.event-difficulty > span:first-child {
+  display: none !important;
+}
+.event-difficulty:has(> span:last-child:empty) {
+  display: none !important;
+}
+
 /* Event dialog container. */
 .modal .modal-content {
   padding: 0;
@@ -534,11 +570,188 @@ section.modal-content.modal-dialog .modal-footer .btn-default:hover {
   }
 }
 
+
+/* Bare event dialog markup: <header><div class="head">…</div><aside class="details">…</aside><aside class="warning">…</aside></header><article class="modal-body"><footer class="modal-footer">. */
+.modal-content:has(> header .head),
+.modal-dialog:has(> header .head) {
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid color-mix(in srgb, CanvasText 14%, transparent) !important;
+  border-radius: 16px !important;
+  background: Canvas !important;
+  color: CanvasText !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35) !important;
+}
+
+.modal-content > header:has(.head),
+.modal-dialog > header:has(.head) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 18px 20px 14px !important;
+  border-bottom: 1px solid
+    color-mix(in srgb, CanvasText 12%, transparent) !important;
+  background: color-mix(in srgb, CanvasText 4%, Canvas) !important;
+  text-align: center;
+}
+
+.modal-content > header .head,
+.modal-dialog > header .head {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+}
+
+.modal-content > header .head .kind,
+.modal-dialog > header .head .kind {
+  align-self: center !important;
+  padding: 2px 10px !important;
+  border: 1px solid
+    color-mix(in srgb, var(--theme-color, #00babc) 45%, transparent) !important;
+  border-radius: 9999px !important;
+  background: color-mix(
+    in srgb,
+    var(--theme-color, #00babc) 14%,
+    transparent
+  ) !important;
+  color: var(--theme-color, #00babc) !important;
+  font-size: 0.68rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1.6 !important;
+  text-transform: uppercase !important;
+}
+
+.modal-content > header .head h4,
+.modal-dialog > header .head h4 {
+  margin: 0 !important;
+  color: CanvasText !important;
+  font-size: 1.2rem !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  overflow-wrap: anywhere;
+}
+
+.modal-content > header .head small,
+.modal-dialog > header .head small {
+  color: CanvasText !important;
+  font-size: 0.82rem !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  opacity: 0.65 !important;
+}
+
+.modal-content > header aside.details,
+.modal-dialog > header aside.details {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.modal-content > header aside.warning,
+.modal-dialog > header aside.warning {
+  display: block !important;
+  margin: 0 !important;
+  padding: 8px 12px !important;
+  border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent) !important;
+  border-radius: 10px !important;
+  background: color-mix(in srgb, #f59e0b 12%, transparent) !important;
+  color: #f59e0b !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  text-align: center;
+}
+
+.modal-content > article.modal-body,
+.modal-dialog > article.modal-body {
+  margin: 0 !important;
+  padding: 16px 20px !important;
+  color: CanvasText !important;
+  font-size: 0.92rem !important;
+  line-height: 1.65 !important;
+}
+
+.modal-content > article.modal-body .notification-text,
+.modal-dialog > article.modal-body .notification-text {
+  margin: 0 !important;
+}
+
+.modal-content > article.modal-body .notification-text p,
+.modal-dialog > article.modal-body .notification-text p {
+  margin: 0 0 10px !important;
+}
+
+.modal-content > article.modal-body .event-themes:empty,
+.modal-dialog > article.modal-body .event-themes:empty {
+  display: none !important;
+}
+
+.modal-content > footer.modal-footer,
+.modal-dialog > footer.modal-footer {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 12px 20px 16px !important;
+  border-top: 1px solid
+    color-mix(in srgb, CanvasText 12%, transparent) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: CanvasText !important;
+  text-align: left !important;
+}
+
+.modal-content > footer.modal-footer .btn,
+.modal-dialog > footer.modal-footer .btn {
+  margin: 0 !important;
+  padding: 7px 16px !important;
+  border-radius: 10px !important;
+  font-size: 0.85rem !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  text-transform: none !important;
+  box-shadow: none !important;
+}
+
+.modal-content > footer.modal-footer .btn-default,
+.modal-dialog > footer.modal-footer .btn-default {
+  border: 1px solid color-mix(in srgb, CanvasText 16%, transparent) !important;
+  background: transparent !important;
+  color: CanvasText !important;
+}
+
+.modal-content > footer.modal-footer .btn-default:hover,
+.modal-dialog > footer.modal-footer .btn-default:hover {
+  background: color-mix(in srgb, CanvasText 10%, transparent) !important;
+}
+
+.modal-content > footer.modal-footer .btn-primary,
+.modal-dialog > footer.modal-footer .btn-primary {
+  border-color: transparent !important;
+  background: var(--theme-color, #00babc) !important;
+  color: #fff !important;
+}
+
 `;
 
 /** Injects the event dialog styling once per document. */
 export function initEventModalStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
+  const existing = document.getElementById(STYLE_ID);
+  if (existing) {
+    existing.textContent = CSS;
+    return;
+  }
   const style = document.createElement("style");
   style.id = STYLE_ID;
   style.textContent = CSS;

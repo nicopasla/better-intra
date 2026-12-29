@@ -465,7 +465,32 @@ export function renderContainer(
   monthCards: ReturnType<typeof html>[],
   theme: string,
   config: LogtimeConfig,
+  betaV2 = false,
 ) {
+  const betaTitleCss = betaV2
+    ? `.lt-header .lt-title {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.25rem;
+        padding: 0 12px;
+        border-radius: 10px;
+        border: 1px solid hsl(var(--primary, 199 89% 48%));
+        background-color: color-mix(in oklab, hsl(var(--primary, 199 89% 48%)) 8%, transparent);
+        font-size: 0.8125rem !important;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        line-height: 1;
+      }
+      .log-slider-fixed .grid-centering-container {
+        zoom: 0.95;
+      }
+      .lt-box-container {
+        padding: 1.5rem 1.5rem 1.5rem !important;
+      }
+      .lt-box-container > div:first-child {
+        padding-bottom: 0.5rem !important;
+      }`
+    : "";
   const disableAnimCss = config.disable_animations
     ? `.lt-box-container *, .lt-box-container *::after { animation: none !important; transition: none !important; }
        .liquid-fill::after { display: none !important; }
@@ -491,6 +516,7 @@ export function renderContainer(
         display: block;
         width: 100%;
       }
+      ${betaTitleCss}
       ${disableAnimCss}
     </style>
     <div data-theme="${theme}">

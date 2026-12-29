@@ -28,6 +28,7 @@ import {
   getIsLight,
   THEMES,
 } from "../profile/theme/theme-manager.ts";
+import { isBetaV2Active } from "../beta/features.ts";
 import { bindTooltips } from "../../utils/tooltip.ts";
 import { intrapyFetch } from "../../utils/intrapy.ts";
 import { syncCalendarIcs } from "../calendar/calendar-sync.ts";
@@ -580,7 +581,7 @@ function renderLogtime(
   hideOldLogtime();
 
   render(
-    renderContainer(header, monthCards, currentTheme, CONFIG),
+    renderContainer(header, monthCards, currentTheme, CONFIG, betaV2Active),
     shadowHost.shadowRoot!,
   );
   adoptShadowStyles(shadowHost.shadowRoot!);
@@ -786,6 +787,7 @@ export function applyPublicLogtimeSettings(logtime: {
 }
 
 let initPromise: Promise<void> | null = null;
+let betaV2Active = false;
 let hookInstalled = false;
 
 export function initLogtime(): Promise<void> {
@@ -793,6 +795,7 @@ export function initLogtime(): Promise<void> {
   if (initPromise) return initPromise;
   initPromise = (async () => {
     CONFIG = await getConfigs();
+    betaV2Active = await isBetaV2Active();
     currentTheme = await getEffectiveTheme();
     const presetKey = await getConfig("PROFILE_THEME_PRESET");
     const preset = THEMES[presetKey] ?? THEMES["dark"];

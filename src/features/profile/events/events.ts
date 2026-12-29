@@ -2,6 +2,7 @@ import { html, render } from "lit-html";
 import { getConfig } from "../../../config.ts";
 import { adoptShadowCss } from "../../../utils/shadow-styles.ts";
 import { THEMES, getEffectiveTheme } from "../theme/theme-manager.ts";
+import { isBetaV2Active } from "../../beta/features.ts";
 
 const DATA_BASE = "https://api.betterintra.com/gh/data";
 const EVENT_TYPES_CACHE_KEY = "EVENT_TYPES_DATA";
@@ -177,17 +178,44 @@ export async function injectEventsSelect() {
     : effectiveTheme === "light"
       ? "hsl(0 0% 10%)"
       : "hsl(210 20% 98%)";
+  const betaV2 = await isBetaV2Active();
+  if (betaV2) agendaContainer.style.setProperty("gap", "6px", "important");
   adoptShadowCss(
     shadowRoot,
-    `select {
-      background-color: var(--color-base-100) !important;
-      color: var(--color-primary) !important;
-      border-color: var(--color-primary) !important;
-    }
-    select > option {
-      background-color: var(--color-base-100) !important;
-      color: var(--color-base-content) !important;
-    }`,
+    betaV2
+      ? `select {
+          height: 2.25rem !important;
+          min-width: 0 !important;
+          padding: 0 2rem 0 0.75rem !important;
+          border-radius: 10px !important;
+          border: 1px solid color-mix(
+            in srgb,
+            var(--color-primary) 16%,
+            transparent
+          ) !important;
+          background-color: color-mix(
+            in srgb,
+            var(--color-primary) 5%,
+            transparent
+          ) !important;
+          color: var(--color-primary) !important;
+          font-size: 0.8125rem !important;
+          font-weight: 600 !important;
+          line-height: 1.2 !important;
+        }
+        select > option {
+          background-color: var(--color-base-100) !important;
+          color: var(--color-base-content) !important;
+        }`
+      : `select {
+          background-color: var(--color-base-100) !important;
+          color: var(--color-primary) !important;
+          border-color: var(--color-primary) !important;
+        }
+        select > option {
+          background-color: var(--color-base-100) !important;
+          color: var(--color-base-content) !important;
+        }`,
   );
 
   const wrapper = document.createElement("div");

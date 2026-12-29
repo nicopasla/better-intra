@@ -1,4 +1,5 @@
 import { updateEventFilters, injectEventsSelect } from "./events/events.ts";
+import { initAgendaHeader } from "./events/agenda-header.ts";
 import { findSlotsButton, redirectDefenseLinks } from "./shortcuts.ts";
 import { replaceMoulinetteImage } from "./moulinette.ts";
 import {
@@ -59,6 +60,7 @@ export async function initProfile() {
   void initCampusFlag();
   void ensureCampusData();
   initGroupColors();
+  void initAgendaHeader();
 
   let isUpdating = false;
   let needsRerun = false;
@@ -109,6 +111,7 @@ export async function initProfile() {
           findSlotsButton(),
           injectEventsSelect(),
           updateEventFilters(),
+          initAgendaHeader(),
           handleProfileRedirect(),
           initMilestones(),
           initBadges(),

@@ -724,7 +724,7 @@ function renderWidget(state: WidgetState) {
         bottom: calc(clamp(48px, 6vw, 72px) + 32px);
         right: 24px;
         z-index: 9998;
-        width: min(480px, calc(100vw - 48px));
+        width: var(--ft-friends-width, min(420px, calc(100vw - 48px)));
         max-width: calc(100vw - 48px);
         max-height: min(640px, calc(100dvh - (clamp(48px, 6vw, 72px) + 96px)));
         display: flex;
@@ -797,6 +797,19 @@ function renderWidget(state: WidgetState) {
         gap: 0.5rem;
       }
 
+      .friends-header-actions .no-scrollbar {
+        flex: 1 1 auto;
+      }
+      .friends-header-actions .join {
+        flex: 1 1 auto;
+        width: 100%;
+      }
+      .friends-header-actions .join .btn {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 1.75rem;
+      }
+
       .friends-list .list {
         gap: 0.5rem;
         padding: 0.25rem 0.5rem 0;
@@ -857,10 +870,22 @@ function renderWidget(state: WidgetState) {
       .friends-list .list-row [data-ft-row="meta"] {
         grid-column: 2;
         grid-row: 2;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 0.375rem 0.5rem;
+      }
+      .friends-list .list-row [data-ft-row="meta"][data-ft-meta-wrap] {
+        flex-wrap: wrap;
+      }
+      .friends-list .list-row [data-ft-row="meta"] > .badge {
+        flex: 1 0 auto;
+        justify-content: center;
+        max-width: 100%;
+        white-space: nowrap;
       }
 
-      /* The badge row ignores the columns above: it spans the full row,
-         starting under the avatar; level first, then wallet + evaluation. */
+      /* The badge row starts in the first column under the avatar; every
+         badge grows to fill the available line width. */
       .friends-list .list-row [data-ft-badges] {
         grid-column: 1 / -1;
         grid-row: 3;
@@ -869,27 +894,26 @@ function renderWidget(state: WidgetState) {
         align-items: center;
         justify-content: flex-start;
         gap: 0.375rem 0.5rem;
+        min-width: 0;
       }
       .friends-list .list-row:has([data-ft-delete-col]) [data-ft-badges] {
         grid-column: 1 / 3;
       }
-      .friends-list .list-row [data-ft-level-badge] {
-        flex: 1 1 auto;
-        flex-direction: row;
+      .friends-list .list-row [data-ft-points] {
+        display: contents;
+      }
+      .friends-list .list-row [data-ft-badges] .badge {
+        flex: 1 0 auto;
         justify-content: center;
+        white-space: nowrap;
+      }
+      .friends-list .list-row [data-ft-level-badge] {
+        flex-direction: row;
         gap: 0.25rem;
         line-height: 1.1;
         white-space: nowrap;
         width: max-content;
         padding-inline: 0.5rem;
-      }
-      .friends-list .list-row [data-ft-points] {
-        flex: 0 0 auto;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: center;
-        gap: 0.375rem 0.5rem;
       }
 
       .friends-list .list-row [data-ft-delete-col] {
@@ -942,7 +966,10 @@ function renderWidget(state: WidgetState) {
         bottom: calc(100dvh - var(--ft-friends-btn-bottom, 100dvh));
         left: calc(var(--ft-rail-w, 80px) + 12px);
         right: auto;
-        width: min(380px, calc(100vw - var(--ft-rail-w, 80px) - 24px));
+        width: var(
+          --ft-friends-width,
+          min(340px, calc(100vw - var(--ft-rail-w, 80px) - 24px))
+        );
         max-width: none;
         height: auto;
         max-height: min(
@@ -955,11 +982,11 @@ function renderWidget(state: WidgetState) {
         transform: scale(0.96) translateX(-8px);
       }
       /* The rail panel is narrower than the old 480px bottom-right popup:
-         wrap the header controls and use the compact two-column row layout. */
+         keep the header controls on one compact, full-width row. */
       :host([data-ft-rail]) .friends-header {
-        flex-wrap: wrap;
-        padding: 0.75rem 0.875rem;
-        gap: 0.5rem;
+        flex-wrap: nowrap;
+        padding: 0.5rem 0.75rem;
+        gap: 0.375rem;
       }
       :host([data-ft-rail]) .friends-header-actions {
         width: 100%;
@@ -971,7 +998,10 @@ function renderWidget(state: WidgetState) {
         padding-inline: 0.375rem;
       }
       :host([data-ft-rail]) .friends-header-actions .join .btn {
-        width: 1.75rem;
+        flex: 1 1 0;
+        width: auto;
+        min-width: 1.5rem;
+        padding-inline: 0.25rem;
       }
       :host([data-ft-rail]) .friends-list .list {
         gap: 0.5rem;
@@ -984,12 +1014,15 @@ function renderWidget(state: WidgetState) {
         grid-template-columns: 3rem minmax(0, 1fr) auto;
       }
       :host([data-ft-rail]) .friends-list .list-row [data-ft-row="meta"] {
-        gap: 0.25rem;
-        row-gap: 0.2rem;
+        gap: 0.375rem 0.5rem;
       }
       :host([data-ft-rail]) .friends-list .list-row [data-ft-row="meta"] .badge {
         max-width: 100%;
         padding-inline: 0.45rem;
+      }
+      :host([data-ft-rail]) .friends-list .list-row [data-ft-badges] .badge {
+        gap: 0.25rem;
+        padding-inline: 0.35rem;
       }
       :host([data-ft-rail]) .friends-list .list-row [data-ft-avatar-col] .w-14 {
         width: 3rem;
@@ -1064,14 +1097,11 @@ function renderWidget(state: WidgetState) {
           : "closed"}"
       >
         <!-- Header -->
-        <div
-          class="friends-header flex items-center gap-2 px-5 pt-3 pb-3 border-b border-base-300 bg-base-200/50 shrink-0"
-        >
-          <div class="flex items-center gap-2.5 min-w-0 flex-none flex-wrap">
-            <span class="font-bold text-lg text-base-content">Friends</span>
-          </div>
-          ${state.friends.length > 0
-            ? html`<div class="friends-header-actions flex items-center gap-2 min-w-0 ml-auto">
+        ${state.friends.length > 0
+          ? html`<div
+              class="friends-header flex items-center gap-1.5 px-3 py-2 border-b border-base-300 bg-base-200/50 shrink-0"
+            >
+              <div class="friends-header-actions flex items-center gap-1.5 min-w-0 w-full">
                 <button
                   type="button"
                   class="btn btn-sm px-2 shrink-0 gap-1.5 border ${state.onlineOnly
@@ -1106,7 +1136,7 @@ function renderWidget(state: WidgetState) {
                   >
                 </button>
                 <div class="mx-0.5 h-5 w-px bg-base-content/20 shrink-0"></div>
-                <div class="no-scrollbar flex min-w-0 overflow-x-auto">
+                <div class="no-scrollbar flex flex-1 min-w-0 overflow-x-auto">
                   ${renderSortControl(
                     state.sortBy,
                     state.sortDir,
@@ -1143,9 +1173,9 @@ function renderWidget(state: WidgetState) {
                     >
                   </div>
                 </button>
-              </div>`
-            : ""}
-        </div>
+              </div>
+            </div>`
+          : ""}
 
         <!-- Friend list + floating actions -->
         <div class="friends-list-wrap">
@@ -1371,11 +1401,84 @@ let _railMode = false;
 let _lastNotifiedOpen = false;
 let _lastOnlineCount = 0;
 let _injecting: Promise<void> | null = null;
+let _friendsResizeObserver: ResizeObserver | null = null;
+
+/**
+ * Expand the dialog just enough so the second-row badges (grade, pool, last
+ * seen) stay intact on one line, instead of shrinking or wrapping their text.
+ */
+function fitFriendsDialog(): void {
+  if (!_shadow) return;
+  const dropdown = _shadow.querySelector<HTMLElement>(".friends-dropdown");
+  if (!dropdown) return;
+  dropdown.style.removeProperty("--ft-friends-width");
+  const baseWidth = dropdown.getBoundingClientRect().width;
+  if (baseWidth <= 0) return;
+  const rail = _host?.hasAttribute("data-ft-rail") ?? false;
+  let needed = baseWidth;
+  const metas: { meta: HTMLElement; natural: number; colWidth: number }[] = [];
+  for (const row of _shadow.querySelectorAll<HTMLElement>(
+    ".friends-list .list-row",
+  )) {
+    const meta = row.querySelector<HTMLElement>('[data-ft-row="meta"]');
+    if (!meta) continue;
+    meta.removeAttribute("data-ft-meta-wrap");
+    const children = Array.from(meta.children) as HTMLElement[];
+    if (children.length === 0) continue;
+    const colWidth = meta.getBoundingClientRect().width;
+    const gap = parseFloat(getComputedStyle(meta).columnGap) || 0;
+    let natural = gap * (children.length - 1);
+    for (const child of children) {
+      natural += child.getBoundingClientRect().width;
+    }
+    metas.push({ meta, natural, colWidth });
+    if (natural > colWidth + 0.5) {
+      needed = Math.max(needed, baseWidth + (natural - colWidth));
+    }
+  }
+  const railW = rail
+    ? parseFloat(
+        getComputedStyle(_host!).getPropertyValue("--ft-rail-w"),
+      ) || 80
+    : 0;
+  const maxWidth = Math.min(
+    460,
+    window.innerWidth - (rail ? railW + 24 : 48),
+  );
+  const target = Math.max(baseWidth, Math.min(needed, maxWidth));
+  const extra = Math.max(0, target - baseWidth);
+  // If the viewport caps the growth, let only those rows wrap instead of
+  // overflowing; otherwise every row stays on one line at natural size.
+  for (const { meta, natural, colWidth } of metas) {
+    if (natural > colWidth + extra + 0.5) {
+      meta.setAttribute("data-ft-meta-wrap", "");
+    }
+  }
+  if (extra > 0.5) {
+    dropdown.style.setProperty(
+      "--ft-friends-width",
+      `${Math.ceil(target)}px`,
+    );
+  }
+}
+
+function syncFriendsResizeObserver(): void {
+  if (typeof ResizeObserver === "undefined" || !_shadow) return;
+  const dropdown = _shadow.querySelector<HTMLElement>(".friends-dropdown");
+  if (!dropdown) return;
+  if (!_friendsResizeObserver) {
+    _friendsResizeObserver = new ResizeObserver(() => fitFriendsDialog());
+  }
+  _friendsResizeObserver.disconnect();
+  _friendsResizeObserver.observe(dropdown);
+}
 
 function renderWidgetUI() {
   if (_state && _shadow) {
     render(renderWidget(_state), _shadow);
     adoptShadowStyles(_shadow);
+    fitFriendsDialog();
+    syncFriendsResizeObserver();
     if (_state.open !== _lastNotifiedOpen) {
       _lastNotifiedOpen = _state.open;
       document.dispatchEvent(
@@ -1709,6 +1812,7 @@ async function doInjectFriendsWidget() {
 export function setFriendsWidgetRailMode(on: boolean): void {
   _railMode = on;
   _host?.toggleAttribute("data-ft-rail", on);
+  fitFriendsDialog();
 }
 
 export function isFriendsWidgetMounted(): boolean {

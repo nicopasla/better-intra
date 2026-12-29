@@ -657,13 +657,24 @@ export function renderTemplate(state: DialogState): TemplateResult {
         gap: 4px;
         padding: 12px 8px;
         border-radius: var(--radius-field);
+        border: 1px solid transparent;
         background: var(--color-base-200);
         text-align: left;
         min-width: 0;
         position: relative;
+        transition:
+          transform 0.12s ease,
+          box-shadow 0.12s ease,
+          border-color 0.12s ease;
       }
       .active-card:hover {
-        background: var(--color-base-300);
+        transform: translateY(-1px);
+        border-color: color-mix(
+          in oklab,
+          var(--color-primary) 45%,
+          transparent
+        );
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
       }
       .active-avatar-link {
         display: block;

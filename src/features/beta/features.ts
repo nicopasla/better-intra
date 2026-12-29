@@ -4,8 +4,8 @@ import { workerFetch } from "../../utils/worker.ts";
 
 /**
  * Beta features: the worker returns the list enabled for the signed-in 42
- * login. Cached for an hour; an unreachable worker keeps the last known list
- * (empty by default).
+ * login. Cached for 15 minutes; an unreachable worker keeps the last known
+ * list (empty by default).
  */
 
 /** Better Intra v2 beta: the single flag that gates every beta feature. */

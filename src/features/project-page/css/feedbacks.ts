@@ -60,8 +60,21 @@ export const FEEDBACKS_CSS = `
   color: var(--fail-color, #d8636f);
 }
 .ft-pp-star {
+  display: inline-flex;
+  align-items: center;
   margin-right: 4px;
+  color: #fbbf24;
   font-size: 0.9em;
+}
+.ft-pp-star svg {
+  width: 1em;
+  height: 1em;
+  display: block;
+}
+.ft-pp-star svg,
+.ft-pp-star svg path {
+  fill: #fbbf24 !important;
+  color: #fbbf24 !important;
 }
 /* Show button: same size as the project and rating chips beside it. */
 .table-item.scaleteam-list-item .header > .pull-right > .btn-xs {

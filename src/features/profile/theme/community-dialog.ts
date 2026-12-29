@@ -11,8 +11,21 @@ import { getCustoms, createCustom, applyTheme } from "./custom-themes-store.ts";
 import { THEMES } from "./theme-manager.ts";
 import type { CommunityTheme } from "./theme-schema.ts";
 import X_SVG from "../../../assets/svg/x.svg?raw";
+import HEART_SVG from "../../../assets/svg/heart.svg?raw";
 
 const DIALOG_ID = "ft-community-themes";
+
+const heartIcon = (liked: boolean) =>
+  unsafeHTML(
+    HEART_SVG.replace(
+      "<svg",
+      `<svg width="14" height="14" fill="${
+        liked ? "currentColor" : "none"
+      }" stroke="${liked ? "none" : "currentColor"}" stroke-width="${
+        liked ? "0" : "48"
+      }" style="vertical-align:middle"`,
+    ),
+  );
 
 const closeIcon = () =>
   unsafeHTML(X_SVG.replace("<svg", '<svg width="20" height="20"'));
@@ -325,7 +338,9 @@ export function openCommunityThemesDialog(): void {
                               : ""}"
                             @click="${() => void doLike(t)}"
                           >
-                            <span>${liked ? "♥" : "♡"}</span>${t.likes ?? 0}
+                            <span class="inline-flex items-center"
+                              >${heartIcon(liked)}</span
+                            >${t.likes ?? 0}
                           </button>
                         </div>
                       </div>`;

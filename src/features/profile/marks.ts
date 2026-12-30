@@ -91,7 +91,7 @@ function formatTooltipDate(dateStr: string): string {
   return `${dd}/${mm}/${yy} ${hh}:${min}`;
 }
 
-function waitForCursusId(timeout = 10000): Promise<string> {
+export function waitForCursusId(timeout = 10000): Promise<string> {
   return new Promise((resolve) => {
     const stored = sessionStorage.getItem("ft_active_cursus_id");
     if (stored) {

@@ -16,6 +16,13 @@ import CHECK_CIRCLE_SVG from "../../assets/svg/check-circle.svg?raw";
 import TROPHY_SVG from "../../assets/svg/trophy.svg?raw";
 import { isBetaV2Active } from "../beta/features.ts";
 import { ensureDocumentStyle } from "../../utils/style.ts";
+import {
+  SCHOOL_BADGES_REPO_URL,
+  earnedSchoolBadges,
+  type SchoolBadge,
+  type SchoolBadgeTier,
+} from "./school-badges.ts";
+import { waitForCursusId } from "./marks.ts";
 
 interface Achievement {
   name: string;
@@ -126,6 +133,106 @@ function injectAchievementCardStyles(): void {
     .ft-ach-card #ft-achievements-injected .text-neutral-400 {
       color: inherit !important;
       opacity: 0.55;
+    }
+
+    .ft-ach-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 4px;
+    }
+    .ft-ach-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.25rem;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+      background-color: color-mix(in srgb, currentColor 5%, transparent);
+      color: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 120ms ease;
+    }
+    .ft-ach-tab:hover {
+      background-color: color-mix(in srgb, currentColor 12%, transparent);
+    }
+    .ft-ach-tab.is-active {
+      border-color: hsl(var(--primary, 199 89% 48%));
+      background-color: hsl(var(--primary, 199 89% 48%));
+      color: hsl(var(--primary-foreground, 0 0% 100%));
+    }
+    .ft-ach-school-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .ft-ach-school-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px;
+      border-radius: 10px;
+      border: 2px solid color-mix(in srgb, currentColor 16%, transparent);
+      background-color: color-mix(in srgb, currentColor 3%, transparent);
+      color: inherit;
+      text-decoration: none;
+      transition:
+        background-color 120ms ease,
+        transform 120ms ease;
+    }
+    .ft-ach-school-card:hover {
+      background-color: color-mix(in srgb, currentColor 7%, transparent);
+      transform: translateY(-1px);
+    }
+    .ft-ach-school-card.is-project {
+      border-color: #a855f7;
+      background-color: color-mix(in oklab, #a855f7 7%, transparent);
+    }
+    .ft-ach-school-card.is-bonus {
+      border-color: #eab308;
+      background-color: color-mix(in oklab, #eab308 7%, transparent);
+    }
+    .ft-ach-school-card.is-exam {
+      border-color: #06b6d4;
+      background-color: color-mix(in oklab, #06b6d4 7%, transparent);
+    }
+    .ft-ach-school-card img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: contain;
+      display: block;
+    }
+    .ft-ach-school-label {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      line-height: 1.2;
+      text-align: center;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .ft-ach-school-note {
+      margin: 8px 0 0;
+      font-size: 0.6875rem;
+      opacity: 0.5;
+    }
+    .ft-ach-school-note a {
+      color: inherit;
+      text-decoration: underline;
+    }
+    .ft-ach-school-empty {
+      padding: 16px 0;
+      font-size: 0.8125rem;
+      opacity: 0.6;
+      text-align: center;
     }
   `;
   const existing = document.getElementById(STYLE_ID);
@@ -300,6 +407,52 @@ function renderIcon(
   />`;
 }
 
+let activeAchievementsTab: "native" | "school" = "native";
+
+const TIER_CLASS: Record<SchoolBadgeTier, string> = {
+  project: "is-project",
+  bonus: "is-bonus",
+  exam: "is-exam",
+};
+
+function renderSchoolBadges(badges: SchoolBadge[]) {
+  if (badges.length === 0) {
+    return html`<p class="ft-ach-school-empty">No school badges yet.</p>`;
+  }
+  return html`
+    <div class="ft-ach-school-grid">
+      ${badges.map(
+        (badge) =>
+          html`<a
+            class="ft-ach-school-card ${TIER_CLASS[badge.tier]}"
+            href="${badge.url}"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="${badge.label}"
+          >
+            <img
+              src="${badge.url}"
+              alt="${badge.label}"
+              loading="lazy"
+              decoding="async"
+              referrerpolicy="no-referrer"
+            />
+            <span class="ft-ach-school-label">${badge.label}</span>
+          </a>`,
+      )}
+    </div>
+    <p class="ft-ach-school-note">
+      Badges from
+      <a
+        href="${SCHOOL_BADGES_REPO_URL}"
+        target="_blank"
+        rel="noopener noreferrer"
+        >SaraFreitas-dev/42_School_Badges</a
+      >
+    </p>
+  `;
+}
+
 function renderList(
   achievements: Achievement[],
   icons: Map<string, AchievementIcon>,
@@ -351,7 +504,44 @@ function renderList(
   </div>`;
 }
 
-function inject(achievements: Achievement[], token: string) {
+interface MarkedProjectLite {
+  project_name?: string;
+  project_slug?: string;
+  final_mark?: number | null;
+  is_validated?: boolean;
+  last_event_date?: string;
+}
+
+async function fetchSchoolBadges(
+  login: string,
+  token: string,
+): Promise<SchoolBadge[]> {
+  try {
+    const cursusId = await waitForCursusId(4000);
+    const data = await intrapyFetch<MarkedProjectLite[]>(
+      `/api/v1/users/${login}/projects/marked?cursus_id=${cursusId}`,
+      token,
+    );
+    if (!Array.isArray(data)) return [];
+    return earnedSchoolBadges(
+      data.map((p) => ({
+        name: p.project_name ?? "",
+        slug: p.project_slug ?? null,
+        finalMark: p.final_mark ?? null,
+        validated: p.is_validated === true,
+        markedAt: p.last_event_date ?? null,
+      })),
+    );
+  } catch {
+    return [];
+  }
+}
+
+function inject(
+  achievements: Achievement[],
+  token: string,
+  schoolBadges: SchoolBadge[],
+) {
   const existing = document.getElementById(INJECTED_ID);
   const card = findCard();
   if (!card) {
@@ -389,10 +579,52 @@ function inject(achievements: Achievement[], token: string) {
   container.id = INJECTED_ID;
   container.style.cssText = `font-family: ${INTRA_FONT};`;
 
+  let nativeTab: HTMLButtonElement | null = null;
+  let schoolTab: HTMLButtonElement | null = null;
+  if (betaV2Active) {
+    card.querySelector(".ft-ach-tabs")?.remove();
+    const tabs = document.createElement("div");
+    tabs.className = "ft-ach-tabs";
+    nativeTab = document.createElement("button");
+    nativeTab.type = "button";
+    nativeTab.className = "ft-ach-tab";
+    nativeTab.textContent = `Intra (${achievements.length})`;
+    schoolTab = document.createElement("button");
+    schoolTab.type = "button";
+    schoolTab.className = "ft-ach-tab";
+    schoolTab.textContent = `School badges (${schoolBadges.length})`;
+    tabs.append(nativeTab, schoolTab);
+    const titleEl = card.querySelector<HTMLElement>(".ft-ach-title");
+    titleEl?.insertAdjacentElement("afterend", tabs);
+
+    nativeTab.addEventListener("click", () => {
+      activeAchievementsTab = "native";
+      paint();
+    });
+    schoolTab.addEventListener("click", () => {
+      activeAchievementsTab = "school";
+      paint();
+    });
+  }
+
   const icons = new Map<string, AchievementIcon>();
   const failed = new Set<string>();
-  const paint = () =>
-    render(renderList(achievements, icons, failed, markFailed), container);
+  const paint = () => {
+    nativeTab?.classList.toggle(
+      "is-active",
+      activeAchievementsTab === "native",
+    );
+    schoolTab?.classList.toggle(
+      "is-active",
+      activeAchievementsTab === "school",
+    );
+    render(
+      betaV2Active && activeAchievementsTab === "school"
+        ? renderSchoolBadges(schoolBadges)
+        : renderList(achievements, icons, failed, markFailed),
+      container,
+    );
+  };
   const markFailed = (value: string) => {
     if (failed.has(value)) return;
     failed.add(value);
@@ -416,14 +648,18 @@ function inject(achievements: Achievement[], token: string) {
   area.appendChild(container);
 }
 
-async function tryInject(achievements: Achievement[], token: string) {
+async function tryInject(
+  achievements: Achievement[],
+  token: string,
+  schoolBadges: SchoolBadge[],
+) {
   const sorted = [...achievements].sort(
     (a, b) =>
       parseIntraDate(b.achieved_at).getTime() -
       parseIntraDate(a.achieved_at).getTime(),
   );
   await waitFor(() => findCard() !== null, 1000).then((ok) => {
-    if (ok) inject(sorted, token);
+    if (ok) inject(sorted, token, betaV2Active ? schoolBadges : []);
   });
 }
 
@@ -446,8 +682,11 @@ export async function initAchievements() {
   achievementsInitialized = true;
   lastInjectedLogin = login;
 
-  const achievements = await fetchAchievements(login, token);
-  if (achievements.length === 0) return;
+  const [achievements, schoolBadges] = await Promise.all([
+    fetchAchievements(login, token),
+    betaV2Active ? fetchSchoolBadges(login, token) : Promise.resolve([]),
+  ]);
+  if (achievements.length === 0 && schoolBadges.length === 0) return;
 
-  await tryInject(achievements, token);
+  await tryInject(achievements, token, schoolBadges);
 }

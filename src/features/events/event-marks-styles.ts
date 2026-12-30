@@ -785,11 +785,5 @@ export function initEventMarksStyles(): boolean {
   redesignRows();
   styleMarksListRatings();
   styleTotals();
-  console.info(
-    "[ft-marks] styled",
-    location.pathname,
-    document.querySelectorAll(".topic-item").length,
-    "rows",
-  );
   return true;
 }

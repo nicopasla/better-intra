@@ -2395,7 +2395,6 @@ function copyDebugReport(): void {
   } catch {
     // clipboard is best-effort
   }
-  console.log("[Better Intra] sidebar debug report", report);
 }
 
 function renderDebugPanel(): void {

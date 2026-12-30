@@ -502,11 +502,21 @@ function createInfoCard(
   `;
 
   const badgeResponsiveStyles = `
+    @media (max-width: 1279px) {
+      #${INFO_CARD_ID} {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        justify-content: center !important;
+        align-items: center !important;
+      }
+    }
     @media (max-width: 1023px) {
       #${INFO_CARD_ID} {
         flex-direction: row !important;
         flex-wrap: wrap !important;
         justify-content: center !important;
+        align-items: center !important;
+        align-content: center !important;
         gap: 0.5rem !important;
       }
       #${INFO_CARD_ID} [data-ft-badge] {
@@ -626,7 +636,7 @@ function injectProfileCardStyles() {
     .ft-profile-card div:has(> .px-8.flex.flex-row) {
       display: contents !important;
     }
-    .ft-profile-card > div:has(div:has(> h2.text-2xl)) {
+    .ft-profile-card > div:has(> div > h2.text-2xl) {
       padding-top: 0 !important;
       margin-top: auto !important;
     }

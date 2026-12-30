@@ -12,6 +12,7 @@ import {
 import { handleProfileRedirect } from "./highlight.ts";
 import { initLayoutManager } from "./layout.ts";
 import { initMilestones } from "./milestones.ts";
+import { initHeaderRedesign } from "./header-redesign.ts";
 import { initFreezeCard } from "./freeze.ts";
 import { findProfileCard, initProfileCardStyling } from "./profile-card.ts";
 import { initCampusFlag } from "./campus-flags.ts";
@@ -61,6 +62,7 @@ export async function initProfile() {
   void ensureCampusData();
   initGroupColors();
   void initAgendaHeader();
+  void initHeaderRedesign();
 
   let isUpdating = false;
   let needsRerun = false;
@@ -114,6 +116,7 @@ export async function initProfile() {
           initAgendaHeader(),
           handleProfileRedirect(),
           initMilestones(),
+          initHeaderRedesign(),
           initBadges(),
           applyTitleBadgeWrap(),
           initBadgeRelocation(),

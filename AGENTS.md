@@ -49,7 +49,7 @@ cross-env TARGET=firefox BUILD_OUT_DIR=dist-firefox tsc && cross-env TARGET=fire
 - **TypeScript 6** — `strict: true`, `moduleResolution: bundler`, `types: ["chrome"]`.
 - **`lit-html`** — used for DOM templating in the settings UI (hub) and popup.
 - **`web-ext`** — for running and signing the extension.
-- **Icons**: Font Awesome SVG icons in `src/assets/svg/`.
+- **Icons**: Font Awesome SVG icons in `src/assets/svg/`. Lucide-style SVGs must declare `viewBox` without `width`/`height`/`class` attributes so they scale via CSS and preview correctly in VS Code.
 
 ## DaisyUI note
 

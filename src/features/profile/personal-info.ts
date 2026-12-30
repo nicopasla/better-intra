@@ -3,11 +3,13 @@ import { openClusterDialog } from "../clusters/map-dialog.ts";
 import { addFriend, removeFriend, isFriend } from "../friends/friends.ts";
 import { getCloudLogin } from "../account/account.ts";
 import { getLoginFromPage } from "../../utils/profile-login.ts";
-import HOLY_GRAPH_SVG from "../../assets/svg/holy-graph.svg?raw";
+import HOLY_GRAPH_SVG from "../../assets/svg/graph-star.svg?raw";
 import MAP_SVG from "../../assets/svg/map.svg?raw";
 import USER_COG_SVG from "../../assets/svg/user-cog.svg?raw";
-import CHECK_SVG from "../../assets/svg/check.svg?raw";
+import FRIENDS_SVG from "../../assets/svg/friends.svg?raw";
 import PLUS_SVG from "../../assets/svg/plus.svg?raw";
+import CHECK_SVG from "../../assets/svg/check.svg?raw";
+import { isBetaV2Active } from "../beta/features.ts";
 
 function getProfileLogin(): string {
   return getLoginFromPage() ?? "";
@@ -27,6 +29,7 @@ export async function initFriendBadge() {
   if (!container) return;
   if (container.querySelector("[data-ft-friend]")) return;
 
+  const betaV2 = await isBetaV2Active();
   let friendState = false;
 
   const btn = document.createElement("button");
@@ -38,12 +41,19 @@ export async function initFriendBadge() {
   row.className = "flex flex-row items-center gap-1";
 
   const textDiv = document.createElement("div");
-  textDiv.className = "text-white";
+  textDiv.className = "text-white ft-friend-text";
   textDiv.style.whiteSpace = "nowrap";
 
   const render = () => {
-    const label = friendState ? "Remove friend" : "Add friend";
-    const svg = friendState ? CHECK_SVG : PLUS_SVG;
+    const actionLabel = friendState ? "Remove friend" : "Add friend";
+    const betaLabel = friendState ? "Added" : "Add";
+    const svg = betaV2
+      ? friendState
+        ? FRIENDS_SVG
+        : PLUS_SVG
+      : friendState
+        ? CHECK_SVG
+        : PLUS_SVG;
     row.replaceChildren();
     row.insertAdjacentHTML("beforeend", svg);
     const svgEl = row.querySelector("svg");
@@ -51,9 +61,20 @@ export async function initFriendBadge() {
       svgEl.setAttribute("width", "15");
       svgEl.setAttribute("height", "15");
     }
-    textDiv.textContent = label;
+    textDiv.textContent = betaV2 ? betaLabel : actionLabel;
     row.appendChild(textDiv);
-    btn.title = `${label} (${targetLogin})`;
+    if (betaV2 && friendState) {
+      const x = document.createElement("span");
+      x.className = "ft-friend-remove-x";
+      x.textContent = "×";
+      const removeLabel = document.createElement("span");
+      removeLabel.className = "ft-friend-remove-label";
+      removeLabel.textContent = "Remove";
+      row.appendChild(x);
+      row.appendChild(removeLabel);
+    }
+    btn.title = `${actionLabel} (${targetLogin})`;
+    btn.setAttribute("aria-label", `${actionLabel} (${targetLogin})`);
     btn.style.pointerEvents = "";
     btn.style.opacity = "";
   };

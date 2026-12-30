@@ -517,10 +517,6 @@ function injectProjectsCardStyles() {
       justify-content: flex-start !important;
     }
 
-    .ft-other-profile-card .ft-proj-title {
-      display: none !important;
-    }
-
     .ft-proj-title {
       display: inline-flex;
       align-items: center;
@@ -1841,6 +1837,15 @@ export async function initMarks() {
     if (!targetLogin) return;
 
     if (otherProfileRunning) return;
+
+    if (betaV2Active) {
+      const projectsCard = findCard("PROJECTS");
+      if (projectsCard) tagProjectsCard(projectsCard);
+      else
+        void waitForCard("PROJECTS").then((c) => {
+          if (c) tagProjectsCard(c);
+        });
+    }
 
     const card = await waitForCard("MARKS");
     if (!card) return;

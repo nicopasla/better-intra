@@ -30,13 +30,13 @@
     "daisyui": "^5.8.3",
     "jsdom": "^31.3.0",
     "sharp": "^0.35.6",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.4",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2",
     "web-ext": "^10.10.0"
   },
   "dependencies": {
-    "@floating-ui/dom": "^1.8.0",
+    "@floating-ui/dom": "^1.8.1",
     "@tailwindcss/vite": "^4.3.5",
     "colord": "^2.14.1",
     "generate-random-username": "^2.2.0",

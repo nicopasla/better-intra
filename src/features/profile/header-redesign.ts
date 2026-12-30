@@ -232,8 +232,10 @@ function injectHeaderStyles(): void {
       font-size: 1.5rem;
       font-weight: 700;
     }
-    .ft-ph-pace-pace.is-red {
-      color: #ef4444;
+    .ft-ph-pace-pace.is-red,
+    .ft-ph-pace-pace.is-red b,
+    .ft-ph-pace-pace.is-red span {
+      color: #ef4444 !important;
     }
     .ft-ph-pace-deadline {
       grid-column: 2;
@@ -1376,9 +1378,10 @@ function tagHeader(): void {
               if (pValue && pValue.textContent !== paceValue) {
                 pValue.textContent = paceValue;
               }
+              const paceNumber = paceValue.match(/\d+/)?.[0] ?? "";
               paceCard.classList.toggle(
                 "is-red",
-                paceValue === "22" || paceValue === "24",
+                paceNumber === "22" || paceNumber === "24",
               );
               if (paceCard.parentElement !== daysToggle) {
                 daysToggle.insertBefore(paceCard, deadlineCard ?? null);

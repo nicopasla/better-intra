@@ -456,7 +456,8 @@ const CSS = `
   color: inherit !important;
 }
 
-.ft-agenda-event-dialog .ft-ev-foot > button {
+.ft-agenda-event-dialog .ft-ev-foot > button,
+.ft-agenda-event-dialog .ft-ev-foot > a {
   margin: 0 !important;
   height: auto !important;
   padding: 7px 16px !important;
@@ -471,7 +472,8 @@ const CSS = `
   box-shadow: none !important;
 }
 
-.ft-agenda-event-dialog .ft-ev-foot > button:hover {
+.ft-agenda-event-dialog .ft-ev-foot > button:hover,
+.ft-agenda-event-dialog .ft-ev-foot > a:hover {
   background: color-mix(in srgb, currentColor 10%, transparent) !important;
   color: inherit !important;
 }
@@ -518,7 +520,24 @@ function tagEventDialog(): void {
     const closeBtn = Array.from(dialog.querySelectorAll("button")).find(
       (b) => (b.textContent ?? "").trim() === "Close",
     );
-    closeBtn?.parentElement?.classList.add("ft-ev-foot");
+    const footer = closeBtn?.parentElement;
+    footer?.classList.add("ft-ev-foot");
+
+    if (footer && closeBtn && !footer.querySelector(".ft-ev-marks-link")) {
+      const id = Array.from(dialog.querySelectorAll<HTMLAnchorElement>("a[href]"))
+        .map((a) => a.getAttribute("href") ?? "")
+        .map((href) => href.match(/\/events\/(\d+)/)?.[1] ?? null)
+        .find((value): value is string => !!value);
+      if (id) {
+        const marksLink = document.createElement("a");
+        marksLink.className = "ft-ev-marks-link";
+        marksLink.href = `https://profile.intra.42.fr/events/${id}/feedbacks`;
+        marksLink.target = "_blank";
+        marksLink.rel = "noopener noreferrer";
+        marksLink.textContent = "Marks";
+        closeBtn.insertAdjacentElement("afterend", marksLink);
+      }
+    }
 
     dialog.querySelectorAll("hr").forEach((hr) => hr.classList.add("ft-ev-hr"));
   });

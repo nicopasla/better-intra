@@ -61,6 +61,10 @@ function injectAchievementCardStyles(): void {
       align-items: center !important;
       justify-content: flex-start !important;
     }
+    .ft-ach-other-profile .ft-ach-title {
+      display: none !important;
+    }
+
     .ft-ach-title {
       display: inline-flex;
       align-items: center;
@@ -323,6 +327,9 @@ function tagAchievementCard(card: HTMLElement): void {
   const outer =
     card.closest<HTMLElement>(".bg-white.md\\:h-96") ?? card;
   outer.classList.add("ft-ach-outer");
+  if (location.pathname.startsWith("/users/")) {
+    outer.classList.add("ft-ach-other-profile");
+  }
   inner.classList.add("ft-ach-card");
   const header = inner.firstElementChild;
   if (header instanceof HTMLElement) {
@@ -671,6 +678,15 @@ function inject(
     return;
   }
 
+  if (
+    card.dataset.ftAchInjected === (lastInjectedLogin ?? "") &&
+    document.getElementById(INJECTED_ID) &&
+    card.contains(document.getElementById(INJECTED_ID))
+  ) {
+    return;
+  }
+  card.dataset.ftAchInjected = lastInjectedLogin ?? "";
+
   if (betaV2Active) {
     injectAchievementCardStyles();
     tagAchievementCard(card);
@@ -782,6 +798,9 @@ function inject(
   area.appendChild(container);
 }
 
+let achievementsObserver: MutationObserver | null = null;
+let achievementsScanScheduled = false;
+
 async function tryInject(
   achievements: Achievement[],
   token: string,
@@ -792,22 +811,54 @@ async function tryInject(
       parseIntraDate(b.achieved_at).getTime() -
       parseIntraDate(a.achieved_at).getTime(),
   );
-  await waitFor(() => findCard() !== null, 1000).then((ok) => {
-    if (ok) inject(sorted, token, betaV2Active ? schoolBadges : []);
-  });
+  const attempt = () => {
+    const card = findCard();
+    if (!card) return false;
+    if (
+      card.dataset.ftAchInjected === (lastInjectedLogin ?? "") &&
+      card.querySelector(`#${INJECTED_ID}`)
+    ) {
+      return true;
+    }
+    inject(sorted, token, betaV2Active ? schoolBadges : []);
+    return true;
+  };
+
+  await waitFor(attempt, 1000);
+
+  if (!achievementsObserver) {
+    achievementsObserver = new MutationObserver(() => {
+      if (achievementsScanScheduled) return;
+      achievementsScanScheduled = true;
+      window.setTimeout(() => {
+        achievementsScanScheduled = false;
+        attempt();
+      }, 80);
+    });
+    achievementsObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+  }
 }
 
 export async function initAchievements() {
   if (!(await getConfig("PROFILE_SHOW_ACHIEVEMENTS"))) return;
   if (
     !IS_PROFILE_V3 ||
-    location.pathname !== "/"
+    !(
+      location.pathname === "/" ||
+      location.pathname.startsWith("/users/")
+    )
   )
     return;
 
   betaV2Active = await isBetaV2Active();
+  const pathLogin = location.pathname.startsWith("/users/")
+    ? location.pathname.split("/").filter(Boolean)[1] ?? null
+    : null;
   const pageLogin = getLoginFromPage();
-  const login = (await getCloudLogin()) || pageLogin;
+  const login = pathLogin || (await getCloudLogin()) || pageLogin;
   if (!login) return;
   if (achievementsInitialized && login === lastInjectedLogin) return;
 

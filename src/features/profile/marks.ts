@@ -517,6 +517,10 @@ function injectProjectsCardStyles() {
       justify-content: flex-start !important;
     }
 
+    .ft-other-profile-card .ft-proj-title {
+      display: none !important;
+    }
+
     .ft-proj-title {
       display: inline-flex;
       align-items: center;
@@ -1080,6 +1084,9 @@ function tagProjectsCard(card: HTMLElement) {
   );
   if (!inner) return;
   card.classList.add("ft-proj-outer");
+  if (location.pathname.startsWith("/users/")) {
+    card.classList.add("ft-other-profile-card");
+  }
   inner.classList.add("ft-proj-card");
 
   const header = inner.firstElementChild;

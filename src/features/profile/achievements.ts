@@ -18,6 +18,7 @@ import { isBetaV2Active } from "../beta/features.ts";
 import { ensureDocumentStyle } from "../../utils/style.ts";
 import {
   SCHOOL_BADGES_REPO_URL,
+  SCHOOL_BADGE_TOTAL,
   earnedSchoolBadges,
   type SchoolBadge,
   type SchoolBadgeTier,
@@ -144,27 +145,55 @@ function injectAchievementCardStyles(): void {
     .ft-ach-tab {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      min-height: 2.25rem;
-      padding: 0 10px;
+      gap: 6px;
+      height: 1.875rem;
+      min-height: 1.875rem;
+      padding: 0 8px;
       border-radius: 10px;
-      border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
-      background-color: color-mix(in srgb, currentColor 5%, transparent);
+      border: 3px solid color-mix(in srgb, currentColor 20%, transparent);
+      background-color: transparent;
       color: inherit;
       font-size: 0.75rem;
       font-weight: 600;
       line-height: 1.2;
       white-space: nowrap;
       cursor: pointer;
-      transition: background-color 120ms ease;
+      transition:
+        background-color 120ms ease,
+        border-color 120ms ease,
+        color 120ms ease;
     }
     .ft-ach-tab:hover {
-      background-color: color-mix(in srgb, currentColor 12%, transparent);
+      background-color: color-mix(in srgb, currentColor 10%, transparent);
     }
     .ft-ach-tab.is-active {
-      border-color: hsl(var(--primary, 199 89% 48%));
-      background-color: hsl(var(--primary, 199 89% 48%));
-      color: hsl(var(--primary-foreground, 0 0% 100%));
+      border-color: color-mix(in srgb, #22c55e 55%, transparent);
+      background-color: color-mix(in srgb, #22c55e 10%, transparent);
+      color: color-mix(
+        in oklab,
+        #22c55e 75%,
+        hsl(var(--foreground, 213 31% 91%))
+      );
+    }
+    .ft-ach-tab-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ft-ach-tab-current {
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+    .ft-ach-tab-sep,
+    .ft-ach-tab-total {
+      font-size: 0.75rem;
+      font-weight: 600;
+      opacity: 0.6;
+    }
+    .ft-ach-tab-label {
+      font-size: 0.75rem;
+      font-weight: 600;
     }
     .ft-ach-school-grid {
       display: grid;
@@ -176,8 +205,9 @@ function injectAchievementCardStyles(): void {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
-      padding: 8px;
+      gap: 0;
+      padding: 0;
+      overflow: hidden;
       border-radius: 10px;
       border: 2px solid color-mix(in srgb, currentColor 16%, transparent);
       background-color: color-mix(in srgb, currentColor 3%, transparent);
@@ -204,20 +234,13 @@ function injectAchievementCardStyles(): void {
       background-color: color-mix(in oklab, #06b6d4 7%, transparent);
     }
     .ft-ach-school-card img {
+      flex: 1 1 auto;
       width: 100%;
+      height: 100%;
+      min-height: 0;
       aspect-ratio: 1;
-      object-fit: contain;
+      object-fit: cover;
       display: block;
-    }
-    .ft-ach-school-label {
-      font-size: 0.6875rem;
-      font-weight: 600;
-      line-height: 1.2;
-      text-align: center;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
     }
     .ft-ach-school-note {
       margin: 8px 0 0;
@@ -233,6 +256,58 @@ function injectAchievementCardStyles(): void {
       font-size: 0.8125rem;
       opacity: 0.6;
       text-align: center;
+    }
+
+    .ft-ach-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+    }
+    .ft-ach-lightbox-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      max-width: 100%;
+      max-height: 100%;
+      padding: 24px;
+      border-radius: 16px;
+      border: 1px solid hsl(var(--border, 220 20% 18%));
+      background: hsl(var(--card, 220 20% 10%));
+      color: hsl(var(--foreground, 213 31% 91%));
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .ft-ach-lightbox-card img {
+      width: min(78vmin, 560px);
+      height: min(78vmin, 560px);
+      object-fit: contain;
+      display: block;
+    }
+    .ft-ach-lightbox-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border-radius: 9999px;
+      border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .ft-ach-lightbox-close:hover {
+      background: color-mix(in srgb, currentColor 12%, transparent);
     }
   `;
   const existing = document.getElementById(STYLE_ID);
@@ -415,6 +490,50 @@ const TIER_CLASS: Record<SchoolBadgeTier, string> = {
   exam: "is-exam",
 };
 
+let activeLightbox: HTMLElement | null = null;
+let lightboxKeyHandler: ((e: KeyboardEvent) => void) | null = null;
+
+function closeSchoolBadgeLightbox(): void {
+  if (lightboxKeyHandler) {
+    document.removeEventListener("keydown", lightboxKeyHandler);
+    lightboxKeyHandler = null;
+  }
+  activeLightbox?.remove();
+  activeLightbox = null;
+}
+
+function openSchoolBadgeLightbox(badge: SchoolBadge): void {
+  closeSchoolBadgeLightbox();
+  const backdrop = document.createElement("div");
+  backdrop.className = "ft-ach-lightbox";
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop) closeSchoolBadgeLightbox();
+  });
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape") closeSchoolBadgeLightbox();
+  };
+  lightboxKeyHandler = onKey;
+  document.addEventListener("keydown", onKey);
+  render(
+    html`
+      <div class="ft-ach-lightbox-card">
+        <button
+          type="button"
+          class="ft-ach-lightbox-close"
+          aria-label="Close"
+          @click="${closeSchoolBadgeLightbox}"
+        >
+          ✕
+        </button>
+        <img src="${badge.url}" alt="${badge.label}" />
+      </div>
+    `,
+    backdrop,
+  );
+  document.body.appendChild(backdrop);
+  activeLightbox = backdrop;
+}
+
 function renderSchoolBadges(badges: SchoolBadge[]) {
   if (badges.length === 0) {
     return html`<p class="ft-ach-school-empty">No school badges yet.</p>`;
@@ -429,6 +548,10 @@ function renderSchoolBadges(badges: SchoolBadge[]) {
             target="_blank"
             rel="noopener noreferrer"
             title="${badge.label}"
+            @click="${(e: Event) => {
+              e.preventDefault();
+              openSchoolBadgeLightbox(badge);
+            }}"
           >
             <img
               src="${badge.url}"
@@ -437,7 +560,6 @@ function renderSchoolBadges(badges: SchoolBadge[]) {
               decoding="async"
               referrerpolicy="no-referrer"
             />
-            <span class="ft-ach-school-label">${badge.label}</span>
           </a>`,
       )}
     </div>
@@ -588,11 +710,23 @@ function inject(
     nativeTab = document.createElement("button");
     nativeTab.type = "button";
     nativeTab.className = "ft-ach-tab";
-    nativeTab.textContent = `Intra (${achievements.length})`;
+    render(
+      html`<span class="ft-ach-tab-count"
+          ><span class="ft-ach-tab-current">${achievements.length}</span></span
+        ><span class="ft-ach-tab-label">Intra</span>`,
+      nativeTab,
+    );
     schoolTab = document.createElement("button");
     schoolTab.type = "button";
     schoolTab.className = "ft-ach-tab";
-    schoolTab.textContent = `School badges (${schoolBadges.length})`;
+    render(
+      html`<span class="ft-ach-tab-count"
+          ><span class="ft-ach-tab-current">${schoolBadges.length}</span
+          ><span class="ft-ach-tab-sep">/</span
+          ><span class="ft-ach-tab-total">${SCHOOL_BADGE_TOTAL}</span></span
+        ><span class="ft-ach-tab-label">School badges</span>`,
+      schoolTab,
+    );
     tabs.append(nativeTab, schoolTab);
     const titleEl = card.querySelector<HTMLElement>(".ft-ach-title");
     titleEl?.insertAdjacentElement("afterend", tabs);

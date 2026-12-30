@@ -71,6 +71,13 @@ const BADGES: SchoolBadgeDef[] = [
   { id: "exam_rank_06", label: "Exam Rank 06", milestone: 6, file: "exam_rank_06", kind: "exam", aliases: ["exam_rank_06"] },
 ];
 
+/** Total collectible badges: each definition plus its bonus variant when one
+ * exists. */
+export const SCHOOL_BADGE_TOTAL = BADGES.reduce(
+  (total, def) => total + (def.bonus ? 2 : 1),
+  0,
+);
+
 function canonical(value: string | null | undefined): string {
   return (value ?? "")
     .trim()

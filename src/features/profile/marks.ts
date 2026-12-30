@@ -715,7 +715,7 @@ function injectProjectsCardStyles() {
 
     .ft-proj-right.ft-proj-right-grid {
       display: grid !important;
-      grid-template-columns: 8.5rem 5.5rem;
+      grid-template-columns: 8.5rem 4.5rem;
       align-items: center;
       justify-items: end;
       gap: 12px !important;
@@ -732,10 +732,10 @@ function injectProjectsCardStyles() {
     .ft-proj-right-grid .ft-proj-grade {
       grid-column: 2;
       justify-self: end;
-      width: 5.5rem;
+      width: 4.5rem;
       height: 1.75rem;
-      padding: 0 8px;
-      gap: 6px;
+      padding: 0 5px;
+      gap: 5px;
     }
 
     .ft-proj-outstanding {

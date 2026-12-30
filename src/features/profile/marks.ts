@@ -358,27 +358,31 @@ function createRetryBadge(occurrence: number): HTMLElement {
 }
 
 
-function createGradeBadge(mark: number, validated: boolean): HTMLElement {
+function createGradeBadge(
+  mark: number,
+  validated: boolean,
+  outstanding = 0,
+): HTMLElement {
   const badge = document.createElement("span");
-  badge.className = `ft-proj-grade ${validated ? "is-validated" : "is-failed"}`;
-  badge.textContent = String(mark);
-  return badge;
-}
-
-
-function createOutstandingBadge(count: number): HTMLElement {
-  const badge = document.createElement("span");
-  badge.className = "ft-proj-outstanding";
-  badge.title = `${count} outstanding`;
-  render(
-    html`<span>${count}</span>${unsafeHTML(
-      STAR_SVG.replace(
-        "<svg",
-        '<svg width="13" height="13" style="width:13px;height:13px;display:block"',
-      ),
-    )}`,
-    badge,
-  );
+  badge.className = `ft-proj-grade ${
+    validated ? "is-validated" : "is-failed"
+  }${outstanding > 0 ? " has-outstanding" : ""}`;
+  if (outstanding > 0) {
+    render(
+      html`<span>${mark}</span
+        ><span class="ft-proj-grade-outstanding"
+          >${outstanding}${unsafeHTML(
+            STAR_SVG.replace(
+              "<svg",
+              '<svg width="12" height="12" style="width:12px;height:12px;display:block"',
+            ),
+          )}</span
+        >`,
+      badge,
+    );
+  } else {
+    badge.textContent = String(mark);
+  }
   return badge;
 }
 
@@ -711,7 +715,7 @@ function injectProjectsCardStyles() {
 
     .ft-proj-right.ft-proj-right-grid {
       display: grid !important;
-      grid-template-columns: 8.5rem 2.5rem 2.5rem;
+      grid-template-columns: 8.5rem 5.5rem;
       align-items: center;
       justify-items: end;
       gap: 12px !important;
@@ -725,19 +729,13 @@ function injectProjectsCardStyles() {
       margin-right: 0 !important;
     }
 
-    .ft-proj-right-grid .ft-proj-outstanding {
-      grid-column: 2;
-      justify-self: center;
-      width: 2.5rem;
-      padding: 0;
-      justify-content: center;
-    }
-
     .ft-proj-right-grid .ft-proj-grade {
-      grid-column: 3;
+      grid-column: 2;
       justify-self: end;
-      width: 2.5rem;
-      padding: 0;
+      width: 5.5rem;
+      height: 1.75rem;
+      padding: 0 8px;
+      gap: 6px;
     }
 
     .ft-proj-outstanding {
@@ -780,17 +778,34 @@ function injectProjectsCardStyles() {
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 4px;
       min-width: 2rem;
       height: 1.5rem;
       padding: 0 8px;
       border-radius: 10px;
       color: #fff;
       font-family: var(--font-sans);
-      font-size: 0.75rem;
+      font-size: 0.875rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       line-height: 1;
       flex-shrink: 0;
+    }
+
+    .ft-proj-grade-outstanding {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      color: #fde047 !important;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .ft-proj-grade-outstanding svg,
+    .ft-proj-grade-outstanding svg path {
+      fill: #fde047 !important;
+      stroke: #fde047 !important;
     }
 
     .ft-proj-grade.is-validated {
@@ -925,21 +940,30 @@ function styleBetaMarksRows(card: HTMLElement): void {
         status.remove();
         score.remove();
         existingOutstanding?.remove();
-        if (count > 0) right.appendChild(createOutstandingBadge(count));
-        right.appendChild(createGradeBadge(mark, validated));
-      } else if (count > 0 && !existingOutstanding) {
+        right
+          .querySelector(".ft-proj-grade")
+          ?.remove();
+        right.appendChild(createGradeBadge(mark, validated, count));
+      } else if (count > 0) {
         const existingGrade = right.querySelector<HTMLElement>(
           ".ft-proj-grade",
         );
-        const badge = createOutstandingBadge(count);
-        if (existingGrade) right.insertBefore(badge, existingGrade);
-        else right.appendChild(badge);
+        existingOutstanding?.remove();
+        if (
+          existingGrade &&
+          !existingGrade.classList.contains("has-outstanding")
+        ) {
+          const mark = Number((existingGrade.textContent ?? "").trim());
+          const validated = existingGrade.classList.contains("is-validated");
+          existingGrade.replaceWith(createGradeBadge(mark, validated, count));
+        } else if (!existingGrade) {
+          right.appendChild(createGradeBadge(0, true, count));
+        }
       }
 
       // Keep column order: date, outstanding, grade.
       const nodes = [
         right.querySelector<HTMLElement>(".ft-proj-date"),
-        right.querySelector<HTMLElement>(".ft-proj-outstanding"),
         right.querySelector<HTMLElement>(".ft-proj-grade"),
       ].filter((el): el is HTMLElement => !!el);
       const currentOrder = Array.from(right.children).filter((el) =>
@@ -1192,11 +1216,12 @@ function injectFinishedProjects(card: HTMLElement, marks: MarkedProject[]) {
         right.appendChild(time);
       }
       if (betaV2Active) {
-        if (project.is_outstanding) {
-          right.appendChild(createOutstandingBadge(project.is_outstanding));
-        }
         right.appendChild(
-          createGradeBadge(project.final_mark, project.is_validated),
+          createGradeBadge(
+            project.final_mark,
+            project.is_validated,
+            project.is_outstanding || 0,
+          ),
         );
       } else {
         const iconWrap = document.createElement("div");
@@ -1283,11 +1308,12 @@ function injectFinishedProjects(card: HTMLElement, marks: MarkedProject[]) {
         right.appendChild(time);
       }
       if (betaV2Active) {
-        if (project.is_outstanding) {
-          right.appendChild(createOutstandingBadge(project.is_outstanding));
-        }
         right.appendChild(
-          createGradeBadge(project.final_mark, project.is_validated),
+          createGradeBadge(
+            project.final_mark,
+            project.is_validated,
+            project.is_outstanding || 0,
+          ),
         );
       } else {
         const iconWrap = document.createElement("div");

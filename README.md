@@ -49,6 +49,7 @@ To install this extension, click the buttons below or visit the [Releases](https
 * **Sort pending evaluations** — pending evaluations are sorted into "To Feedback", "Evaluator", and "Evaluated" sections with counts for easier browsing.
 * **Achievement milestones** — completed achievements get a subtle animated glow.
 * **Full achievements list** — replaces the native "Last Achievements" card with a scrollable list of all achievements, sorted by newest first.
+* **42 School Badges** — tab next to the Achievements title switches between Intra achievements and collectible project/bonus/exam badges earned from your validated projects, loaded from the [42_School_Badges](https://github.com/SaraFreitas-dev/42_School_Badges) repository.
 * **Completed projects (marks)** — the Projects card lists all your graded projects with dates and scores. Multi-attempt projects expand to show each attempt. Sort by newest or oldest first. Projects flagged "Outstanding" during evaluation get a ⭐ next to their name — visible on any user's profile. ☁️
 * **Star total badge** — on your own profile, the Projects card header shows the total count of ⭐ Outstanding projects.
 * **Download Transcript** — a "Transcript" button appears in the Projects card letting you download your academic transcript as a PDF. Choose your cursus, language, and year range. Only available for **Belgium** campus. 🇧🇪 ☁️
@@ -280,6 +281,7 @@ This is a personal project. It modifies the appearance of 42 Intra and adds UI i
 * 42 API (OAuth2) (Secure user identification and authentication)
 * [OpenCode](https://opencode.ai) + DeepSeek V4 Pro (AI coding agent)
 * [Font Awesome](https://fontawesome.com/icons) & [Lucide](https://lucide.dev/) (SVG icons)
+* [42 School Badges](https://github.com/SaraFreitas-dev/42_School_Badges) by Sara Freitas (`SaraFreitas-dev`) — collectible badge artwork shown in the Achievements card, loaded from the repository's raw GitHub SVG URLs
 * Fonts from [Google Fonts](https://fonts.google.com/) (Noto Sans, Inter, Roboto, Open Sans, Source Sans 3, Work Sans, Manrope, Atkinson Hyperlegible Next, Ubuntu)
 * 42 logo from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:42_Logo.svg)
 * Robot icons from Wikimedia Commons ([normal](https://commons.wikimedia.org/wiki/File:Robot_icon.svg) and [broken](https://commons.wikimedia.org/wiki/File:Robot_icon_broken.svg))

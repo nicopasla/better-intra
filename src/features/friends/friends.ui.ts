@@ -500,13 +500,13 @@ function renderSortControl(
   onChange: (mode: SortMode, dir: SortDir) => void,
 ) {
   return html`
-    <div class="join join-horizontal" data-tip="Sort by">
+    <div class="join join-horizontal w-full" data-tip="Sort by">
       ${SORT_MODES.map(
         (m) => html`
           <button
             type="button"
-            class="btn btn-sm join-item px-0 w-8"
-            style="height:1.875rem;${current === m
+            class="btn btn-sm join-item flex-1 px-0 min-w-7"
+            style="height:2rem;${current === m
               ? `background-color:${primaryColor};border-color:${primaryColor};color:${primaryContent};`
               : ""}"
             data-tip="${SORT_LABELS[m]}${current === m
@@ -523,7 +523,7 @@ function renderSortControl(
               )}"
           >
             <span
-              class="w-4 h-4 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+              class="w-5 h-5 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
               >${unsafeHTML(
                 svgIcon(
                   sortModeIcon(m, current === m ? dir : SORT_DEFAULTS[m]),
@@ -731,6 +731,8 @@ function renderWidget(state: WidgetState) {
         z-index: 9998;
         width: var(--ft-friends-width, min(440px, calc(100vw - 48px)));
         max-width: calc(100vw - 48px);
+        border: 2px solid
+          color-mix(in oklab, var(--color-primary) 42%, var(--color-base-300));
         max-height: min(640px, calc(100dvh - (clamp(48px, 6vw, 72px) + 96px)));
         display: flex;
         flex-direction: column;
@@ -760,20 +762,34 @@ function renderWidget(state: WidgetState) {
         flex: 1;
         scrollbar-width: thin;
         scrollbar-gutter: stable;
-        padding-bottom: 5rem;
+        padding-bottom: calc(4rem + 1.875rem + 0.5rem);
+      }
+
+      .friends-footer {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 40;
+        padding: 0.25rem 0.75rem 0.75rem;
+        pointer-events: none;
+      }
+
+      .friends-footer > * {
+        pointer-events: auto;
       }
 
       .friends-cache-chip {
         position: absolute;
         left: 0.75rem;
-        bottom: 0.75rem;
+        bottom: 4rem;
         z-index: 30;
       }
 
       .friends-actions {
         position: absolute;
         right: 0.75rem;
-        bottom: 0.75rem;
+        bottom: 4rem;
         display: flex;
         flex-direction: column;
         align-items: stretch;
@@ -802,22 +818,60 @@ function renderWidget(state: WidgetState) {
         gap: 0.5rem;
       }
 
-      .friends-header-actions .no-scrollbar {
-        flex: 1 1 auto;
+      .friends-toolbar-card,
+      .friends-toolbar-side {
+        border: 2px solid
+          color-mix(in oklab, var(--color-primary) 42%, var(--color-base-300));
       }
-      .friends-header-actions .join {
-        flex: 1 1 auto;
-        width: 100%;
+
+      .friends-toolbar-side {
+        background-color: var(--color-base-100);
       }
-      .friends-header-actions .join .btn {
-        flex: 1 1 0;
-        width: auto;
-        min-width: 1.75rem;
+
+      .friends-toolbar-side.join-item + .friends-toolbar-side.join-item {
+        border-left-width: 0;
+      }
+
+      .friends-toolbar-side.is-live {
+        border-color: color-mix(
+          in oklab,
+          var(--color-success) 55%,
+          var(--color-base-300)
+        );
+        background-color: color-mix(
+          in oklab,
+          var(--color-success) 15%,
+          var(--color-base-100)
+        );
+        color: color-mix(
+          in oklab,
+          var(--color-success) 75%,
+          var(--color-base-content)
+        );
+      }
+
+      .friends-toolbar-side.is-primary {
+        border-color: var(--color-primary);
+        background-color: var(--color-primary);
+        color: var(--color-primary-content);
+      }
+
+      .friends-online-btn {
+        border: 1px solid
+          color-mix(in oklab, var(--color-base-content) 25%, transparent);
+      }
+
+      .friends-online-btn[aria-pressed="true"] {
+        border-color: color-mix(
+          in oklab,
+          var(--color-success) 55%,
+          transparent
+        );
       }
 
       .friends-list .list {
         gap: 0.5rem;
-        padding: 0.25rem 0.5rem 0;
+        padding: 0.5rem 0.5rem 0;
       }
 
       .friends-list .list-row {
@@ -986,28 +1040,23 @@ function renderWidget(state: WidgetState) {
       :host([data-ft-rail]) .friends-dropdown.closed {
         transform: scale(0.96) translateX(-8px);
       }
-      /* The rail panel is narrower than the old 480px bottom-right popup:
-         keep the header controls on one compact, full-width row. */
-      :host([data-ft-rail]) .friends-header {
-        flex-wrap: nowrap;
-        padding: 0.5rem 0.75rem;
+      /* Keep the bottom toolbar controls compact inside the rail panel. */
+      :host([data-ft-rail]) .friends-footer {
+        padding: 0.25rem 0.75rem 0.5rem;
         gap: 0.375rem;
       }
-      :host([data-ft-rail]) .friends-header-actions {
-        width: 100%;
-        margin-left: 0;
-        flex-wrap: nowrap;
+      :host([data-ft-rail]) .friends-toolbar-card {
+        padding: 0.375rem;
         gap: 0.375rem;
       }
-      :host([data-ft-rail]) .friends-header-actions .btn {
+      :host([data-ft-rail]) .friends-toolbar-card .btn {
         padding-inline: 0.375rem;
       }
-      :host([data-ft-rail]) .friends-header-actions .join .btn {
-        flex: 1 1 0;
-        width: auto;
+      :host([data-ft-rail]) .friends-toolbar-card .join .btn {
         min-width: 1.5rem;
         padding-inline: 0.25rem;
       }
+
       :host([data-ft-rail]) .friends-list .list {
         gap: 0.5rem;
       }
@@ -1101,87 +1150,6 @@ function renderWidget(state: WidgetState) {
           ? ""
           : "closed"}"
       >
-        <!-- Header -->
-        ${state.friends.length > 0
-          ? html`<div
-              class="friends-header flex items-center gap-1.5 px-3 py-2 border-b border-base-300 bg-base-200/50 shrink-0"
-            >
-              <div class="friends-header-actions flex items-center gap-1.5 min-w-0 w-full">
-                <button
-                  type="button"
-                  class="btn btn-sm px-2 shrink-0 gap-1.5 border ${state.onlineOnly
-                    ? "btn-success"
-                    : "btn-ghost border-base-content/20"}"
-                  style="height:1.875rem;border:3px solid ${state.onlineOnly
-                    ? "color-mix(in oklab, var(--color-success) 55%, transparent)"
-                    : "color-mix(in oklab, var(--color-base-content) 20%, transparent)"};${state.onlineOnly
-                    ? "color:color-mix(in oklab, var(--color-success) 75%, var(--color-base-content));background-color:color-mix(in oklab, var(--color-success) 10%, transparent);"
-                    : ""}"
-                  data-tip="${onlineCount} of ${state.friends
-                    .length} friend${state.friends.length === 1
-                    ? ""
-                    : "s"} online — ${state.onlineOnly
-                    ? "showing online users only (click to show all)"
-                    : "show only online users"}"
-                  aria-pressed="${state.onlineOnly}"
-                  aria-label="Show only online friends"
-                  @click="${state.onToggleOnline}"
-                >
-                  <span class="inline-flex items-center gap-1 tabular-nums">
-                    <span class="text-sm font-bold">${onlineCount}</span>
-                    <span class="text-xs font-semibold opacity-60">/</span>
-                    <span class="text-xs font-semibold opacity-60"
-                      >${state.friends.length}</span
-                    >
-                  </span>
-                  <span class="text-xs font-semibold">online</span>
-                  <span
-                    class="w-4 h-4 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
-                    >${unsafeHTML(svgIcon(GLOBE_SVG))}</span
-                  >
-                </button>
-                <div class="mx-0.5 h-5 w-px bg-base-content/20 shrink-0"></div>
-                <div class="no-scrollbar flex flex-1 min-w-0 overflow-x-auto">
-                  ${renderSortControl(
-                    state.sortBy,
-                    state.sortDir,
-                    primaryColor,
-                    primaryContent,
-                    state.onSortChange,
-                  )}
-                </div>
-                <div class="mx-0.5 h-5 w-px bg-base-content/20 shrink-0"></div>
-                <button
-                  type="button"
-                  class="btn btn-sm btn-square shrink-0 hover:opacity-100 ${state.loading
-                    ? "loading"
-                    : ""} ${state.lastFetch &&
-                  Date.now() - state.lastFetch < 60000
-                    ? "btn-outline btn-success"
-                    : "btn-ghost"}"
-                  style="height:1.875rem;"
-                  data-tip="${state.lastFetch
-                    ? `${staleSnapshot ? "Showing cached data" : "Updated"} ${formatTimeAgo(state.lastFetch)}${staleSnapshot ? " — click to refresh" : ""}`
-                    : "Not yet updated"}"
-                  aria-label="${staleSnapshot
-                    ? "Showing cached friends — refresh"
-                    : "Refresh friends"}"
-                  @click="${state.onRefresh}"
-                >
-                  <div class="swap ${state.loading ? "swap-active" : ""}">
-                    <span
-                      class="swap-on loading loading-spinner loading-xs"
-                    ></span>
-                    <span
-                      class="swap-off w-4 h-4 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:fill-current"
-                      >${unsafeHTML(svgIcon(RELOAD_SVG))}</span
-                    >
-                  </div>
-                </button>
-              </div>
-            </div>`
-          : ""}
-
         <!-- Friend list + floating actions -->
         <div class="friends-list-wrap">
           <div class="friends-list">
@@ -1287,7 +1255,9 @@ function renderWidget(state: WidgetState) {
             : ""}
 
           <!-- Floating actions (add / delete, only when connected) -->
-          ${!state.notConnected && !state.needsReconnect
+          ${!state.notConnected &&
+          !state.needsReconnect &&
+          (state.deleteMode || state.addOpen || state.addError)
             ? html`<div class="friends-actions">
                 ${state.deleteMode
                   ? html`<div class="friends-delete-bar">
@@ -1367,18 +1337,7 @@ function renderWidget(state: WidgetState) {
                             >
                               ${state.addLoading ? "" : "Add"}
                             </button>`
-                          : html`<button
-                              type="button"
-                              class="btn btn-circle btn-md btn-primary"
-                              data-tip="Add / delete friend"
-                              @click="${state.onToggleAdd}"
-                              aria-label="Add friend"
-                            >
-                              <span
-                                class="w-5 h-5 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:fill-current"
-                                >${unsafeHTML(svgIcon(PLUS_SVG))}</span
-                              >
-                            </button>`}
+                          : ""}
                         ${state.addOpen
                           ? html`<button
                               type="button"
@@ -1394,6 +1353,102 @@ function renderWidget(state: WidgetState) {
               </div>`
             : ""}
         </div>
+
+        <!-- Bottom toolbar (matches the PWA friends toolbar) -->
+        ${!state.notConnected && !state.needsReconnect
+          ? html`<div
+              class="friends-footer flex gap-2 px-3 pt-1 pb-3 shrink-0"
+            >
+              <div
+                class="friends-toolbar-card flex flex-1 min-w-0 items-center justify-between gap-2 rounded-xl bg-base-200 p-1.5 shadow-lg"
+              >
+                <button
+                  type="button"
+                  class="friends-online-btn btn btn-sm shrink-0 gap-1.5 border ${state.onlineOnly
+                    ? "btn-success"
+                    : "btn-ghost border-base-content/20"}"
+                  data-tip="${onlineCount} of ${state.friends
+                    .length} friend${state.friends.length === 1
+                    ? ""
+                    : "s"} online — ${state.onlineOnly
+                    ? "showing online users only (click to show all)"
+                    : "show only online users"}"
+                  aria-pressed="${state.onlineOnly}"
+                  aria-label="Show only online friends"
+                  @click="${state.onToggleOnline}"
+                >
+                  <span class="inline-flex items-center gap-1 tabular-nums">
+                    <span class="text-sm font-bold">${onlineCount}</span>
+                    <span class="text-xs font-semibold opacity-60">/</span>
+                    <span class="text-xs font-semibold opacity-60"
+                      >${state.friends.length}</span
+                    >
+                  </span>
+                  <span class="text-xs font-semibold">online</span>
+                  <span
+                    class="w-4 h-4 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+                    >${unsafeHTML(svgIcon(GLOBE_SVG))}</span
+                  >
+                </button>
+                <div class="flex min-w-0 flex-1 items-center gap-1">
+                  <div class="no-scrollbar flex min-w-0 flex-1 overflow-x-auto">
+                    ${renderSortControl(
+                      state.sortBy,
+                      state.sortDir,
+                      primaryColor,
+                      primaryContent,
+                      state.onSortChange,
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div
+                class="join join-horizontal shrink-0 self-center rounded-xl shadow-lg"
+              >
+                ${!state.deleteMode
+                  ? html`<button
+                      type="button"
+                      class="friends-toolbar-side is-primary btn btn-square join-item size-11 p-0"
+                      data-tip="Add / delete friend"
+                      aria-label="Add friend"
+                      @click="${state.onToggleAdd}"
+                    >
+                      <span
+                        class="w-5 h-5 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+                        >${unsafeHTML(svgIcon(PLUS_SVG))}</span
+                      >
+                    </button>`
+                  : ""}
+                <button
+                  type="button"
+                  class="friends-toolbar-side btn btn-square join-item size-11 p-0 ${state
+                    .loading
+                    ? "loading"
+                    : ""} ${state.lastFetch &&
+                  Date.now() - state.lastFetch < 60000
+                    ? "is-live"
+                    : ""}"
+                  data-tip="${state.lastFetch
+                    ? `${staleSnapshot ? "Showing cached data" : "Updated"} ${formatTimeAgo(state.lastFetch)}${staleSnapshot ? " — click to refresh" : ""}`
+                    : "Not yet updated"}"
+                  aria-label="${staleSnapshot
+                    ? "Showing cached friends — refresh"
+                    : "Refresh friends"}"
+                  @click="${state.onRefresh}"
+                >
+                  <div class="swap ${state.loading ? "swap-active" : ""}">
+                    <span
+                      class="swap-on loading loading-spinner loading-xs"
+                    ></span>
+                    <span
+                      class="swap-off w-4 h-4 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:fill-current"
+                      >${unsafeHTML(svgIcon(RELOAD_SVG))}</span
+                    >
+                  </div>
+                </button>
+              </div>
+            </div>`
+          : ""}
       </div>
     </div>
   `;

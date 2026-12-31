@@ -110,10 +110,20 @@ const STYLE_ID = "ft-profile-header-redesign-style";
 function injectHeaderStyles(): void {
   const CSS = `
     .ft-ph-header {
-      border-radius: 16px;
+      margin: 1rem !important;
+      width: calc(100% - 2rem) !important;
+      padding: 1rem;
+      border-radius: 0.5rem;
       overflow: hidden;
       border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+      filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.12));
+    }
+    html body .ft-ph-header.ft-ph-header.ft-ph-header,
+    html body div:has(> header.ft-ph-header.ft-ph-header),
+    html body .content.content-animation {
+      background-color: hsl(
+        var(--bi-header, var(--background, var(--card, 220 20% 10%)))
+      ) !important;
     }
 
     /* Pace: compact header badges only; chart geometry stays untouched. */
@@ -1431,6 +1441,11 @@ function tagHeader(): void {
   );
   if (!header) return;
   header.classList.add("ft-ph-header");
+  header.style.setProperty(
+    "background-color",
+    "hsl(var(--bi-header, var(--background, var(--card, 220 20% 10%))))",
+    "important",
+  );
 
   header
     .querySelectorAll<HTMLElement>(".border-ft-gray-border, .bg-ft-gray\\/50")

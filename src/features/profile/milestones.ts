@@ -55,6 +55,23 @@ function tagMilestoneCard(pill: HTMLElement) {
   const card = pill.closest<HTMLElement>(".h-36");
   if (!card) return;
   card.classList.add("ft-ms-card");
+  card.style.setProperty("padding", "0", "important");
+  card.style.setProperty("box-sizing", "border-box", "important");
+  card.style.setProperty(
+    "background-color",
+    "hsl(var(--bi-card, var(--card, 220 20% 10%)))",
+    "important",
+  );
+  const wrapper = card.parentElement;
+  if (wrapper && wrapper !== document.body) {
+    wrapper.style.setProperty(
+      "background-color",
+      "hsl(var(--bi-header, var(--background, var(--card, 220 20% 10%))))",
+      "important",
+    );
+    wrapper.style.setProperty("padding", "0 1rem 1rem", "important");
+    wrapper.style.setProperty("box-sizing", "border-box", "important");
+  }
 
   const [eta, timeline] = Array.from(card.children).filter(
     (el): el is HTMLElement => el instanceof HTMLElement,
@@ -196,6 +213,8 @@ function injectMilestoneStyles(betaV2: boolean) {
     .ft-ms-card {
       height: auto !important;
       min-height: 0 !important;
+      padding: 0 !important;
+      box-sizing: border-box;
       flex-direction: column !important;
       align-items: stretch !important;
       gap: 0 !important;
@@ -204,6 +223,12 @@ function injectMilestoneStyles(betaV2: boolean) {
       background-color: hsl(var(--card, 220 20% 10%)) !important;
       color: hsl(var(--foreground, 213 31% 91%)) !important;
       overflow: hidden;
+    }
+
+    html body .ft-ms-card.ft-ms-card.ft-ms-card {
+      background-color: hsl(
+        var(--bi-card, var(--card, 220 20% 10%))
+      ) !important;
     }
 
     .ft-ms-eta {
@@ -265,6 +290,8 @@ function injectMilestoneStyles(betaV2: boolean) {
       width: 100% !important;
       min-width: 36rem;
       height: auto !important;
+      padding: 0 !important;
+      box-sizing: border-box;
     }
 
     .ft-ms-months {

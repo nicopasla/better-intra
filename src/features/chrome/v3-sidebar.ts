@@ -480,8 +480,7 @@ html.ft-v3-sidebar .ft-topbar-login {
   transition: background-color 0.15s, color 0.15s, border-color 0.15s;
 }
 html.ft-v3-sidebar .ft-topbar-login:hover,
-html.ft-v3-sidebar .ft-topbar-login:focus-visible,
-html.ft-v3-sidebar[data-ft-panel="avatar"] .ft-topbar-login {
+html.ft-v3-sidebar .ft-topbar-login:focus-visible {
   background: hsl(var(--primary, 199 89% 48%) / 0.14);
   border-color: hsl(var(--primary, 199 89% 48%) / 0.4);
   color: hsl(var(--primary, 199 89% 48%));
@@ -547,6 +546,13 @@ html.ft-v3-sidebar [data-ft-top-avatar] {
   gap: 6px;
   padding: 10px 0 12px;
   box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+html.ft-v3-sidebar header,
+html.ft-v3-sidebar header * {
+  user-select: none;
+  -webkit-user-select: none;
 }
 #${TOOLS_ID}::before {
   content: "";
@@ -652,6 +658,8 @@ html[data-ft-panel="avatar"] [data-tool="avatar"] .ft-tool-btn {
 .ft-avatar-btn {
   width: 54px;
   height: 50px;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .ft-avatar-frame {
   width: 100%;
@@ -662,6 +670,8 @@ html[data-ft-panel="avatar"] [data-tool="avatar"] .ft-tool-btn {
   place-items: center;
   background: transparent;
   box-shadow: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .ft-avatar-frame .ft-tool-icon svg {
   width: 28px;
@@ -673,6 +683,9 @@ html[data-ft-panel="avatar"] [data-tool="avatar"] .ft-tool-btn {
   display: block;
   object-fit: cover;
   border-radius: 14px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
 }
 `;
 }
@@ -1282,7 +1295,9 @@ function updateAvatarControl(): void {
     const img = document.createElement("img");
     img.className = "ft-avatar-img";
     img.alt = "";
+    img.draggable = false;
     img.src = _avatar.src;
+    img.addEventListener("dragstart", (e) => e.preventDefault());
     img.addEventListener("error", () => {
       img.replaceWith(makeFallbackAvatar());
     });

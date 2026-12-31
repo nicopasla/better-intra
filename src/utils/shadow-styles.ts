@@ -59,30 +59,31 @@ function injectShared(root: ShadowRoot, styles: SharedStyles): void {
   root.prepend(style);
 }
 
-function ensureSharedStyle(root: ShadowRoot): void {
+function ensureSharedStyle(root: ShadowRoot): Promise<void> {
+  ensureThemeStyle(root);
   if (shared) {
     injectShared(root, shared);
-  } else {
-    void loadShared().then((styles) => {
-      if (styles) injectShared(root, styles);
-    });
+    return Promise.resolve();
   }
-  ensureThemeStyle(root);
+  return loadShared().then((styles) => {
+    if (styles) injectShared(root, styles);
+  });
 }
 
-export function adoptSharedStyles(root: ShadowRoot): void {
-  ensureSharedStyle(root);
+export function adoptSharedStyles(root: ShadowRoot): Promise<void> {
+  return ensureSharedStyle(root);
 }
 
-export function adoptShadowCss(root: ShadowRoot, cssText: string): void {
-  ensureSharedStyle(root);
+export function adoptShadowCss(root: ShadowRoot, cssText: string): Promise<void> {
+  const ready = ensureSharedStyle(root);
   if (cssText.trim()) {
     const style = document.createElement("style");
     style.textContent = cssText;
     root.appendChild(style);
   }
+  return ready;
 }
 
-export function adoptShadowStyles(root: ShadowRoot): void {
-  ensureSharedStyle(root);
+export function adoptShadowStyles(root: ShadowRoot): Promise<void> {
+  return ensureSharedStyle(root);
 }

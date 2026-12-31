@@ -245,28 +245,44 @@ export function measureHeaderOverflow(root: ShadowRoot): boolean {
  * Swap an overflowing long month name for its short form ("September" →
  * "Sep"). Ellipsis in the stylesheet remains the last-resort fallback.
  */
+function monthNameAvailableWidth(el: HTMLElement): number {
+  const header = el.closest<HTMLElement>(".lt-month-header");
+  if (!header) return el.clientWidth;
+  const badge = header.querySelector<HTMLElement>(".lt-month-badge");
+  if (!badge) return el.clientWidth;
+  const style = getComputedStyle(header);
+  const gap = parseFloat(style.columnGap) || parseFloat(style.gap) || 0;
+  return Math.max(
+    0,
+    header.clientWidth - badge.getBoundingClientRect().width - gap,
+  );
+}
+
 function monthNameOverflows(el: HTMLElement, full: string): boolean {
+  const available = monthNameAvailableWidth(el);
+  if (available <= 0) return true;
   if (el.scrollWidth > el.clientWidth + 1) return true;
 
   // scrollWidth misses the overflow in some engines once text-overflow
-  // ellipsis is in play, so measure the laid-out text range itself.
+  // ellipsis is in play, so measure the laid-out text range itself. Take the
+  // widest of the range and canvas measurements against the space left next
+  // to the badge.
+  let measured = el.scrollWidth;
   if (typeof document.createRange === "function") {
     const range = document.createRange();
     range.selectNodeContents(el);
-    if (
-      typeof range.getBoundingClientRect === "function" &&
-      range.getBoundingClientRect().width > el.clientWidth + 1
-    ) {
-      return true;
+    if (typeof range.getBoundingClientRect === "function") {
+      measured = Math.max(measured, range.getBoundingClientRect().width);
     }
   }
 
-  // Last check: measure the full string with the element's computed font.
   const ctx = document.createElement("canvas").getContext("2d");
-  if (!ctx) return false;
-  const style = getComputedStyle(el);
-  ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  return ctx.measureText(full).width > el.clientWidth + 1;
+  if (ctx) {
+    const style = getComputedStyle(el);
+    ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    measured = Math.max(measured, ctx.measureText(full).width);
+  }
+  return measured > available + 1;
 }
 
 function fitMonthName(el: HTMLElement): void {
@@ -289,36 +305,58 @@ export function fitMonthNames(root: ParentNode): void {
 
 let monthFitResize: (() => void) | null = null;
 let monthHeaderObserver: ResizeObserver | null = null;
+let monthFontListenerAttached = false;
 
-function wireMonthNameFitting(root: ParentNode): void {
+function refitMonthNamesInShadow(): void {
+  const shadow = document.getElementById(
+    "logtime-shadow-wrapper",
+  )?.shadowRoot;
+  if (shadow) fitMonthNames(shadow);
+}
+
+function ensureMonthFontListener(): void {
+  if (monthFontListenerAttached || typeof document.fonts === "undefined")
+    return;
+  monthFontListenerAttached = true;
+  document.fonts.addEventListener("loadingdone", refitMonthNamesInShadow);
+}
+
+function wireMonthNameFitting(
+  root: ParentNode,
+  sharedStylesReady?: Promise<void>,
+): void {
   fitMonthNames(root);
   requestAnimationFrame(() => fitMonthNames(root));
   void document.fonts?.ready.then(() => fitMonthNames(root));
+  void sharedStylesReady?.then(() => fitMonthNames(root));
+  ensureMonthFontListener();
 
   // Cards can be measured before they are laid out (e.g. older months added
-  // while the slider is off-screen). Re-fit as soon as each header gets a
-  // real size; observing the header avoids a loop when the name text swaps.
+  // while the slider is off-screen). Re-fit as soon as each header or its
+  // badge gets a real size; observing the badge catches late CSS/font changes
+  // that widen it without changing the header box.
   monthHeaderObserver?.disconnect();
   monthHeaderObserver = null;
   if (typeof ResizeObserver !== "undefined") {
     monthHeaderObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        const name = entry.target.querySelector<HTMLElement>(".lt-month-name");
+        const target = entry.target;
+        const header =
+          target instanceof HTMLElement &&
+          target.classList.contains("lt-month-header")
+            ? target
+            : target.parentElement?.closest<HTMLElement>(".lt-month-header");
+        const name = header?.querySelector<HTMLElement>(".lt-month-name");
         if (name) fitMonthName(name);
       }
     });
     root
-      .querySelectorAll<HTMLElement>(".lt-month-header")
-      .forEach((header) => monthHeaderObserver!.observe(header));
+      .querySelectorAll<HTMLElement>(".lt-month-header, .lt-month-badge")
+      .forEach((el) => monthHeaderObserver!.observe(el));
   }
 
   if (monthFitResize) return;
-  monthFitResize = () => {
-    const shadow = document.getElementById(
-      "logtime-shadow-wrapper",
-    )?.shadowRoot;
-    if (shadow) fitMonthNames(shadow);
-  };
+  monthFitResize = refitMonthNamesInShadow;
   window.addEventListener("resize", monthFitResize, { passive: true });
 }
 
@@ -584,8 +622,8 @@ function renderLogtime(
     renderContainer(header, monthCards, currentTheme, CONFIG, betaV2Active),
     shadowHost.shadowRoot!,
   );
-  adoptShadowStyles(shadowHost.shadowRoot!);
-  wireMonthNameFitting(shadowHost.shadowRoot!);
+  const sharedStylesReady = adoptShadowStyles(shadowHost.shadowRoot!);
+  wireMonthNameFitting(shadowHost.shadowRoot!, sharedStylesReady);
   wireHeaderOverflow(shadowHost);
 
   const scrollWrapper = shadowHost.shadowRoot!.querySelector(

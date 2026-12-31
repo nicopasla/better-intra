@@ -112,11 +112,14 @@ function injectHeaderStyles(): void {
     .ft-ph-header {
       margin: 1rem !important;
       width: calc(100% - 2rem) !important;
-      padding: 1rem;
+      padding: 0.5rem;
       border-radius: 0.5rem;
       overflow: hidden;
       border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
       filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.12));
+    }
+    .ft-ph-header > div {
+      padding: 0.5rem !important;
     }
     html body .ft-ph-header.ft-ph-header.ft-ph-header,
     html body div:has(> header.ft-ph-header.ft-ph-header),

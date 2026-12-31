@@ -57,6 +57,20 @@ let otherProfileRunning = false;
 let cachedToken: string | null = null;
 let cachedLogin: string | null = null;
 
+let activeOwnCursusId: string | null = null;
+let pendingOwnCursusId: string | null = null;
+let ownSwitchSeq = 0;
+let ownMarksLoading: string | null = null;
+let ownInjecting = false;
+let ownCardObserver: MutationObserver | null = null;
+let ownObserverFrame = 0;
+
+let otherProjectsLogin: string | null = null;
+let activeOtherCursusId: string | null = null;
+let otherProjectsInjecting = false;
+let otherProjectsObserver: MutationObserver | null = null;
+let otherProjectsFrame = 0;
+
 function formatDate(dateStr: string): string {
   const d = parseIntraDate(dateStr);
   const now = new Date();
@@ -91,34 +105,66 @@ function formatTooltipDate(dateStr: string): string {
   return `${dd}/${mm}/${yy} ${hh}:${min}`;
 }
 
-export function waitForCursusId(timeout = 10000): Promise<string> {
-  return new Promise((resolve) => {
-    const stored = sessionStorage.getItem("ft_active_cursus_id");
-    if (stored) {
-      resolve(stored);
-      return;
-    }
+export function waitForCursusId(_timeout = 10000): Promise<string> {
+  const stored = sessionStorage.getItem("ft_active_cursus_id");
+  // The hook clears this on page load, so a value here comes from a native
+  // request made during this page load. Otherwise render the default 42
+  // cursus immediately and let a later 42_CURSUS_ID event switch if needed.
+  return Promise.resolve(stored || "21");
+}
 
-    let resolved = false;
-    let timer: ReturnType<typeof setTimeout>;
+let cursusDomObserver: MutationObserver | null = null;
+let cursusDomFrame = 0;
+let lastDomCursusId: string | null = null;
 
-    const handler = (e: CustomEvent) => {
-      if (resolved) return;
-      resolved = true;
-      cleanup();
-      resolve(e.detail);
-    };
-    const cleanup = () => {
-      document.removeEventListener("42_CURSUS_ID", handler as EventListener);
-      clearTimeout(timer);
-    };
-    document.addEventListener("42_CURSUS_ID", handler as EventListener);
+function currentCursusIdFromDom(): string | null {
+  const links = document.querySelectorAll<HTMLAnchorElement>(
+    'a[href*="/experiences/cursus_id/"]',
+  );
+  for (const link of Array.from(links)) {
+    const match = (link.getAttribute("href") ?? "").match(
+      /\/experiences\/cursus_id\/(\d+)/,
+    );
+    if (match) return match[1];
+  }
+  return null;
+}
 
-    timer = setTimeout(() => {
-      cleanup();
-      resolve("21");
-    }, timeout);
+function checkCursusDom(): void {
+  const id = currentCursusIdFromDom();
+  if (!id || id === lastDomCursusId) return;
+  lastDomCursusId = id;
+  const active = activeOwnCursusId ?? activeOtherCursusId;
+  if (id === active) return;
+  try {
+    sessionStorage.setItem("ft_active_cursus_id", id);
+  } catch {
+    /* sessionStorage unavailable */
+  }
+  document.dispatchEvent(
+    new CustomEvent("42_CURSUS_ID", { detail: id }),
+  );
+}
+
+/** Watches the profile cursus combobox (Radix) for selection changes. */
+function observeCursusSelection(): void {
+  if (cursusDomObserver) return;
+  const schedule = () => {
+    if (cursusDomFrame) return;
+    cursusDomFrame = requestAnimationFrame(() => {
+      cursusDomFrame = 0;
+      checkCursusDom();
+    });
+  };
+  cursusDomObserver = new MutationObserver(schedule);
+  cursusDomObserver.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["href"],
   });
+  document.addEventListener("click", schedule, true);
+  schedule();
 }
 
 let outstandingCache: Record<number, number> | null = null;
@@ -250,9 +296,10 @@ async function fetchMarks(
   try {
     const filtered = data.filter((p) => p.final_mark !== null);
 
-    const outstanding = targetLogin
-      ? {}
-      : await fetchOutstandingProjects(undefined, filtered.length);
+    const outstanding = await fetchOutstandingProjects(
+      targetLogin,
+      filtered.length,
+    );
 
     const outstandingCount = Object.keys(outstanding).length;
     let starredCount = 0;
@@ -489,6 +536,10 @@ function injectProjectsCardStyles() {
     .ft-proj-card > .h-full {
       height: auto !important;
       flex: 0 0 auto;
+    }
+
+    .ft-other-profile-card .ft-proj-card:has(> #ft-marks-injected) > .h-full {
+      display: none !important;
     }
 
     .ft-proj-card > .ft-proj-marks-scroll {
@@ -911,7 +962,40 @@ function styleBetaMarksRows(card: HTMLElement): void {
         }
       }
 
-      const date = right.querySelector<HTMLElement>(".ft-proj-date");
+      let date = right.querySelector<HTMLElement>(".ft-proj-date");
+      if (!date) {
+        let dateText = "";
+        const dateWalker = document.createTreeWalker(
+          left,
+          NodeFilter.SHOW_TEXT,
+        );
+        let dateNode: Text | null;
+        while ((dateNode = dateWalker.nextNode() as Text | null)) {
+          const parent = dateNode.parentElement;
+          if (!parent) continue;
+          if (
+            parent.closest(
+              "a, button, svg, .ft-proj-retry, .ft-proj-outstanding",
+            )
+          )
+            continue;
+          const text = dateNode.textContent?.trim() ?? "";
+          if (!text) continue;
+          dateText = dateText ? `${dateText} ${text}` : text;
+          dateNode.textContent = "";
+        }
+        const ts = entry.getAttribute("data-last-event-date");
+        if (ts) {
+          const parsed = parseIntraDate(ts);
+          if (!Number.isNaN(parsed.getTime())) dateText = formatDate(ts);
+        }
+        if (dateText) {
+          date = document.createElement("span");
+          date.className = "ft-proj-date";
+          date.textContent = dateText;
+          right.appendChild(date);
+        }
+      }
       date?.classList.remove("opacity-50", "text-sm");
 
       let count = 0;
@@ -928,11 +1012,46 @@ function styleBetaMarksRows(card: HTMLElement): void {
         ".text-green-500, .text-red-500",
       );
       const score = right.querySelector<HTMLElement>(".ft-proj-score");
-      if (status && score) {
+      let scoreValue = score
+        ? Number((score.textContent ?? "").trim())
+        : NaN;
+      let scoreNode: Text | null = null;
+      if (!Number.isFinite(scoreValue)) {
+        const scoreWalker = document.createTreeWalker(
+          right,
+          NodeFilter.SHOW_TEXT,
+        );
+        let node: Text | null;
+        while ((node = scoreWalker.nextNode() as Text | null)) {
+          const parent = node.parentElement;
+          if (!parent) continue;
+          if (
+            parent.closest(
+              "svg, .ft-proj-date, .ft-proj-grade, .ft-proj-outstanding, .text-green-500, .text-red-500",
+            )
+          )
+            continue;
+          const text = node.textContent?.trim() ?? "";
+          if (/^\d+(?:\.\d+)?$/.test(text)) {
+            scoreNode = node;
+            scoreValue = Number(text);
+            break;
+          }
+        }
+      }
+      if (status) {
         const validated = status.classList.contains("text-green-500");
-        const mark = Number((score.textContent ?? "").trim());
+        const existingGrade = right.querySelector<HTMLElement>(
+          ".ft-proj-grade",
+        );
+        let mark = scoreValue;
+        if (!Number.isFinite(mark)) {
+          mark = Number((existingGrade?.textContent ?? "").trim());
+        }
+        if (!Number.isFinite(mark)) mark = 0;
         status.remove();
-        score.remove();
+        score?.remove();
+        if (scoreNode?.parentNode) scoreNode.parentNode.removeChild(scoreNode);
         existingOutstanding?.remove();
         right
           .querySelectorAll(".ft-proj-grade")
@@ -1112,6 +1231,9 @@ function showMarksSkeleton(card: HTMLElement) {
 
   const inner = card.querySelector<HTMLElement>(".flex.flex-col.w-full.h-full");
   if (!inner) return;
+  // Tag before inserting so the card's beta restyle collapses the native
+  // h-full slot and keeps the skeleton where the project list will appear.
+  if (betaV2Active) tagProjectsCard(card);
 
   const hFull = inner.querySelector<HTMLElement>(".h-full");
   const hasBadges = hFull?.querySelector("ul")?.style.display === "none";
@@ -1356,23 +1478,132 @@ function injectFinishedProjects(card: HTMLElement, marks: MarkedProject[]) {
   }
 }
 
+function paintOwnProjectsCard(card: HTMLElement): void {
+  if (!activeOwnCursusId) return;
+  const marks = marksCache[activeOwnCursusId];
+  if (!marks) return;
+  ownInjecting = true;
+  try {
+    if (betaV2Active) tagProjectsCard(card);
+    injectFinishedProjects(card, marks);
+  } finally {
+    ownInjecting = false;
+  }
+}
+
+function ensureOwnProjectsObserver(card: HTMLElement): void {
+  if (ownCardObserver) return;
+  const root =
+    card.closest<HTMLElement>(".dash-main") ??
+    card.parentElement ??
+    document.body;
+  ownCardObserver = new MutationObserver(() => {
+    if (ownInjecting || ownObserverFrame) return;
+    ownObserverFrame = requestAnimationFrame(() => {
+      ownObserverFrame = 0;
+      if (ownInjecting || !activeOwnCursusId) return;
+      const current = findCard("PROJECTS");
+      if (!current) return;
+      if (ownMarksLoading === activeOwnCursusId) {
+        showMarksSkeleton(current);
+        return;
+      }
+      const marks = marksCache[activeOwnCursusId];
+      if (!marks) return;
+      const hasInjected = !!current.querySelector(`#${INJECTED_ID}`);
+      const tagged = current.classList.contains("ft-proj-outer");
+      if (
+        (marks.length > 0 && !hasInjected) ||
+        (betaV2Active && !tagged)
+      ) {
+        paintOwnProjectsCard(current);
+      }
+    });
+  });
+  ownCardObserver.observe(root, { childList: true, subtree: true });
+}
+
 async function handleCursusSwitch(cursusId: string) {
-  if (ownProfileLoading) return;
+  activeOwnCursusId = cursusId;
+  const seq = ++ownSwitchSeq;
   const login = cachedLogin;
   const token = cachedToken;
   if (!login || !token) return;
 
-  const cardPromise = waitForCard("PROJECTS");
   if (!marksCache[cursusId]) {
-    void cardPromise.then((card) => card && showMarksSkeleton(card));
-    marksCache[cursusId] = await fetchMarks(login, token, cursusId);
+    ownMarksLoading = cursusId;
+    void waitForCard("PROJECTS").then((card) => {
+      if (
+        seq === ownSwitchSeq &&
+        ownMarksLoading === cursusId &&
+        card
+      ) {
+        showMarksSkeleton(card);
+      }
+    });
+    const fetched = await fetchMarks(login, token, cursusId);
+    if (!marksCache[cursusId]) marksCache[cursusId] = fetched;
+    if (ownMarksLoading === cursusId) ownMarksLoading = null;
+    if (seq !== ownSwitchSeq) return;
   }
-  const card = await cardPromise;
-  if (card) {
-    injectFinishedProjects(card, marksCache[cursusId]);
-  } else {
+
+  const card = await waitForCard("PROJECTS");
+  if (seq !== ownSwitchSeq) return;
+  if (!card) {
     removeMarksSkeleton();
+    return;
   }
+  ensureOwnProjectsObserver(card);
+  paintOwnProjectsCard(card);
+}
+
+function paintOtherProjectsCard(
+  card: HTMLElement,
+  marks?: MarkedProject[],
+): void {
+  const data =
+    marks ??
+    (otherProjectsLogin && activeOtherCursusId
+      ? marksCache[`OTHER_${otherProjectsLogin}_${activeOtherCursusId}`]
+      : undefined);
+  if (!data) return;
+  otherProjectsInjecting = true;
+  try {
+    if (betaV2Active) tagProjectsCard(card);
+    injectFinishedProjects(card, data);
+  } finally {
+    otherProjectsInjecting = false;
+  }
+}
+
+function ensureOtherProjectsObserver(card: HTMLElement): void {
+  if (otherProjectsObserver) return;
+  const root =
+    card.closest<HTMLElement>(".dash-main") ??
+    card.parentElement ??
+    document.body;
+  otherProjectsObserver = new MutationObserver(() => {
+    if (otherProjectsInjecting || otherProjectsFrame) return;
+    otherProjectsFrame = requestAnimationFrame(() => {
+      otherProjectsFrame = 0;
+      if (otherProjectsInjecting || !otherProjectsLogin || !activeOtherCursusId)
+        return;
+      const marks =
+        marksCache[`OTHER_${otherProjectsLogin}_${activeOtherCursusId}`];
+      if (!marks) return;
+      const current = findCard("MARKS") ?? findCard("PROJECTS");
+      if (!current) return;
+      const hasInjected = !!current.querySelector(`#${INJECTED_ID}`);
+      const tagged = current.classList.contains("ft-proj-outer");
+      if (
+        (marks.length > 0 && !hasInjected) ||
+        (betaV2Active && !tagged)
+      ) {
+        paintOtherProjectsCard(current, marks);
+      }
+    });
+  });
+  otherProjectsObserver.observe(root, { childList: true, subtree: true });
 }
 
 async function injectStarTotalBadge(
@@ -1801,6 +2032,7 @@ export async function initMarks() {
     // rendered it, the placeholder rows take the space the marks will occupy.
     const cardPromise = waitForCard("PROJECTS");
     void cardPromise.then((card) => card && showMarksSkeleton(card));
+    observeCursusSelection();
 
     const token = await waitForIntrapyToken(15000);
     if (!token) {
@@ -1815,29 +2047,42 @@ export async function initMarks() {
     document.addEventListener("42_CURSUS_ID", ((e: CustomEvent) => {
       const cursusId =
         e.detail || sessionStorage.getItem("ft_active_cursus_id") || "21";
-      handleCursusSwitch(cursusId);
+      if (ownProfileLoading) {
+        pendingOwnCursusId = cursusId;
+        return;
+      }
+      void handleCursusSwitch(cursusId);
     }) as EventListener);
 
     const cursusId = await waitForCursusId(10000);
+    activeOwnCursusId = cursusId;
     if (!marksCache[cursusId]) {
       marksCache[cursusId] = await fetchMarks(profileLogin, token, cursusId);
     }
 
     const card = await cardPromise;
     if (card) {
-      injectFinishedProjects(card, marksCache[cursusId]);
+      ensureOwnProjectsObserver(card);
+      paintOwnProjectsCard(card);
     } else {
       removeMarksSkeleton();
     }
 
     marksInitialized = true;
     ownProfileLoading = false;
+    const pending = pendingOwnCursusId;
+    pendingOwnCursusId = null;
+    if (pending && pending !== activeOwnCursusId) {
+      void handleCursusSwitch(pending);
+    }
   } else {
     const targetLogin = location.pathname.split("/")[2];
     if (!targetLogin) return;
 
     if (otherProfileRunning) return;
 
+    otherProjectsLogin = targetLogin;
+    observeCursusSelection();
     if (betaV2Active) {
       const projectsCard = findCard("PROJECTS");
       if (projectsCard) tagProjectsCard(projectsCard);
@@ -1849,12 +2094,14 @@ export async function initMarks() {
 
     const card = await waitForCard("MARKS");
     if (!card) return;
+    if (betaV2Active) tagProjectsCard(card);
 
     otherProfileRunning = true;
     let marksData: MarkedProject[] | undefined;
     const token = await waitForIntrapyToken(15000);
     const cursusId = token ? await waitForCursusId(10000) : null;
     if (token && cursusId) {
+      activeOtherCursusId = cursusId;
       const key = `OTHER_${targetLogin}_${cursusId}`;
       if (!marksCache[key]) {
         marksCache[key] = await fetchMarks(
@@ -1866,6 +2113,51 @@ export async function initMarks() {
       }
       marksData = marksCache[key];
     }
+
+    if (betaV2Active) {
+      ensureOtherProjectsObserver(card);
+      if (marksData) paintOtherProjectsCard(card, marksData);
+    }
+
+    if (token) {
+      document.addEventListener("42_CURSUS_ID", ((e: CustomEvent) => {
+        const nextCursus =
+          e.detail || sessionStorage.getItem("ft_active_cursus_id") || "21";
+        void (async () => {
+          activeOtherCursusId = nextCursus;
+          const key = `OTHER_${targetLogin}_${nextCursus}`;
+          if (!marksCache[key]) {
+            marksCache[key] = await fetchMarks(
+              targetLogin,
+              token,
+              nextCursus,
+              targetLogin,
+            );
+          }
+          const nextMarks = marksCache[key];
+          marksData = nextMarks;
+          if (betaV2Active) {
+            const targetCard = findCard("MARKS") ?? findCard("PROJECTS");
+            if (targetCard) {
+              ensureOtherProjectsObserver(targetCard);
+              if (nextMarks) paintOtherProjectsCard(targetCard, nextMarks);
+            }
+          } else {
+            const nextMarksCard = findCard("MARKS");
+            if (nextMarksCard) {
+              await enhanceExistingMarks(nextMarksCard, targetLogin, nextMarks);
+            }
+          }
+        })();
+      }) as EventListener);
+    }
+
+    if (betaV2Active) {
+      otherProfileRunning = false;
+      marksInitialized = true;
+      return;
+    }
+
     const enhanced = await enhanceExistingMarks(card, targetLogin, marksData);
     otherProfileRunning = false;
     if (!enhanced) {

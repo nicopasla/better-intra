@@ -2,6 +2,12 @@
   const originalFetch = window.fetch;
   let intrapyToken = null;
 
+  // The stored cursus id is only valid for the page load that fetched it;
+  // clearing it on load prevents a previous selection from outliving a reload.
+  try {
+    sessionStorage.removeItem("ft_active_cursus_id");
+  } catch (e) {}
+
   var getUrl = function (arg) {
     return arg instanceof Request ? arg.url : String(arg);
   };
@@ -123,7 +129,11 @@
     var response = await originalFetch.apply(window, args);
     var url = getUrl(args[0]);
 
-    if (url.indexOf("/projects/") !== -1 && url.indexOf("cursus_id=") !== -1) {
+    if (
+      url.indexOf("intrapy.intra.42.fr") === -1 &&
+      url.indexOf("/projects/") !== -1 &&
+      url.indexOf("cursus_id=") !== -1
+    ) {
       var match = url.match(/cursus_id=(\d+)/);
       if (match) {
         var cursusId = match[1];

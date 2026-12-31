@@ -1458,6 +1458,12 @@ function tagHeader(): void {
         }
       }
       const label = btn.getAttribute("data-ft-contact-label");
+      if (label === "Data erasure") {
+        const match = (btn.textContent ?? "").match(/\d{2}\/\d{2}\/\d{4}/);
+        if (match) contactBody.dataset.ftErasureDate = match[0];
+        btn.remove();
+        return;
+      }
       const iconKind =
         label === "Phone"
           ? "phone"
@@ -1562,6 +1568,11 @@ function tagHeader(): void {
       }
     } else if (etaTile) {
       etaTile.remove();
+    }
+    const erasureDate = contactBody.dataset.ftErasureDate;
+    if (etaTile && etaTile.parentElement === contactBody && erasureDate) {
+      etaTile.dataset.tip = `Data erasure: ${erasureDate}`;
+      etaTile.dataset.tipSize = "12px";
     }
     contactBody.classList.toggle(
       "has-eta",

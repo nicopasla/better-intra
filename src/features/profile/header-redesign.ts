@@ -1443,7 +1443,7 @@ function tagHeader(): void {
       }
       if (
         Array.from(card.querySelectorAll("h3")).some((h) =>
-          /alumnization/i.test(h.textContent ?? ""),
+          /alumnization|blackhole/i.test(h.textContent ?? ""),
         )
       ) {
         card.classList.add("ft-ph-alumnization-card");

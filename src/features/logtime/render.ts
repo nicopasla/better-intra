@@ -471,15 +471,62 @@ export function renderContainer(
     ? `.lt-header .lt-title {
         display: inline-flex;
         align-items: center;
+        gap: 6px;
         min-height: 2.25rem;
         padding: 0 12px;
         border-radius: 10px;
         border: 1px solid hsl(var(--primary, 199 89% 48%));
-        background-color: color-mix(in oklab, hsl(var(--primary, 199 89% 48%)) 8%, transparent);
+        background-color: color-mix(
+          in oklab,
+          hsl(var(--primary, 199 89% 48%)) 8%,
+          transparent
+        );
+        color: inherit !important;
         font-size: 0.8125rem !important;
-        font-weight: 700;
+        font-weight: 700 !important;
         letter-spacing: 0.04em;
         line-height: 1;
+        opacity: 1;
+      }
+      .lt-header .badge {
+        height: auto;
+        padding: 0.15rem 0.5rem;
+        border-radius: 0.75rem;
+        border-width: 2px;
+        font-size: 0.75rem;
+        line-height: 1.25;
+      }
+      .lt-header .lt-streak-badge,
+      .lt-header .lt-active-badge {
+        padding: 0.2rem 0.65rem;
+        font-size: 0.8125rem !important;
+      }
+      .lt-header .badge-success {
+        border-color: color-mix(in oklab, var(--color-success) 45%, transparent);
+        background-color: color-mix(in oklab, var(--color-success) 10%, transparent);
+        color: color-mix(
+          in oklab,
+          var(--color-success) 75%,
+          var(--color-base-content)
+        );
+      }
+      .lt-header .badge-warning {
+        border-color: color-mix(in oklab, var(--color-warning) 45%, transparent);
+        background-color: color-mix(in oklab, var(--color-warning) 10%, transparent);
+        color: color-mix(
+          in oklab,
+          var(--color-warning) 75%,
+          var(--color-base-content)
+        );
+      }
+      .lt-header .badge-ghost {
+        border-color: color-mix(in oklab, var(--color-base-content) 20%, transparent);
+        background-color: color-mix(in oklab, var(--color-base-content) 6%, transparent);
+        color: var(--color-base-content);
+      }
+      .lt-header .lt-view-switcher .btn {
+        height: 2rem !important;
+        padding-inline: 0.5rem !important;
       }
       .log-slider-fixed .grid-centering-container {
         zoom: 0.95;

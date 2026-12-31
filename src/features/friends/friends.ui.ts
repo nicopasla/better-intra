@@ -25,7 +25,7 @@ import {
   getIsLight,
 } from "../profile/theme/theme-manager.ts";
 import { bindTooltips } from "../../utils/tooltip.ts";
-import { formatTimeAgo } from "../../utils/dates.ts";
+import { formatTimeAgo, formatTimeAgoCompact } from "../../utils/dates.ts";
 import { CLUSTERS, getClusterData } from "../clusters/clusters.data.ts";
 import FRIENDS_SVG from "../../assets/svg/friends.svg?raw";
 import GHOST_SVG from "../../assets/svg/ghost.svg?raw";
@@ -43,6 +43,7 @@ import TRASH_SVG from "../../assets/svg/trash.svg?raw";
 import PLUS_SVG from "../../assets/svg/plus.svg?raw";
 import ARROW_SHARE_SVG from "../../assets/svg/arrow_share.svg?raw";
 import RELOAD_SVG from "../../assets/svg/reload.svg?raw";
+import ROTATE_CCW_CLOCK_SVG from "../../assets/svg/rotate-ccw-clock.svg?raw";
 
 const HOST_ID = "friends-widget-host";
 
@@ -255,8 +256,12 @@ function renderFriendRow(
                 : !friend.isOnline && friend.lastOnlineTimestamp
                   ? html`<span
                       class="badge badge-md gap-1 px-2 font-mono"
+                      data-tip="Last connected"
                       style="color:color-mix(in oklab, var(--color-accent) 75%, var(--color-base-content));border:3px solid color-mix(in oklab, var(--color-accent) 40%, transparent);background-color:color-mix(in oklab, var(--color-accent) 10%, transparent);border-radius:0.75rem;height:auto;padding-block:0.15rem;"
-                      >${formatTimeAgo(friend.lastOnlineTimestamp)}</span
+                      ><span
+                        class="w-4 h-4 shrink-0 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+                        >${unsafeHTML(svgIcon(ROTATE_CCW_CLOCK_SVG))}</span
+                      >${formatTimeAgoCompact(friend.lastOnlineTimestamp)}</span
                     >`
                   : "",
             ].filter((part) => part)}
@@ -724,7 +729,7 @@ function renderWidget(state: WidgetState) {
         bottom: calc(clamp(48px, 6vw, 72px) + 32px);
         right: 24px;
         z-index: 9998;
-        width: var(--ft-friends-width, min(420px, calc(100vw - 48px)));
+        width: var(--ft-friends-width, min(440px, calc(100vw - 48px)));
         max-width: calc(100vw - 48px);
         max-height: min(640px, calc(100dvh - (clamp(48px, 6vw, 72px) + 96px)));
         display: flex;
@@ -968,7 +973,7 @@ function renderWidget(state: WidgetState) {
         right: auto;
         width: var(
           --ft-friends-width,
-          min(340px, calc(100vw - var(--ft-rail-w, 80px) - 24px))
+          min(440px, calc(100vw - var(--ft-rail-w, 80px) - 24px))
         );
         max-width: none;
         height: auto;
@@ -1404,8 +1409,8 @@ let _injecting: Promise<void> | null = null;
 let _friendsResizeObserver: ResizeObserver | null = null;
 
 /**
- * Expand the dialog just enough so the second-row badges (grade, pool, last
- * seen) stay intact on one line, instead of shrinking or wrapping their text.
+ * Keep the dialog at its fixed width regardless of the visible rows; only
+ * allow the meta badge row to wrap when a friend's badges don't fit.
  */
 function fitFriendsDialog(): void {
   if (!_shadow) return;
@@ -1417,70 +1422,23 @@ function fitFriendsDialog(): void {
   const baseWidth = parseFloat(getComputedStyle(dropdown).width);
   if (!(baseWidth > 0)) return;
   const scale = dropdown.getBoundingClientRect().width / baseWidth || 1;
-  const rail = _host?.hasAttribute("data-ft-rail") ?? false;
-  let needed = baseWidth;
-  const metas: { meta: HTMLElement; natural: number; colWidth: number }[] = [];
   for (const row of _shadow.querySelectorAll<HTMLElement>(
     ".friends-list .list-row",
   )) {
     const meta = row.querySelector<HTMLElement>('[data-ft-row="meta"]');
-    if (meta) {
-      meta.removeAttribute("data-ft-meta-wrap");
-      const children = Array.from(meta.children) as HTMLElement[];
-      if (children.length > 0) {
-        const colWidth = parseFloat(getComputedStyle(meta).width);
-        const gap = parseFloat(getComputedStyle(meta).columnGap) || 0;
-        let natural = gap * (children.length - 1);
-        for (const child of children) {
-          natural += child.getBoundingClientRect().width / scale;
-        }
-        metas.push({ meta, natural, colWidth });
-        if (natural > colWidth + 0.5) {
-          needed = Math.max(needed, baseWidth + (natural - colWidth));
-        }
-      }
+    if (!meta) continue;
+    meta.removeAttribute("data-ft-meta-wrap");
+    const children = Array.from(meta.children) as HTMLElement[];
+    if (children.length === 0) continue;
+    const colWidth = parseFloat(getComputedStyle(meta).width);
+    const gap = parseFloat(getComputedStyle(meta).columnGap) || 0;
+    let natural = gap * (children.length - 1);
+    for (const child of children) {
+      natural += child.getBoundingClientRect().width / scale;
     }
-    const badgesRow = row.querySelector<HTMLElement>("[data-ft-badges]");
-    if (badgesRow) {
-      const items = Array.from(
-        badgesRow.querySelectorAll<HTMLElement>(".badge"),
-      );
-      if (items.length > 0) {
-        const rowWidth = parseFloat(getComputedStyle(badgesRow).width);
-        const gap = parseFloat(getComputedStyle(badgesRow).columnGap) || 0;
-        let natural = gap * (items.length - 1);
-        for (const item of items) {
-          natural += item.getBoundingClientRect().width / scale;
-        }
-        if (natural > rowWidth + 0.5) {
-          needed = Math.max(needed, baseWidth + (natural - rowWidth));
-        }
-      }
-    }
-  }
-  const railW = rail
-    ? parseFloat(
-        getComputedStyle(_host!).getPropertyValue("--ft-rail-w"),
-      ) || 80
-    : 0;
-  const maxWidth = Math.min(
-    460,
-    window.innerWidth - (rail ? railW + 24 : 48),
-  );
-  const target = Math.max(baseWidth, Math.min(needed, maxWidth));
-  const extra = Math.max(0, target - baseWidth);
-  // If the viewport caps the growth, let only those rows wrap instead of
-  // overflowing; otherwise every row stays on one line at natural size.
-  for (const { meta, natural, colWidth } of metas) {
-    if (natural > colWidth + extra + 0.5) {
+    if (natural > colWidth + 0.5) {
       meta.setAttribute("data-ft-meta-wrap", "");
     }
-  }
-  if (extra > 0.5) {
-    dropdown.style.setProperty(
-      "--ft-friends-width",
-      `${Math.ceil(target)}px`,
-    );
   }
 }
 

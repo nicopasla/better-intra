@@ -37,6 +37,18 @@ export function formatTimeAgo(ts: number): string {
   return `${d}d ${h % 24}h ago`;
 }
 
+/** Compact past age ("42s", "3m", "2h 10m", "4d") without the "ago" suffix. */
+export function formatTimeAgoCompact(ts: number): string {
+  const sec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  if (sec < 3) return "now";
+  if (sec < 60) return `${sec}s`;
+  const totalMin = Math.round(sec / 60);
+  if (totalMin < 60) return `${totalMin}m`;
+  const totalHours = Math.floor(totalMin / 60);
+  if (totalHours < 24) return `${totalHours}h ${totalMin % 60}m`;
+  return `${Math.floor(totalHours / 24)}d ${totalHours % 24}h`;
+}
+
 export function formatAbsoluteDateTime(ts: number): string {
   return new Date(ts).toLocaleString("en-US", {
     month: "short",

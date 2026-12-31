@@ -9,6 +9,12 @@ const STYLE_ID = "ft-pending-evals-style";
 
 let betaV2Active = false;
 
+/** Matches any feedback countdown ("2 days left to feedback",
+ * "about 4 hours left to feedback", …). */
+function hasFeedbackTimeLeft(text: string): boolean {
+  return /\bleft to feedback\b/i.test(text);
+}
+
 function injectPendingEvalStyles(): void {
   const CSS = `
     .ft-pe-outer { overflow: hidden !important; }
@@ -195,7 +201,7 @@ function tagPendingEvaluations(nativeCard: HTMLElement): void {
       const action = row.children[1];
       if (info instanceof HTMLElement) {
         info.classList.add("ft-pe-row-info");
-        if ((info.textContent ?? "").toLowerCase().includes("days left")) {
+        if (hasFeedbackTimeLeft(info.textContent ?? "")) {
           info.classList.add("ft-pe-warn");
         }
       }
@@ -252,7 +258,7 @@ function sortRows(nativeCard: HTMLElement) {
   for (const row of rows) {
     row.style.fontSize = "0.9375rem";
     const text = row.textContent || "";
-    if (text.includes("days left to feedback")) feedbackRows.push(row);
+    if (hasFeedbackTimeLeft(text)) feedbackRows.push(row);
     else if (
       text.includes("You will evaluate") ||
       text.includes("You are ready to evaluate")

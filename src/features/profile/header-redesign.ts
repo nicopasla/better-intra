@@ -4,6 +4,7 @@
  * surfaces and compact Pace/contact accents.
  */
 import { ensureDocumentStyle } from "../../utils/style.ts";
+import { getConfigMany } from "../../config.ts";
 import { isBetaV2Active } from "../beta/features.ts";
 import { getLoginFromPage } from "../../utils/profile-login.ts";
 import PHONE_ICON from "../../assets/svg/phone-lucide.svg?raw";
@@ -20,6 +21,8 @@ interface LogtimeWeekData {
 
 let hookLogtimeDays: Record<string, number> | null = null;
 let hookLogtimeTimer: number | null = null;
+let weekShowStreak = true;
+let weekDaysMode: "date" | "days" | "both" = "date";
 
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
@@ -694,12 +697,80 @@ function injectHeaderStyles(): void {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 4px;
       margin-bottom: 3px;
     }
     .ft-ph-week-title {
+      margin-right: auto;
       font-size: 0.8125rem;
       font-weight: 700;
+    }
+    .ft-ph-week-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .ft-ph-week-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: auto;
+      padding: 2px 8px;
+      border: 2px solid currentColor;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .ft-ph-week-badge.is-warning {
+      border-color: color-mix(
+        in oklab,
+        var(--color-warning) 75%,
+        var(--color-base-content)
+      );
+      background-color: color-mix(
+        in oklab,
+        var(--color-warning) 12%,
+        transparent
+      );
+      color: color-mix(
+        in oklab,
+        var(--color-warning) 75%,
+        var(--color-base-content)
+      );
+    }
+    .ft-ph-week-badge.is-ghost {
+      border-color: color-mix(
+        in oklab,
+        var(--color-base-content) 35%,
+        transparent
+      );
+      background-color: color-mix(
+        in oklab,
+        var(--color-base-content) 6%,
+        transparent
+      );
+    }
+    .ft-ph-week-badge.is-active {
+      border-color: color-mix(
+        in oklab,
+        var(--color-success) 75%,
+        var(--color-base-content)
+      );
+      background-color: color-mix(
+        in oklab,
+        var(--color-success) 12%,
+        transparent
+      );
+      color: color-mix(
+        in oklab,
+        var(--color-success) 75%,
+        var(--color-base-content)
+      );
     }
     .ft-ph-week-total {
       padding: 2px 8px;
@@ -905,12 +976,80 @@ function injectHeaderStyles(): void {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 4px;
       margin-bottom: 3px;
     }
     .ft-ph-week-title {
+      margin-right: auto;
       font-size: 0.8125rem;
       font-weight: 700;
+    }
+    .ft-ph-week-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .ft-ph-week-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: auto;
+      padding: 2px 8px;
+      border: 2px solid currentColor;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .ft-ph-week-badge.is-warning {
+      border-color: color-mix(
+        in oklab,
+        var(--color-warning) 75%,
+        var(--color-base-content)
+      );
+      background-color: color-mix(
+        in oklab,
+        var(--color-warning) 12%,
+        transparent
+      );
+      color: color-mix(
+        in oklab,
+        var(--color-warning) 75%,
+        var(--color-base-content)
+      );
+    }
+    .ft-ph-week-badge.is-ghost {
+      border-color: color-mix(
+        in oklab,
+        var(--color-base-content) 35%,
+        transparent
+      );
+      background-color: color-mix(
+        in oklab,
+        var(--color-base-content) 6%,
+        transparent
+      );
+    }
+    .ft-ph-week-badge.is-active {
+      border-color: color-mix(
+        in oklab,
+        var(--color-success) 75%,
+        var(--color-base-content)
+      );
+      background-color: color-mix(
+        in oklab,
+        var(--color-success) 12%,
+        transparent
+      );
+      color: color-mix(
+        in oklab,
+        var(--color-success) 75%,
+        var(--color-base-content)
+      );
     }
     .ft-ph-week-total {
       padding: 2px 8px;
@@ -1022,6 +1161,72 @@ function renderWeekSkeleton(card: HTMLElement): void {
   card.appendChild(grid);
 }
 
+function currentStreakFromDays(days: Record<string, number>): number {
+  const active = new Set(
+    Object.entries(days)
+      .filter(([, secs]) => secs > 0)
+      .map(([key]) => key),
+  );
+  if (active.size === 0) return 0;
+  const localDay = (key: string) => new Date(`${key}T00:00:00`);
+  const shiftDay = (key: string, offset: number) => {
+    const d = localDay(key);
+    d.setDate(d.getDate() + offset);
+    return localDayKey(d);
+  };
+  const isWeekend = (key: string) => {
+    const dow = localDay(key).getDay();
+    return dow === 0 || dow === 6;
+  };
+  const sorted = [...active].sort();
+  const first = sorted[0];
+  const today = localDayKey(new Date());
+  let day = active.has(today) ? today : shiftDay(today, -1);
+  let streak = 0;
+  while (day >= first) {
+    if (active.has(day)) {
+      streak++;
+      day = shiftDay(day, -1);
+    } else if (isWeekend(day)) {
+      day = shiftDay(day, -1);
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+function lastSeenFromDays(
+  days: Record<string, number>,
+  mode: "date" | "days" | "both",
+): string {
+  const active = Object.keys(days)
+    .filter((key) => (days[key] ?? 0) > 0)
+    .sort();
+  if (active.length === 0) return "N/A";
+  const last = active[active.length - 1];
+  const [, m, d] = last.split("-");
+  if (mode === "date") return `${d}/${m}`;
+  const lastDate = new Date(`${last}T00:00:00`);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  lastDate.setHours(0, 0, 0, 0);
+  const diff = Math.floor((today.getTime() - lastDate.getTime()) / 86400000);
+  const relative =
+    diff === 0 ? "today" : diff === 1 ? "yesterday" : `${diff} days ago`;
+  if (mode === "days") return relative;
+  return `${d}/${m} (${relative})`;
+}
+
+function weekBadge(label: string, color: string): HTMLElement {
+  const badge = document.createElement("span");
+  badge.className = "ft-ph-week-badge badge";
+  badge.style.borderColor = color;
+  badge.style.backgroundColor = `color-mix(in oklab, ${color} 12%, transparent)`;
+  badge.textContent = label;
+  return badge;
+}
+
 function renderWeekData(
   card: HTMLElement,
   data: LogtimeWeekData,
@@ -1035,6 +1240,22 @@ function renderWeekData(
   title.className = "ft-ph-week-title";
   title.textContent = "This week";
   head.appendChild(title);
+  if (hookLogtimeDays) {
+    const badges = document.createElement("span");
+    badges.className = "ft-ph-week-badges";
+    if (weekShowStreak) {
+      const streak = currentStreakFromDays(hookLogtimeDays);
+      const badge = weekBadge(`🔥 ${streak}`, color);
+      badge.dataset.tip = `Current streak: ${streak} ${streak === 1 ? "day" : "days"}`;
+      badge.dataset.tipSize = "12px";
+      badges.appendChild(badge);
+    }
+    const active = lastSeenFromDays(hookLogtimeDays, weekDaysMode);
+    if (active !== "N/A") {
+      badges.appendChild(weekBadge(`Active ${active}`, color));
+    }
+    if (badges.childElementCount > 0) head.appendChild(badges);
+  }
   const total = document.createElement("span");
   total.className = "ft-ph-week-total";
   total.style.borderColor = color;
@@ -1633,7 +1854,22 @@ let betaChecked: boolean | null = null;
 let headerHookListening = false;
 
 export async function initHeaderRedesign(): Promise<void> {
-  if (betaChecked === null) betaChecked = await isBetaV2Active();
+  if (betaChecked === null) {
+    try {
+      const cfg = await getConfigMany([
+        "LOGTIME_SHOW_STREAK",
+        "LOGTIME_SHOW_DAYS_MODE",
+      ]);
+      weekShowStreak = Boolean(cfg.LOGTIME_SHOW_STREAK);
+      const mode = cfg.LOGTIME_SHOW_DAYS_MODE;
+      if (mode === "date" || mode === "days" || mode === "both") {
+        weekDaysMode = mode;
+      }
+    } catch {
+      /* keep defaults */
+    }
+    betaChecked = await isBetaV2Active();
+  }
   if (!betaChecked) return;
 
   const attempt = () => {

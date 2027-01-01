@@ -895,6 +895,9 @@ function injectHeaderStyles(): void {
       height: 24px !important;
       flex: none;
     }
+    html body .ft-ph-holy-link.ft-ph-holy-link span {
+      color: hsl(var(--primary-foreground, 0 0% 100%)) !important;
+    }
 
     .ft-ph-contact button a {
       display: block;
@@ -1840,6 +1843,16 @@ function tagHeader(): void {
         "cursor-pointer",
         "text-xs",
         "uppercase",
+      );
+      holyLink.style.setProperty(
+        "color",
+        "hsl(var(--primary-foreground, 0 0% 100%))",
+        "important",
+      );
+      holyLink.style.setProperty(
+        "background-color",
+        "hsl(var(--legacy-main, 180 100% 37%))",
+        "important",
       );
       const profileCard = header.querySelector<HTMLElement>(".ft-profile-card");
       if (profileCard) {

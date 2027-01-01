@@ -329,6 +329,7 @@ html:not(.dark) .hover\:opacity-100:hover svg circle {
 
 html:not(.dark) .bg-legacy-main {
   background-color: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
 }
 
 html:not(.dark) .bg-legacy-main-muted {

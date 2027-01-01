@@ -3,7 +3,7 @@ import CALENDAR from "../../assets/svg/calendar.svg?raw";
 import USER from "../../assets/svg/user.svg?raw";
 import SHORTCUT from "../../assets/svg/shortcut.svg?raw";
 import ABOUT from "../../assets/svg/about.svg?raw";
-import BELL_SVG from "../../assets/svg/bell.svg?raw";
+import SMARTPHONE_SVG from "../../assets/svg/smartphone.svg?raw";
 import ADVANCED_SVG from "../../assets/svg/advanced.svg?raw";
 import USER_COG_SVG from "../../assets/svg/user-cog.svg?raw";
 import GRID_SVG from "../../assets/svg/grid.svg?raw";
@@ -64,9 +64,9 @@ export const FEATURE_DEFS = [
   },
   {
     id: "notifications",
-    name: "Notifications",
-    icon: BELL_SVG,
-    desc: "Evaluation reminders pushed to the mobile app.",
+    name: "Mobile",
+    icon: SMARTPHONE_SVG,
+    desc: "Install the Better Intra mobile app for push notifications.",
   },
   {
     id: "calendar",
@@ -633,8 +633,8 @@ export const HUB_SETTING_DEFS: Record<FeatureId, readonly HubSettingDef[]> = {
   notifications: [
     {
       feature: "notifications",
-      label: "Notifications",
-      desc: "Sends evaluation reminders to the mobile app.",
+      label: "Mobile",
+      desc: "Install the mobile PWA for push notifications, dashboard, friends and clusters.",
       kind: "notifications-panel",
       fullWidth: true,
     },

@@ -10,6 +10,8 @@ import { getLoginFromPage } from "../../utils/profile-login.ts";
 import PHONE_ICON from "../../assets/svg/phone-lucide.svg?raw";
 import MAIL_ICON from "../../assets/svg/mail-lucide.svg?raw";
 import GHOST_ICON from "../../assets/svg/ghost-lucide.svg?raw";
+import RUNNING_ICON from "../../assets/svg/person-running-lucide.svg?raw";
+import BLACKHOLE_ICON from "../../assets/svg/skull.svg?raw";
 
 const MAX_INTENSITY_SECS = 3600 * 12;
 
@@ -248,6 +250,11 @@ function injectHeaderStyles(): void {
       font-size: 1.5rem;
       font-weight: 700;
     }
+    .ft-ph-pace-pace .ft-ph-pace-icon {
+      width: 22px;
+      height: 22px;
+      flex: none;
+    }
     .ft-ph-pace-pace.is-red,
     .ft-ph-pace-pace.is-red b,
     .ft-ph-pace-pace.is-red span {
@@ -273,9 +280,18 @@ function injectHeaderStyles(): void {
       grid-row: 1 / span 2;
     }
     .ft-ph-pace-deadline-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       opacity: 0.7;
       font-weight: 600;
       font-size: 0.9375rem;
+    }
+    .ft-ph-pace-deadline-label .ft-ph-blackhole-icon {
+      width: 16px;
+      height: 16px;
+      flex: none;
     }
     .ft-ph-pace-deadline-value {
       align-self: stretch;
@@ -1159,6 +1175,46 @@ function injectHeaderStyles(): void {
 }
 
 
+function svgFromRaw(raw: string): SVGElement {
+  const doc = new DOMParser().parseFromString(raw, "image/svg+xml");
+  const svg = document.importNode(
+    doc.documentElement,
+    true,
+  ) as unknown as SVGElement;
+  svg.setAttribute("aria-hidden", "true");
+  return svg;
+}
+
+function createPaceIcon(): SVGElement {
+  const svg = svgFromRaw(RUNNING_ICON);
+  svg.classList.add("ft-ph-pace-icon");
+  return svg;
+}
+
+function updateDeadlineLabel(
+  labelEl: HTMLElement,
+  text: string,
+  blackhole: boolean,
+): void {
+  const existingIcon = labelEl.querySelector(".ft-ph-blackhole-icon");
+  if (blackhole && !existingIcon) {
+    const icon = svgFromRaw(BLACKHOLE_ICON);
+    icon.classList.add("ft-ph-blackhole-icon");
+    labelEl.prepend(icon);
+  } else if (!blackhole && existingIcon) {
+    existingIcon.remove();
+  }
+  let textNode = Array.from(labelEl.childNodes).find(
+    (node): node is Text => node.nodeType === Node.TEXT_NODE,
+  );
+  if (!textNode) {
+    textNode = document.createTextNode(text);
+    labelEl.appendChild(textNode);
+  } else if (textNode.data !== text) {
+    textNode.data = text;
+  }
+}
+
 function renderWeekSkeleton(card: HTMLElement): void {
   card.replaceChildren();
   const head = document.createElement("div");
@@ -1579,11 +1635,15 @@ function tagHeader(): void {
               deadlineCard.append(label, value, sub);
               daysToggle.appendChild(deadlineCard);
             }
-            const labelEl = deadlineCard.querySelector(
+            const labelEl = deadlineCard.querySelector<HTMLElement>(
               ".ft-ph-pace-deadline-label",
             );
-            if (labelEl && labelEl.textContent !== deadlineLabel) {
-              labelEl.textContent = deadlineLabel;
+            if (labelEl) {
+              updateDeadlineLabel(
+                labelEl,
+                deadlineLabel,
+                /blackhol/i.test(deadlineLabel),
+              );
             }
             const valueEl = deadlineCard.querySelector(
               ".ft-ph-pace-deadline-value",
@@ -1611,10 +1671,17 @@ function tagHeader(): void {
                 paceCard.className = "ft-ph-pace-pace";
                 const pLabel = document.createElement("span");
                 const pValue = document.createElement("b");
-                paceCard.append(pLabel, pValue);
+                paceCard.append(
+                  createPaceIcon(),
+                  pLabel,
+                  pValue,
+                );
               }
               const pLabel = paceCard.querySelector("span");
               const pValue = paceCard.querySelector("b");
+              if (pLabel && !paceCard.querySelector(".ft-ph-pace-icon")) {
+                paceCard.insertBefore(createPaceIcon(), pLabel);
+              }
               if (pLabel && pLabel.textContent !== paceLabel) {
                 pLabel.textContent = paceLabel;
               }
@@ -1631,12 +1698,6 @@ function tagHeader(): void {
               }
             } else if (paceCard) {
               paceCard.remove();
-            }
-            const dLabel = deadlineCard.querySelector(
-              ".ft-ph-pace-deadline-label",
-            );
-            if (dLabel && dLabel.textContent !== deadlineLabel) {
-              dLabel.textContent = deadlineLabel;
             }
           } else if (deadlineCard) {
             deadlineCard.remove();

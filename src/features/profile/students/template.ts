@@ -3,7 +3,7 @@ import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
 import LIST_SVG from "../../../assets/svg/list.svg?raw";
 import GRID_SVG from "../../../assets/svg/grid.svg?raw";
 import SKULL_SVG from "../../../assets/svg/skull.svg?raw";
-import GRADUATION_CAP_SVG from "../../../assets/svg/graduation-cap.svg?raw";
+import GRADUATION_CAP_SVG from "../../../assets/svg/graduation-cap-solid.svg?raw";
 import POOL_SVG from "../../../assets/svg/pool.svg?raw";
 import ENTRY_DATE_SVG from "../../../assets/svg/entry-date.svg?raw";
 import FREEZE_SVG from "../../../assets/svg/freeze.svg?raw";
@@ -621,7 +621,7 @@ export function renderStudentsDialogTemplate(
       .blackhole-badge svg,
       .freeze-badge svg,
       .alumni-badge svg {
-        fill: currentColor;
+        flex-shrink: 0;
       }
       .row.inactive {
         opacity: 0.45;

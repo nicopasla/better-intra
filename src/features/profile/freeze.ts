@@ -159,7 +159,12 @@ function buildFreezeCard(profileCard: HTMLElement, freezeUntil: string) {
       html.ft-no-anim .ft-freeze-icon { animation: none !important; }
       @media (prefers-reduced-motion: reduce) { .ft-freeze-icon { animation: none !important; } }`,
   );
-  render(unsafeHTML(FREEZE_SVG), iconWrap);
+  render(
+    unsafeHTML(
+      FREEZE_SVG.replace("<svg", '<svg width="100%" height="100%"'),
+    ),
+    iconWrap,
+  );
 
   const title = document.createElement("div");
   title.style.cssText = `font-size: 1.25rem; font-weight: 700; color: ${color};`;

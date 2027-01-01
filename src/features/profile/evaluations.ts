@@ -445,10 +445,9 @@ export async function initEvaluations() {
   const ready = () => {
     const native = findNativeCard();
     if (!native) return false;
-    const rows = native.querySelectorAll(
-      ".flex.justify-between.w-full.items-center, .flex.flex-row.justify-between",
-    );
-    return rows.length > 0;
+    // The card is ready as soon as its shell has rendered, even with no
+    // pending evaluations (empty body) — otherwise the redesign never applies.
+    return native.querySelector(".flex.flex-col.w-full.h-full") !== null;
   };
 
   await waitFor(ready).then((ok) => {
@@ -475,7 +474,16 @@ export async function initEvaluations() {
         requestAnimationFrame(() => {
           scheduled = false;
           const card = findNativeCard();
-          if (card) tagPendingEvaluations(card);
+          if (!card) return;
+          const hasRows =
+            card.querySelector(
+              ".flex.justify-between.w-full.items-center, .flex.flex-row.justify-between",
+            ) !== null;
+          if (hasRows && !card.querySelector(".ft-ev-top")) {
+            sortRows(card);
+          } else {
+            tagPendingEvaluations(card);
+          }
         });
       }).observe(native.parentElement ?? native, {
         childList: true,

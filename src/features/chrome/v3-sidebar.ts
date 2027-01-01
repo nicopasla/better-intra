@@ -569,6 +569,13 @@ html.ft-v3-sidebar header * {
   justify-content: center;
   width: 100%;
 }
+#${TOOLS_ID} [data-tool="friends"] {
+  transform: translateY(-8px);
+}
+#${TOOLS_ID} [data-tool="friends"] .ft-tool-icon svg {
+  width: 30px;
+  height: 30px;
+}
 .ft-tool-btn {
   position: relative;
   appearance: none;

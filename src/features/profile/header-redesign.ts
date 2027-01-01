@@ -409,6 +409,7 @@ function injectHeaderStyles(): void {
         color-mix(in srgb, var(--user-color, #00babc) 35%, transparent) !important;
     }
     .ft-ph-header .ft-profile-card button[role="combobox"] > span {
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -448,7 +449,7 @@ function injectHeaderStyles(): void {
     .ft-ph-header > div {
       min-width: 0;
     }
-    @media (max-width: 1279px) {
+    @media (max-width: 1439px) {
       .ft-ph-header > div {
         display: flex !important;
         flex-direction: row !important;
@@ -544,7 +545,7 @@ function injectHeaderStyles(): void {
         padding-bottom: 10px !important;
       }
     }
-    @media (min-width: 1280px) {
+    @media (min-width: 1440px) {
       .ft-ph-side-col {
         flex: 0 1 320px !important;
         width: 320px !important;

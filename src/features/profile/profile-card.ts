@@ -502,7 +502,7 @@ function createInfoCard(
   `;
 
   const badgeResponsiveStyles = `
-    @media (max-width: 1279px) {
+    @media (max-width: 1439px) {
       #${INFO_CARD_ID} {
         margin-left: 0 !important;
         margin-right: 0 !important;
@@ -600,6 +600,8 @@ function injectProfileCardStyles() {
       align-self: stretch !important;
       flex-shrink: 0 !important;
       width: 100% !important;
+      max-width: 100% !important;
+      overflow-wrap: anywhere;
       padding-right: var(--ft-name-pad-right, 0) !important;
       text-align: var(--ft-name-text-align, left) !important;
       text-shadow: 0 1px 5px rgba(0,0,0,0.5);
@@ -615,6 +617,30 @@ function injectProfileCardStyles() {
       text-align: center !important;
       gap: 0.75rem !important;
       overflow: visible !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+    }
+
+    /* The badge's text must not push the name column wider than the card:
+       shrink it and let long usernames/titles wrap instead of getting clipped. */
+    .ft-profile-card div:has(> h2.text-2xl) > p.text-sm {
+      min-width: 0 !important;
+      max-width: 100% !important;
+    }
+    .ft-profile-card div:has(> h2.text-2xl) > p.text-sm [role="combobox"] {
+      min-width: 0 !important;
+      max-width: 100% !important;
+    }
+    .ft-profile-card
+      div:has(> h2.text-2xl)
+      > p.text-sm
+      [role="combobox"]
+      > span {
+      min-width: 0 !important;
+      white-space: normal !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+      overflow-wrap: anywhere;
     }
     @media (min-width: 1024px) {
       .ft-profile-card div:has(> h2.text-2xl) {

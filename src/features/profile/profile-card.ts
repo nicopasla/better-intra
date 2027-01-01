@@ -6,6 +6,7 @@ import { toHex } from "../../utils/color.ts";
 import { bindTooltips } from "../../utils/tooltip.ts";
 import { getIsLight } from "./theme/theme-manager.ts";
 import ARROW_SHARE_SVG from "../../assets/svg/arrow_share.svg?raw";
+import WALLET_SVG from "../../assets/svg/wallet.svg?raw";
 import { initShortcutButtons, initFriendBadge } from "./personal-info.ts";
 import { getLoginFromPage } from "../../utils/profile-login.ts";
 import { ensureDocumentStyle } from "../../utils/style.ts";
@@ -129,7 +130,9 @@ function setStatValue(label: string, text: string): void {
     ?.shadowRoot?.getElementById(INFO_CARD_ID);
   wrapper?.querySelectorAll<HTMLElement>("[data-ft-badge]").forEach((badge) => {
     const badgeLabel = badge.querySelector<HTMLElement>(".label");
-    if (badgeLabel?.textContent?.trim() !== target) return;
+    const labelText =
+      badgeLabel?.dataset.ftLabel ?? badgeLabel?.textContent?.trim() ?? "";
+    if (labelText !== target) return;
     const value = badge.querySelector<HTMLElement>(".value");
     if (value) value.textContent = text;
   });
@@ -275,7 +278,35 @@ function populateMainBadges(
     const label = document.createElement("span");
     label.className = "label text-lg font-medium";
     label.style.color = "#ffffff";
-    label.textContent = item.label;
+    if (item.label.includes("₳")) {
+      label.dataset.ftLabel = item.label;
+      label.setAttribute("aria-label", "Wallet");
+      label.style.display = "inline-flex";
+      label.style.alignItems = "center";
+      label.style.gap = "6px";
+      const iconWrap = document.createElement("span");
+      iconWrap.style.display = "inline-flex";
+      iconWrap.style.alignItems = "center";
+      const doc = new DOMParser().parseFromString(
+        WALLET_SVG,
+        "image/svg+xml",
+      );
+      const svg = document.importNode(
+        doc.documentElement,
+        true,
+      ) as unknown as SVGElement;
+      svg.setAttribute("width", "20");
+      svg.setAttribute("height", "20");
+      svg.style.width = "1.15em";
+      svg.style.height = "1.15em";
+      svg.style.display = "block";
+      iconWrap.appendChild(svg);
+      label.appendChild(iconWrap);
+      const rest = item.label.replace(/₳/g, "").trim();
+      if (rest) label.appendChild(document.createTextNode(rest));
+    } else {
+      label.textContent = item.label;
+    }
 
     const value = document.createElement("span");
     value.className = "value text-lg font-semibold font-mono";

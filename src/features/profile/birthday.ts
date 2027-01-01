@@ -5,14 +5,13 @@ import { getLoginFromPage } from "../../utils/profile-login.ts";
 import { burstBirthdayConfetti } from "../../utils/confetti.ts";
 
 /**
- * Birthday easter egg. Birthdays are written from the admin dashboard (name +
- * month/day, keyed by 42 login). On a matching day profile pages celebrate the
+ * Birthday easter egg. Birthdays are written from the admin dashboard
+ * (month/day, keyed by 42 login). On a matching day profile pages celebrate the
  * person with a party confetti burst.
  */
 
 export interface BirthdayInfo {
   login: string;
-  name: string;
   month: number;
   day: number;
 }
@@ -25,11 +24,9 @@ let todayBirthday: BirthdayInfo | null = null;
 function sanitizeBirthday(value: unknown, login: string): BirthdayInfo | null {
   if (!value || typeof value !== "object") return null;
   const raw = value as Record<string, unknown>;
-  const name = String(raw.name ?? "").trim();
   const month = Number(raw.month);
   const day = Number(raw.day);
   if (
-    !name ||
     !Number.isInteger(month) ||
     month < 1 ||
     month > 12 ||
@@ -39,7 +36,7 @@ function sanitizeBirthday(value: unknown, login: string): BirthdayInfo | null {
   ) {
     return null;
   }
-  return { login, name: name.slice(0, 64), month, day };
+  return { login, month, day };
 }
 
 async function fetchBirthday(login: string): Promise<BirthdayInfo | null> {
@@ -140,7 +137,6 @@ export async function maybeCelebrateBirthday(): Promise<void> {
   const birthday: BirthdayInfo | null = debug
     ? {
         login,
-        name: fetched?.name ?? login,
         month: today.getMonth() + 1,
         day: today.getDate(),
       }

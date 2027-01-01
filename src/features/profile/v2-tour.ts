@@ -1,6 +1,7 @@
 import { runTour, type TourStep } from "../../utils/tour.ts";
 import { unlockPageScroll } from "../../utils/modal-scroll-lock.ts";
 import { burstConfetti } from "../../utils/confetti.ts";
+import { celebrateBirthdayConfetti } from "./birthday.ts";
 import {
   closeFriendsTourPreview,
   openFriendsTourPreview,
@@ -190,21 +191,6 @@ function animateOpenFrom(source: HTMLElement | null, target: HTMLElement): void 
       },
     );
   });
-}
-
-/**
- * Debug: set `localStorage.ft_v2_tour_debug = "1"` (or append `?ft_v2_tour=1`)
- * to show the tour on every profile reload.
- */
-function isDebugTourForced(): boolean {
-  try {
-    return (
-      localStorage.getItem("ft_v2_tour_debug") === "1" ||
-      new URLSearchParams(location.search).has("ft_v2_tour")
-    );
-  } catch {
-    return false;
-  }
 }
 
 const STEPS: TourStep[] = [
@@ -470,11 +456,8 @@ export async function maybeStartV2Tour(): Promise<void> {
   if (scheduled || launched) return;
   scheduled = true;
   try {
-    const debugForce = isDebugTourForced();
-    if (!debugForce) {
-      const stored = await chrome.storage.local.get(SEEN_KEY);
-      if (stored[SEEN_KEY]) return;
-    }
+    const stored = await chrome.storage.local.get(SEEN_KEY);
+    if (stored[SEEN_KEY]) return;
 
     if (!(await waitForTarget(".ft-ph-header"))) return;
     await waitForProfileTourReady();
@@ -494,9 +477,7 @@ export async function maybeStartV2Tour(): Promise<void> {
     }
 
     launched = true;
-    if (!debugForce) {
-      await chrome.storage.local.set({ [SEEN_KEY]: true });
-    }
+    await chrome.storage.local.set({ [SEEN_KEY]: true });
     await runTour({
       steps: STEPS,
       hostId: HOST_ID,
@@ -505,7 +486,7 @@ export async function maybeStartV2Tour(): Promise<void> {
         closeAllTourPanels();
       },
       onFinish: () => {
-        burstConfetti();
+        if (!celebrateBirthdayConfetti()) burstConfetti();
       },
     });
   } finally {

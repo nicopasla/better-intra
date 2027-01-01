@@ -97,6 +97,8 @@ export async function initProfile() {
         if (!findProfileCard()) return;
         initialised = true;
 
+        void import("./birthday.ts").then((m) => m.maybeCelebrateBirthday());
+
         // Fire-and-forget: features with >2s timeouts or slow network fetches
         initFreezeCard();
         injectFriendsWidget();

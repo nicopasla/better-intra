@@ -1531,8 +1531,8 @@ function renderWidgetUI() {
 }
 
 export function injectFriendsWidget(): Promise<void> {
-  if (_host) return Promise.resolve();
   if (_injecting) return _injecting;
+  if (_host && _state) return Promise.resolve();
   _injecting = doInjectFriendsWidget().finally(() => {
     _injecting = null;
   });
@@ -1782,6 +1782,8 @@ async function doInjectFriendsWidget() {
     if (!_state || !_state.open) return;
     const path = e.composedPath();
     if (path.includes(_host!)) return;
+    const tourHost = document.getElementById("profile-v2-tour-host");
+    if (tourHost && path.includes(tourHost)) return;
     // The sidebar's Friends button toggles the panel itself.
     if (
       path.some(
@@ -1852,6 +1854,96 @@ export function setFriendsWidgetRailMode(on: boolean): void {
 
 export function isFriendsWidgetMounted(): boolean {
   return !!_state;
+}
+
+const TOUR_FRIENDS: FriendData[] = [
+  {
+    login: "amelie",
+    displayName: "Amélie",
+    avatar: "https://cdn2.thecatapi.com/images/c8u.jpg",
+    customAvatar: null,
+    level: 14.32,
+    grade: "Cadet",
+    isOnline: true,
+    lastSeen: "fu-c1-p1",
+    poolLabel: "2024",
+    wallet: 980,
+    correctionPoints: 42,
+    lastOnlineTimestamp: Date.now(),
+  },
+  {
+    login: "bdurand",
+    displayName: "Bob Durand",
+    avatar: "https://cdn2.thecatapi.com/images/5sp.jpg",
+    customAvatar: null,
+    level: 7.9,
+    grade: "Cadet",
+    isOnline: true,
+    lastSeen: "fu-c2-p2",
+    poolLabel: "2025",
+    wallet: 420,
+    correctionPoints: 18,
+    lastOnlineTimestamp: Date.now(),
+  },
+  {
+    login: "cpetit",
+    displayName: "Charlie Petit",
+    avatar: "https://cdn2.thecatapi.com/images/17l.jpg",
+    customAvatar: null,
+    level: 5.67,
+    grade: "Cadet",
+    isOnline: false,
+    lastSeen: null,
+    poolLabel: "2025",
+    wallet: 260,
+    correctionPoints: 9,
+    lastOnlineTimestamp: Date.now() - 2 * 3600_000,
+  },
+];
+
+let tourPreviewBackup: {
+  friends: FriendData[];
+  lastFetch: number | null;
+  notConnected: boolean;
+  needsReconnect: boolean;
+} | null = null;
+
+export async function openFriendsTourPreview(): Promise<void> {
+  await injectFriendsWidget();
+  if (!_state) {
+    const deadline = Date.now() + 2000;
+    while (!_state && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }
+  if (!_state) return;
+  setFriendsWidgetRailMode(true);
+  if (!tourPreviewBackup) {
+    tourPreviewBackup = {
+      friends: _state.friends,
+      lastFetch: _state.lastFetch,
+      notConnected: _state.notConnected,
+      needsReconnect: _state.needsReconnect,
+    };
+  }
+  _state.friends = TOUR_FRIENDS;
+  _state.lastFetch = Date.now();
+  _state.loading = false;
+  _state.loadError = false;
+  _state.notConnected = false;
+  _state.needsReconnect = false;
+  renderWidgetUI();
+}
+
+export function closeFriendsTourPreview(): void {
+  if (!_state || !tourPreviewBackup) return;
+  _state.friends = tourPreviewBackup.friends;
+  _state.lastFetch = tourPreviewBackup.lastFetch;
+  _state.notConnected = tourPreviewBackup.notConnected;
+  _state.needsReconnect = tourPreviewBackup.needsReconnect;
+  tourPreviewBackup = null;
+  if (_state.open) _state.onToggle();
+  else renderWidgetUI();
 }
 
 /** Open/close the friends panel from outside the widget (the rail button). */

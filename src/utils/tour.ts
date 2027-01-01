@@ -9,6 +9,13 @@ export interface TourStep {
   title: string;
   body: string;
   placement: Placement;
+  /** Optional illustrative image/GIF shown above the title. */
+  media?: string;
+  mediaAlt?: string;
+  /** Optional live/mock UI preview rendered above the title. */
+  demo?: () => unknown;
+  /** Render the tooltip centred on screen with no target highlight (intro). */
+  center?: boolean;
   onEnter?: () => void;
   onLeave?: () => void;
 }
@@ -20,6 +27,8 @@ export interface TourOptions {
   hostId?: string;
   signal?: AbortSignal;
   scrimOpacity?: number;
+  /** Called only when the user steps past the last step (not on skip). */
+  onFinish?: () => void;
   onEnd?: () => void;
 }
 
@@ -57,6 +66,111 @@ const TOUR_CSS = `
     padding: 16px 16px 12px;
     box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
     pointer-events: auto;
+  }
+  .bi-tour-media {
+    display: block;
+    width: 100%;
+    max-height: 150px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .bi-tour-demo {
+    margin-bottom: 10px;
+    padding: 8px;
+    border-radius: 8px;
+    background: #0f141a;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 11px;
+    color: #e5e7eb;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .bi-tour-demo-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 5px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .bi-tour-demo-avatar {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    object-fit: cover;
+    flex: none;
+    border: 1.5px solid #22c55e;
+    background: #1f2937;
+  }
+  .bi-tour-demo-avatar.is-offline { border-color: rgba(255, 255, 255, 0.25); }
+  .bi-tour-demo-name { font-weight: 700; font-size: 11px; line-height: 1.1; }
+  .bi-tour-demo-sub { opacity: 0.55; font-size: 10px; line-height: 1.2; }
+  .bi-tour-demo-chip {
+    margin-left: auto;
+    padding: 1px 5px;
+    border-radius: 999px;
+    font-size: 9px;
+    border: 1px solid rgba(34, 197, 94, 0.4);
+    background: rgba(34, 197, 94, 0.12);
+    color: #86efac;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .bi-tour-demo-chip.is-muted {
+    border-color: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.75);
+  }
+  .bi-tour-demo-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #22c55e;
+    flex: none;
+    animation: bi-tour-pulse 1.4s ease-in-out infinite;
+  }
+  .bi-tour-demo-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+  .bi-tour-demo-seat {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 8px;
+    color: rgba(255, 255, 255, 0.45);
+    overflow: hidden;
+  }
+  .bi-tour-demo-seat img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .bi-tour-demo-seat.is-active {
+    box-shadow: 0 0 0 1.5px #22c55e;
+    animation: bi-tour-pulse 2s ease-in-out infinite;
+  }
+  .bi-tour-demo-search {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 10px;
+    opacity: 0.65;
+  }
+  @keyframes bi-tour-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
   }
   .bi-tour-tip h3 {
     margin: 0 0 6px;
@@ -229,6 +343,8 @@ export async function runTour(options: TourOptions): Promise<void> {
     const w = r.width + PAD * 2;
     const h = r.height + PAD * 2;
 
+    const centered = Boolean(steps[index].center);
+    ring.style.display = centered ? "none" : "";
     placeBox(scrims.top, 0, 0, vw, y);
     placeBox(scrims.bottom, 0, y + h, vw, vh - (y + h));
     placeBox(scrims.left, 0, y, x, h);
@@ -237,6 +353,11 @@ export async function runTour(options: TourOptions): Promise<void> {
 
     const tipW = tip.offsetWidth;
     const tipH = tip.offsetHeight;
+    if (centered) {
+      tip.style.left = `${Math.max(12, Math.round((vw - tipW) / 2))}px`;
+      tip.style.top = `${Math.max(12, Math.round((vh - tipH) / 2))}px`;
+      return;
+    }
     const prefer = steps[index].placement;
 
     let tx: number;
@@ -267,6 +388,15 @@ export async function runTour(options: TourOptions): Promise<void> {
     const isLast = index === steps.length - 1;
     render(
       html`
+        ${step.media
+          ? html`<img
+              class="bi-tour-media"
+              src=${step.media}
+              alt=${step.mediaAlt ?? ""}
+              loading="lazy"
+            />`
+          : ""}
+        ${step.demo ? step.demo() : ""}
         <h3>${step.title}</h3>
         <p>${step.body}</p>
         <div class="bi-tour-foot">
@@ -294,10 +424,15 @@ export async function runTour(options: TourOptions): Promise<void> {
     tip.querySelector<HTMLButtonElement>(".bi-tour-btn.primary")?.focus();
   }
 
+  let completed = false;
+
   function goTo(i: number) {
     if (done) return;
     if (i < 0) i = 0;
-    if (i >= steps.length) return end();
+    if (i >= steps.length) {
+      completed = true;
+      return end();
+    }
 
     if (index >= 0 && index !== i) steps[index].onLeave?.();
     index = i;
@@ -355,6 +490,7 @@ export async function runTour(options: TourOptions): Promise<void> {
     document.removeEventListener("keydown", onKey, true);
     host.remove();
     options.onEnd?.();
+    if (completed) options.onFinish?.();
     resolveEnd();
   }
 

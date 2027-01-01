@@ -111,6 +111,7 @@ export async function maybeStartClusterDialogTour(
   opts: { seatId?: string } = {},
 ): Promise<void> {
   if (opts.seatId) return;
+  if (document.getElementById("profile-v2-tour-host")) return;
   if (await hasSeenTour()) return;
   await markTourSeen();
   await startClusterDialogTour(state);

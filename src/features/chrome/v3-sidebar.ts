@@ -1952,6 +1952,8 @@ function onPointerDownCapture(e: Event): void {
   const path = e.composedPath();
   if (_tools && path.includes(_tools)) return;
   if (_panelHost && path.includes(_panelHost)) return;
+  const tourHost = document.getElementById("profile-v2-tour-host");
+  if (tourHost && path.includes(tourHost)) return;
   if (
     path.some(
       (node) =>

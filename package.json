@@ -21,6 +21,7 @@
     "preview:clusters": "node better-intra-worker/scripts/preview-maps.mjs"
   },
   "devDependencies": {
+    "@types/canvas-confetti": "^1.9.0",
     "@types/chrome": "^0.3.10",
     "@types/sortablejs": "^1.15.9",
     "@types/suncalc": "^1.9.2",
@@ -38,6 +39,7 @@
   "dependencies": {
     "@floating-ui/dom": "^1.8.1",
     "@tailwindcss/vite": "^4.3.5",
+    "canvas-confetti": "^1.9.4",
     "colord": "^2.14.1",
     "generate-random-username": "^2.2.0",
     "lit-html": "^3.3.3",

@@ -101,7 +101,7 @@ export async function initProfile() {
         initFreezeCard();
         injectFriendsWidget();
         if (location.pathname === "/") colorTrackerBadge();
-        await Promise.allSettled([
+        const pendingFeatures = Promise.allSettled([
           initLayoutManager(),
           initProfileCardStyling(),
           initAchievements(),
@@ -123,6 +123,10 @@ export async function initProfile() {
           initTranscript(),
           initPace(),
         ]);
+        if (location.pathname === "/") {
+          void import("./v2-tour.ts").then((m) => m.maybeStartV2Tour());
+        }
+        await pendingFeatures;
       }
     } finally {
       isUpdating = false;

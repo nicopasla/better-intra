@@ -45,10 +45,73 @@ export function pickActiveUsers(state: DialogState): OccupancyEntry[] {
   );
 }
 
+let tourPreview = false;
+
+export function setClustersTourPreview(on: boolean): void {
+  tourPreview = on;
+}
+
+const TOUR_CATS = [
+  "c8u", "5sp", "17l", "bt", "dg6", "d9e", "dm7", "bmd", "e48", "2gq",
+  "8of", "cva", "bi2", "uo", "xNuSF5YWY", "6uu", "dra", "OhajKveSR",
+  "43v", "ddb", "5ht", "b21", "r5FkDFDre", "d74", "6an", "a96", "77u",
+  "9un", "c5d", "m4", "599", "YQtmOXP0_", "MWPRkZh6u", "blj",
+];
+const TOUR_NAMES = [
+  "amelie", "bdurand", "cpetit", "dleroy", "vmoreau", "emartin",
+  "jdupont", "lbernard", "mleroy", "npetit", "olivier", "pmoreau",
+  "qdupont", "rleroy", "sbernard", "tpetit", "umartin", "vleroy",
+  "wpetit", "xmoreau", "ydupont", "zbernard",
+];
+
+function tourEntry(
+  host: string,
+  index: number,
+  minutesAgo = 30 + (index % 7) * 10,
+): OccupancyEntry {
+  const now = Date.now();
+  return {
+    host,
+    login: TOUR_NAMES[index % TOUR_NAMES.length],
+    cdn_uri: `https://cdn2.thecatapi.com/images/${TOUR_CATS[index % TOUR_CATS.length]}.jpg`,
+    begin_at: new Date(now - minutesAgo * 60_000).toISOString(),
+    end_at: null,
+  };
+}
+
+function tourOccupancy(): Map<string, OccupancyEntry> {
+  const map = new Map<string, OccupancyEntry>();
+  map.set("fu-c1-p1", tourEntry("fu-c1-p1", 0, 95));
+  map.set("wifi-1", tourEntry("wifi-1", 3, 15));
+  map.set("wifi-2", tourEntry("wifi-2", 4, 65));
+  return map;
+}
+
+function fillTourSeats(
+  occupancy: Map<string, OccupancyEntry>,
+  positions: Map<string, unknown>,
+  state: DialogState,
+): void {
+  const existing = new Set(
+    [...occupancy.keys()].map((host) => normalizeSeatId(host)),
+  );
+  const keys = state.overlay?.geoms.keys() ?? positions.keys();
+  let index = 0;
+  for (const seatKey of keys) {
+    const key = normalizeSeatId(seatKey);
+    if (!existing.has(key)) {
+      existing.add(key);
+      occupancy.set(key, tourEntry(key, index));
+    }
+    index++;
+  }
+}
+
 async function fetchOccupancy(
   campusId: string,
   signal?: AbortSignal,
 ): Promise<Map<string, OccupancyEntry>> {
+  if (tourPreview) return tourOccupancy();
   // Only the student's own campus is ever scraped; without a detected campus
   // there is nothing to show.
   if (!campusId) return new Map();
@@ -107,6 +170,7 @@ export function applyOccupancy(
     keyOf(activeCampusId, activeCluster.id),
   );
   if (positions && activeCluster.id !== "active") {
+    if (tourPreview) fillTourSeats(workCopy, positions, state);
     renderSeatOverlays(state, workCopy);
   }
   if (activeCluster.id === "active") {

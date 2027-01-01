@@ -6,6 +6,99 @@ import { hashLogin } from "../../../utils/crypto.ts";
 export const INITIAL_VISIBLE_COUNT = 30;
 export const WINDOW_STEP = 90;
 
+let tourPreview = false;
+
+export function setStudentsTourPreview(on: boolean): void {
+  tourPreview = on;
+}
+
+const TOUR_STUDENTS: StudentEntry[] = [
+  {
+    login: "amelie",
+    displayname: "Amélie",
+    image_url: "https://cdn2.thecatapi.com/images/c8u.jpg",
+    begin_at: "2024-09-02T00:00:00Z",
+    blackholed_at: null,
+    active: true,
+    alumni: false,
+    pool_month: "august",
+    pool_year: "2024",
+    level: 14.32,
+    correction_point: 42,
+    wallet: 980,
+  },
+  {
+    login: "bdurand",
+    displayname: "Bob Durand",
+    image_url: "https://cdn2.thecatapi.com/images/5sp.jpg",
+    begin_at: "2025-09-01T00:00:00Z",
+    blackholed_at: null,
+    active: true,
+    alumni: false,
+    pool_month: "august",
+    pool_year: "2025",
+    level: 7.9,
+    correction_point: 18,
+    wallet: 420,
+  },
+  {
+    login: "cpetit",
+    displayname: "Charlie Petit",
+    image_url: "https://cdn2.thecatapi.com/images/17l.jpg",
+    begin_at: "2025-09-01T00:00:00Z",
+    blackholed_at: null,
+    active: false,
+    alumni: true,
+    pool_month: "august",
+    pool_year: "2025",
+    level: 5.67,
+    correction_point: 9,
+    wallet: 260,
+  },
+  {
+    login: "dleroy",
+    displayname: "Diana Leroy",
+    image_url: "https://cdn2.thecatapi.com/images/bt.jpg",
+    begin_at: "2023-09-04T00:00:00Z",
+    blackholed_at: null,
+    active: true,
+    alumni: false,
+    pool_month: "august",
+    pool_year: "2023",
+    level: 21.05,
+    correction_point: 87,
+    wallet: 1540,
+  },
+  {
+    login: "vmoreau",
+    displayname: "Victor Moreau",
+    image_url: "https://cdn2.thecatapi.com/images/dg6.jpg",
+    begin_at: "2026-01-05T00:00:00Z",
+    blackholed_at: "2026-06-01T00:00:00Z",
+    active: false,
+    alumni: false,
+    pool_month: "january",
+    pool_year: "2026",
+    level: 3.21,
+    correction_point: 4,
+    wallet: 120,
+  },
+  {
+    login: "emartin",
+    displayname: "Emma Martin",
+    image_url: "https://cdn2.thecatapi.com/images/2gq.jpg",
+    begin_at: "2025-09-01T00:00:00Z",
+    blackholed_at: null,
+    active: true,
+    alumni: false,
+    pool_month: "august",
+    pool_year: "2025",
+    level: 9.73,
+    correction_point: 33,
+    wallet: 610,
+  },
+];
+
 export type SortField = "name" | "date";
 export type SortDir = "asc" | "desc";
 export type StudentsTab = "students" | "new";
@@ -314,6 +407,28 @@ export async function fetchStudentsPage(
   data?: StudentsPageResponse;
   unauthorized?: boolean;
 } | null> {
+  if (tourPreview) {
+    await new Promise((r) => setTimeout(r, 80));
+    const query = params.query.trim().toLowerCase();
+    const matched = TOUR_STUDENTS.filter(
+      (s) =>
+        !query ||
+        s.login.toLowerCase().includes(query) ||
+        s.displayname.toLowerCase().includes(query),
+    );
+    return {
+      data: {
+        cached_at: Math.floor(Date.now() / 1000),
+        total: TOUR_STUDENTS.length,
+        active: TOUR_STUDENTS.filter((s) => s.active).length,
+        filtered: matched.length,
+        offset: params.offset,
+        limit: params.limit,
+        options: { intakes: [], poolYears: [2023, 2024, 2025, 2026] },
+        data: matched.slice(params.offset, params.offset + params.limit),
+      },
+    };
+  }
   try {
     const cloudLogin = await getConfig("CLOUD_LOGIN");
     const token = await getConfig("CLOUD_TOKEN");
@@ -353,6 +468,14 @@ export async function fetchFutureStudents(): Promise<{
   data?: StudentsResponse;
   unauthorized?: boolean;
 } | null> {
+  if (tourPreview) {
+    return {
+      data: {
+        cached_at: Math.floor(Date.now() / 1000),
+        data: TOUR_STUDENTS.slice(0, 3),
+      },
+    };
+  }
   try {
     const cloudLogin = await getConfig("CLOUD_LOGIN");
     const token = await getConfig("CLOUD_TOKEN");

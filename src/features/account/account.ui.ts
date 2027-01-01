@@ -99,7 +99,7 @@ function renderAccountTab(
 
   if (!state.token) {
     return html`
-      <div class="card bg-base-200 shadow-sm p-5 sm:p-6 w-full">
+      <div class="bg-base-200 shadow-sm rounded-xl p-5 sm:p-6 w-full">
         <span class="text-base font-medium">Account</span>
         <p class="text-sm opacity-60 mt-1 mb-4">
           ${state.needsReconnect
@@ -123,7 +123,7 @@ function renderAccountTab(
             </div>
           </div>
           <button
-            class="btn bg-[#00babc] text-white border-none hover:bg-[#1fd2d4] h-12 px-6 font-bold flex items-center gap-2 transition-colors duration-200 shrink-0"
+            class="btn btn-primary h-12 px-6 font-bold flex items-center gap-2 transition-colors duration-200 shrink-0"
             type="button"
             @click="${handlers.handleLogin42}"
           >
@@ -141,7 +141,7 @@ function renderAccountTab(
 
   return html`
     <div
-      class="card bg-base-200 shadow-sm p-5 sm:p-6 w-full h-full min-h-0 flex flex-col gap-4 overflow-y-auto"
+      class="bg-base-200 shadow-sm rounded-xl p-5 sm:p-6 w-full h-full min-h-0 flex flex-col gap-4 overflow-y-auto"
     >
       <div>
         <span class="text-base font-medium">Account</span>

@@ -303,12 +303,11 @@ function renderGrowthChart(
 
   return html`
     <div
-      class="relative flex items-center justify-center rounded-xl bg-base-100 px-4 min-w-32"
-      style="border: 2px solid #8956ff"
+      class="relative flex items-center justify-center rounded-lg bg-base-100 p-2.5 px-4 min-w-32"
     >
       <svg
         viewBox="0 0 ${W} ${H}"
-        class="w-full h-full text-[#8956ff]"
+        class="w-full h-full text-primary"
         preserveAspectRatio="none"
         ${registerGrowthChartDirective(layout)}
         @pointermove=${(e: PointerEvent) =>
@@ -362,19 +361,16 @@ function renderGrowthChart(
 export function renderAboutPanel(): ReturnType<typeof html> {
   return html`
     <div
-      class="card bg-base-100 border border-base-300 shadow-sm w-full h-full overflow-hidden select-none"
+      class="bg-base-200 shadow-sm rounded-xl p-4 w-full h-full overflow-hidden select-none"
     >
       <div
-        class="card-body p-4 flex flex-col gap-4 text-base-content overflow-y-auto"
+        class="flex flex-col gap-4 text-base-content overflow-y-auto h-full"
       >
         <!-- Hero -->
         <div class="flex flex-col gap-3 shrink-0">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-3">
-              <div
-                class="size-12 flex items-center justify-center"
-                style="color: #00babc;"
-              >
+              <div class="size-12 flex items-center justify-center text-primary">
                 ${unsafeHTML(ICON_SVG)}
               </div>
               <div class="flex items-center gap-2">
@@ -442,15 +438,12 @@ export function renderAboutPanel(): ReturnType<typeof html> {
             getCommunityStats().then((s) =>
               s && s.total > 0
                 ? html`
-                    <div
-                      class="flex flex-col gap-3 p-4 bg-base-200 rounded-xl border border-base-300"
-                    >
+                    <div class="flex flex-col gap-3">
                       <div
                         class="flex flex-col md:flex-row md:items-start items-center justify-between gap-4"
                       >
                         <div
-                          class="flex flex-col items-center rounded-xl bg-base-100 px-6 py-3"
-                          style="border: 2px solid #00babc"
+                          class="flex flex-col items-center rounded-lg bg-base-100 px-6 py-3"
                         >
                           <span
                             class="text-3xl font-bold font-mono leading-none"
@@ -494,8 +487,7 @@ export function renderAboutPanel(): ReturnType<typeof html> {
                           ].map(
                             (w) => html`
                               <div
-                                class="flex flex-col items-center rounded-xl bg-base-100 px-6 py-3"
-                                style="border: 2px solid ${w.color}"
+                                class="flex flex-col items-center rounded-lg bg-base-100 px-6 py-3"
                               >
                                 <span
                                   class="text-3xl font-bold font-mono leading-none"
@@ -516,8 +508,7 @@ export function renderAboutPanel(): ReturnType<typeof html> {
                               ${s.countries.map(
                                 (c) => html`
                                   <span
-                                    class="badge badge-lg font-mono gap-2 px-4 py-4 bg-base-100"
-                                    style="border: 2px solid var(--color-info)"
+                                    class="badge badge-lg font-mono gap-2 px-4 py-4 bg-base-100 border-0"
                                     data-tip="${countryTooltip(c)}"
                                   >
                                     <span class="text-2xl"
@@ -555,7 +546,7 @@ export function renderAboutPanel(): ReturnType<typeof html> {
                   href="${link.href}"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="join-item btn btn-md flex-1 gap-2 border-none ${link.color} transition-all hover:scale-[1.02] active:scale-95"
+                  class="join-item btn btn-md flex-1 gap-2 transition-all hover:scale-[1.02] active:scale-95"
                 >
                   <span
                     class="size-5 flex items-center justify-center fill-current"

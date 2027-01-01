@@ -70,14 +70,6 @@ async function saveSetting(key: string, value: unknown): Promise<void> {
   await chrome.storage.local.set({ [key]: value });
 }
 
-const FEATURE_CARD_COLORS: Record<string, string> = {
-  warning: "var(--color-warning)",
-  info: "var(--color-info)",
-  success: "var(--color-success)",
-  error: "var(--color-error)",
-  primary: "var(--color-primary)",
-};
-
 function renderFeatureCard(params: {
   opt: FeatureCardOption;
   value: boolean;
@@ -89,11 +81,9 @@ function renderFeatureCard(params: {
   const { opt, value, subValue, disabled, subDisabled, enabled } = params;
   return html`
     <div
-      class="card bg-base-200 shadow-sm p-4 flex flex-col gap-3 border border-t-4 ${disabled
+      class="bg-base-200 shadow-sm rounded-xl p-4 flex flex-col gap-3 ${disabled
         ? "opacity-40 grayscale"
         : ""}"
-      style="border-top-color: ${FEATURE_CARD_COLORS[opt.color ?? ""] ??
-      "var(--color-primary)"}"
     >
       <div class="flex items-center justify-between gap-2">
         <div class="flex flex-col gap-1">
@@ -1518,7 +1508,7 @@ function renderSetting(def: HubSettingDef, enabled: boolean, hidden?: boolean) {
       : "col-span-full";
 
   return html`<div
-    class="card bg-base-200 shadow-sm p-3 sm:p-4 ${gridClass} ${hidden
+    class="bg-base-200 shadow-sm rounded-xl p-3 sm:p-4 ${gridClass} ${hidden
       ? "hidden"
       : enabled
         ? ""
@@ -1575,7 +1565,7 @@ function renderSettingGroup(label: string, entries: ResolvedSetting[]) {
     else rows.push([e]);
   }
   return html`<div
-    class="card bg-base-200 shadow-sm p-3 sm:p-4 col-span-full ${allHidden
+    class="bg-base-200 shadow-sm rounded-xl p-3 sm:p-4 col-span-full ${allHidden
       ? "hidden"
       : ""}"
     data-search="${entries.map((e) => searchHaystack(e.def)).join(" ")}"

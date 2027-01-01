@@ -307,14 +307,14 @@ export function renderLoadMoreCard(onClick: () => void, loading = false) {
 
 export function renderYearLabel(year: string) {
   return html`<div
-    class="flex items-center justify-center px-1"
+    class="lt-year-label flex items-center justify-center px-1"
     style="min-width: 48px;"
   >
     <span
-      class="text-xs font-bold uppercase tracking-widest"
-      style="color: var(--muted-foreground); writing-mode: vertical-lr;"
+      class="text-lg font-bold uppercase"
+      style="color: var(--muted-foreground); display: flex; flex-direction: column; align-items: center; gap: 0.125rem; line-height: 1.05; letter-spacing: 0; font-variant-numeric: tabular-nums;"
     >
-      ${year}
+      ${year.split("").map((ch) => html`<span>${ch}</span>`)}
     </span>
   </div>`;
 }

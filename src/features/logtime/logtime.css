@@ -24,6 +24,13 @@
   padding: 0 10px !important;
 }
 
+/* Keep the year separator close to the months on either side of it. */
+.lt-year-label {
+  min-width: 0 !important;
+  padding: 0 4px !important;
+  margin: 0 -4px;
+}
+
 .month-card {
   transition: opacity 0.2s ease;
   border: 0.5px solid var(--border-color);

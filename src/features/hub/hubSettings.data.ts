@@ -233,7 +233,8 @@ export type HubSettingDef = {
     | "backup"
     | "reload-campus"
     | "welcome"
-    | "tour";
+    | "tour"
+    | "join-beta";
 };
 
 export const HUB_SETTING_DEFS: Record<FeatureId, readonly HubSettingDef[]> = {
@@ -762,6 +763,16 @@ export const HUB_SETTING_DEFS: Record<FeatureId, readonly HubSettingDef[]> = {
       kind: "action",
       actionType: "backup",
       actionLabel: "Backup",
+      grid: true,
+      colSpan: 1,
+    },
+    {
+      feature: "advanced",
+      label: "Better Intra v2 beta",
+      desc: "Join the v2 beta to test the restyled sidebar, profile, projects and shop pages.",
+      kind: "action",
+      actionType: "join-beta",
+      actionLabel: "Join beta",
       grid: true,
       colSpan: 1,
     },

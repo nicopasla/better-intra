@@ -51,7 +51,10 @@ import {
   CUSTOM_THEME_ROLES,
   resolvePalette,
 } from "../profile/theme/custom-theme.ts";
-import { showConfirmDialog } from "../../utils/confirm-dialog.ts";
+import {
+  showAlertDialog,
+  showConfirmDialog,
+} from "../../utils/confirm-dialog.ts";
 import { fetchCampusList } from "../clusters/clusters.data.ts";
 import { clearClusterMapCaches } from "../clusters/map-dialog/cache.ts";
 import { clearCampusConfigCache, loadCampusData } from "../campus/campus.ts";
@@ -1398,6 +1401,55 @@ function renderSettingControl(def: HubSettingDef, enabled: boolean) {
               }}"
             >
               ${actionLabel || "Reload"}
+            </button>`;
+          }
+
+          if (actionType === "join-beta") {
+            const { isBetaV2Active, joinBeta } = await import(
+              "../beta/features.ts"
+            );
+            const active = await isBetaV2Active();
+            if (active) {
+              return html`<button
+                type="button"
+                class="btn btn-sm btn-success font-bold"
+                disabled
+              >
+                Beta active
+              </button>`;
+            }
+            return html`<button
+              type="button"
+              class="btn btn-sm btn-primary font-bold"
+              @click="${() => {
+                void (async () => {
+                  const result = await joinBeta("v2");
+                  if (result === "ok") {
+                    location.reload();
+                    return;
+                  }
+                  if (result === "connect") {
+                    await showAlertDialog({
+                      title: "Connect your 42 account",
+                      message:
+                        "Sign in with 42 from the Account tab, then join the beta.",
+                    });
+                    return;
+                  }
+                  await showAlertDialog({
+                    title:
+                      result === "disabled"
+                        ? "Beta unavailable"
+                        : "Could not join beta",
+                    message:
+                      result === "disabled"
+                        ? "The v2 beta is currently disabled."
+                        : "Please try again later.",
+                  });
+                })();
+              }}"
+            >
+              ${actionLabel || "Join beta"}
             </button>`;
           }
 

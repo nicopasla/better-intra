@@ -57,6 +57,38 @@ export async function isFeatureEnabled(id: FeatureId): Promise<boolean> {
   return features.includes(id);
 }
 
+export type JoinBetaResult = "ok" | "connect" | "disabled" | "error";
+
+/** Self-serve beta opt-in for the signed-in 42 account. */
+export async function joinBeta(
+  id: FeatureId = "v2",
+): Promise<JoinBetaResult> {
+  const login = (await getConfig("CLOUD_LOGIN"))?.trim();
+  const token = (await getConfig("CLOUD_TOKEN"))?.trim();
+  if (!login || !token) return "connect";
+
+  try {
+    const hashed = await hashLogin(login);
+    const response = await workerFetch(
+      `/api/v1/private/features/join?login=${encodeURIComponent(hashed)}`,
+      { method: "POST", body: { feature: id }, token },
+    );
+    if (response.status === 401) return "connect";
+    if (response.status === 403) return "disabled";
+    if (!response.ok) return "error";
+
+    const cache = await readCache();
+    const features = [...new Set([...(cache?.features ?? []), id])];
+    await chrome.storage.local.set({
+      [CACHE_KEY]: { features, at: Date.now() },
+    });
+    await setLocallyDisabled(id, false);
+    return "ok";
+  } catch {
+    return "error";
+  }
+}
+
 const OPTOUT_KEY = "ft-beta-optout";
 /** Pre-v2 flag ids: their per-device opt-out now applies to the whole v2 beta. */
 const LEGACY_IDS = ["projects_restyle", "v3_sidebar"];

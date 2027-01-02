@@ -298,14 +298,15 @@ This is a personal project. It modifies the appearance of 42 Intra and adds UI i
 
 ## Privacy
 
-See the full [Privacy Policy](./PRIVACY.md).
+See the full [Privacy Policy](./PRIVACY.md) for the complete list of data stored locally and on the Worker.
 
-- All settings are stored locally via `chrome.storage.local`. Nothing is sent anywhere unless you explicitly enable cloud sync.
-- **Cloud sync** (optional): your settings are stored in a Cloudflare Worker KV under a hash of your login, so they can be synced across devices. The worker retains invocation logs for debugging (not used for tracking).
-- **Friends widget** (optional, requires cloud sync): friend logins are stored locally and also included in your synced settings in KV. The worker additionally caches friend user IDs and online status in KV to reduce 42 API calls.
-- **Logtime data** is read from the intra page directly — it never leaves your browser.
-- **Other users' profiles**: when visiting another user's profile, their public custom visuals (avatar, banner, background) are fetched from the Cloudflare Worker if they use Better Intra. No data is sent to third parties.
-- Permissions requested: `storage` (save settings), `activeTab` (interact with 42 Intra pages), and access to the extension's Cloudflare Worker for optional sync features. No analytics, tracking, or advertising.
+- All settings are stored locally via `chrome.storage.local`. Cloud features are opt-in via 42 OAuth sign-in.
+- **Cloud sync / connected features** (optional): settings (including friend logins), session info, encrypted 42 OAuth tokens, profile visuals, calendar ICS, logtime history, evaluation states, push subscriptions, seat reports and other feature caches are stored on our Cloudflare Worker (KV/D1/R2) keyed by a login hash (or login for public/admin data). The Worker also records operational logs and Analytics Engine metrics (no raw logins/tokens) — not used for tracking.
+- **Friends widget** (requires cloud sync): friend logins are stored locally and in synced settings. The Worker additionally caches friends' public 42 profile/location/online data (including for users who do not use Better Intra).
+- **Logtime data** is read from the intra page; when connected, daily history is synced encrypted to the Worker for the full-history view.
+- **Other users' profiles**: public custom visuals, themes, custom avatars and cluster seat reports are served by the Cloudflare Worker to other Better Intra users.
+- **Push notifications** (optional): subscriptions and notification dedupe data are stored on the Worker and delivered via your browser's push service.
+- Permissions requested: `storage`, host access to `https://*.intra.42.fr/*` and `https://api.betterintra.com/*`. No `activeTab`, no analytics/tracking, no advertising.
 
 ## Development
 

@@ -304,10 +304,11 @@ function renderGrowthChart(
   return html`
     <div
       class="relative flex items-center justify-center rounded-lg bg-base-100 p-2.5 px-4 min-w-32"
+      style="border: 2px solid #8956ff"
     >
       <svg
         viewBox="0 0 ${W} ${H}"
-        class="w-full h-full text-primary"
+        class="w-full h-full text-[#8956ff]"
         preserveAspectRatio="none"
         ${registerGrowthChartDirective(layout)}
         @pointermove=${(e: PointerEvent) =>
@@ -370,7 +371,10 @@ export function renderAboutPanel(): ReturnType<typeof html> {
         <div class="flex flex-col gap-3 shrink-0">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-3">
-              <div class="size-12 flex items-center justify-center text-primary">
+              <div
+                class="size-12 flex items-center justify-center"
+                style="color: #00babc;"
+              >
                 ${unsafeHTML(ICON_SVG)}
               </div>
               <div class="flex items-center gap-2">
@@ -381,7 +385,7 @@ export function renderAboutPanel(): ReturnType<typeof html> {
                   href="${HUB_INFO.github}/releases"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="btn btn-sm font-bold transition-all hover:scale-105 active:scale-95"
+                  class="btn btn-sm btn-info font-bold transition-all hover:scale-105 active:scale-95"
                 >
                   <span>v${HUB_INFO.version}</span>
                 </a>
@@ -396,7 +400,7 @@ export function renderAboutPanel(): ReturnType<typeof html> {
                   href="https://github.com/nicopasla/better-intra"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="btn btn-sm gap-1"
+                  class="btn btn-sm btn-warning gap-1"
                 >
                   <span
                     class="size-4 flex items-center justify-center fill-current"
@@ -444,6 +448,7 @@ export function renderAboutPanel(): ReturnType<typeof html> {
                       >
                         <div
                           class="flex flex-col items-center rounded-lg bg-base-100 px-6 py-3"
+                          style="border: 2px solid #00babc"
                         >
                           <span
                             class="text-3xl font-bold font-mono leading-none"
@@ -488,9 +493,11 @@ export function renderAboutPanel(): ReturnType<typeof html> {
                             (w) => html`
                               <div
                                 class="flex flex-col items-center rounded-lg bg-base-100 px-6 py-3"
+                                style="border: 2px solid ${w.color}"
                               >
                                 <span
                                   class="text-3xl font-bold font-mono leading-none"
+                                  style="color: ${w.color}"
                                   >+${w.value}</span
                                 >
                                 <span
@@ -508,7 +515,8 @@ export function renderAboutPanel(): ReturnType<typeof html> {
                               ${s.countries.map(
                                 (c) => html`
                                   <span
-                                    class="badge badge-lg font-mono gap-2 px-4 py-4 bg-base-100 border-0"
+                                    class="badge badge-lg font-mono gap-2 px-4 py-4 bg-base-100"
+                                    style="border: 2px solid var(--color-info)"
                                     data-tip="${countryTooltip(c)}"
                                   >
                                     <span class="text-2xl"
@@ -546,7 +554,7 @@ export function renderAboutPanel(): ReturnType<typeof html> {
                   href="${link.href}"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="join-item btn btn-md flex-1 gap-2 transition-all hover:scale-[1.02] active:scale-95"
+                  class="join-item btn btn-md flex-1 gap-2 border-none ${link.color} transition-all hover:scale-[1.02] active:scale-95"
                 >
                   <span
                     class="size-5 flex items-center justify-center fill-current"
@@ -581,7 +589,7 @@ export function renderAboutPanel(): ReturnType<typeof html> {
               href="https://github.com/nicopasla"
               target="_blank"
               rel="noopener noreferrer"
-              class="btn btn-sm gap-1"
+              class="btn btn-sm btn-secondary gap-1"
             >
               <span
                 class="size-4 flex items-center justify-center fill-current"

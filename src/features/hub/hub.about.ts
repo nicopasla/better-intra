@@ -174,8 +174,8 @@ function formatGrowthDate(date: string): string {
 
 const W = 200;
 const H = 40;
-const PAD_TOP = 4;
-const PAD_BOTTOM = 4;
+const PAD_TOP = 0;
+const PAD_BOTTOM = 0;
 
 type ChartPoint = { x: number; y: number; date: string; total: number };
 
@@ -304,7 +304,7 @@ function renderGrowthChart(
 
   return html`
     <div
-      class="relative flex items-center justify-center rounded-lg bg-base-100 p-2.5 px-4 min-w-32"
+      class="relative flex items-center justify-center rounded-lg bg-base-100 px-0.5 py-0 min-w-32 h-[70px]"
       style="border: 2px solid #8956ff"
     >
       <svg
@@ -445,10 +445,10 @@ export function renderAboutPanel(): ReturnType<typeof html> {
                 ? html`
                     <div class="flex flex-col gap-3">
                       <div
-                        class="flex flex-col md:flex-row md:items-start items-center justify-between gap-4"
+                        class="flex flex-wrap items-center md:flex-nowrap md:items-start justify-center md:justify-between gap-2"
                       >
                         <div
-                          class="flex flex-col items-center rounded-lg bg-base-100 px-6 py-3"
+                          class="flex flex-col items-center rounded-lg bg-base-100 px-4 py-2"
                           style="border: 2px solid #00babc"
                         >
                           <span
@@ -461,59 +461,55 @@ export function renderAboutPanel(): ReturnType<typeof html> {
                         </div>
                         ${s.history && s.history.length > 1
                           ? html`<div
-                              class="self-stretch shrink-0 flex min-w-40 w-full md:w-auto"
+                              class="self-center shrink-0 flex min-w-32 w-full md:w-auto"
                             >
                               ${renderGrowthChart(s.history)}
                             </div>`
                           : ""}
-                        <div
-                          class="flex flex-wrap items-center md:items-start justify-center md:justify-end gap-3 md:gap-6"
-                        >
-                          ${[
-                            {
-                              label: "today",
-                              value: s.newToday ?? 0,
-                              color: "#a78bfa",
-                            },
-                            {
-                              label: "in 7 days",
-                              value: s.newLast7Days,
-                              color: "#fb923c",
-                            },
-                            {
-                              label: "in 14 days",
-                              value: s.newLast14Days,
-                              color: "#4ade80",
-                            },
-                            {
-                              label: "in 30 days",
-                              value: s.newLast30Days,
-                              color: "#38bdf8",
-                            },
-                            {
-                              label: "new last year",
-                              value: s.newLastYear ?? 0,
-                              color: "#f472b6",
-                            },
-                          ].map(
-                            (w) => html`
-                              <div
-                                class="flex flex-col items-center rounded-lg bg-base-100 px-6 py-3"
-                                style="border: 2px solid ${w.color}"
+                        ${[
+                          {
+                            label: "today",
+                            value: s.newToday ?? 0,
+                            color: "#a78bfa",
+                          },
+                          {
+                            label: "in 7 days",
+                            value: s.newLast7Days,
+                            color: "#fb923c",
+                          },
+                          {
+                            label: "in 14 days",
+                            value: s.newLast14Days,
+                            color: "#4ade80",
+                          },
+                          {
+                            label: "in 30 days",
+                            value: s.newLast30Days,
+                            color: "#38bdf8",
+                          },
+                          {
+                            label: "last year",
+                            value: s.newLastYear ?? 0,
+                            color: "#f472b6",
+                          },
+                        ].map(
+                          (w) => html`
+                            <div
+                              class="flex flex-col items-center rounded-lg bg-base-100 px-3 py-2 w-32"
+                              style="border: 2px solid ${w.color}"
+                            >
+                              <span
+                                class="text-3xl font-bold font-mono leading-none"
+                                style="color: ${w.color}"
+                                >+${w.value}</span
                               >
-                                <span
-                                  class="text-3xl font-bold font-mono leading-none"
-                                  style="color: ${w.color}"
-                                  >+${w.value}</span
-                                >
-                                <span
-                                  class="text-sm text-center opacity-60 font-semibold"
-                                  >${w.label}</span
-                                >
-                              </div>
-                            `,
-                          )}
-                        </div>
+                              <span
+                                class="text-sm text-center opacity-60 font-semibold"
+                                >${w.label}</span
+                              >
+                            </div>
+                          `,
+                        )}
                       </div>
                       ${s.countries.length > 0
                         ? html`
@@ -579,18 +575,10 @@ export function renderAboutPanel(): ReturnType<typeof html> {
 
         <!-- Footer -->
         <div class="text-center mt-auto shrink-0">
-          <p class="text-sm opacity-50 font-medium">
-            Made for 42 students ·
-            <a
-              href="${HUB_INFO.github}/blob/main/LICENSE"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="link"
+          <div class="flex justify-center items-center gap-3 mt-2">
+            <span class="badge badge-lg badge-primary text-white font-semibold"
+              >Made for 42 students in Brussels</span
             >
-              ${HUB_INFO.license} License
-            </a>
-          </p>
-          <div class="flex justify-center gap-3 mt-2">
             <a
               href="https://github.com/nicopasla"
               target="_blank"
@@ -611,6 +599,14 @@ export function renderAboutPanel(): ReturnType<typeof html> {
                 ),
                 html`<span class="loading loading-spinner loading-xs"></span>`,
               )}
+            </a>
+            <a
+              href="${HUB_INFO.github}/blob/main/LICENSE"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="badge badge-lg badge-info text-white font-semibold"
+            >
+              ${HUB_INFO.license} License
             </a>
           </div>
         </div>

@@ -11,6 +11,16 @@ import {
 import FORTY_TWO_SVG from "../../assets/svg/42_Logo.svg?raw";
 import ICON_SVG from "../../assets/svg/icon.svg?raw";
 import X_SVG from "../../assets/svg/x.svg?raw";
+import CHEVRON_DOWN_SVG from "../../assets/svg/chevron-down.svg?raw";
+import CLOUD_SVG from "../../assets/svg/cloud-lucide.svg?raw";
+import FRIENDS_SVG from "../../assets/svg/user-group.svg?raw";
+import MARKS_SVG from "../../assets/svg/eval.svg?raw";
+import CALENDAR_SVG from "../../assets/svg/calendar.svg?raw";
+import STUDENTS_SVG from "../../assets/svg/graduation-cap.svg?raw";
+import MOBILE_SVG from "../../assets/svg/smartphone.svg?raw";
+import VISUALS_SVG from "../../assets/svg/palette.svg?raw";
+import PRIVACY_SVG from "../../assets/svg/circle-question-mark.svg?raw";
+import { lockPageScroll, unlockPageScroll } from "../../utils/modal-scroll-lock.ts";
 import {
   applyCloudSettings,
   clearAuthFailed,
@@ -38,6 +48,8 @@ interface WelcomeState {
   busy: boolean;
   message: string;
   messageError: boolean;
+  appearanceOpen: boolean;
+  belgiumCampus: boolean;
 }
 
 function isLightPreset(preset: string): boolean {
@@ -52,11 +64,16 @@ function ensureGlobalStyle(): void {
       margin: auto;
       padding: 0;
       border: none;
+      outline: none;
+      border-radius: 1rem;
       background: transparent;
       width: min(760px, calc(100vw - 2rem));
       max-height: 92vh;
+      overflow: hidden;
     }
-    #${DIALOG_ID}::backdrop { background: rgba(3, 6, 10, 0.62); }
+    #${DIALOG_ID}::backdrop { background: rgba(0, 0, 0, 0.6); }
+    #${DIALOG_ID}:focus,
+    #${DIALOG_ID}:focus-visible { outline: none; }
   `,
   );
 }
@@ -81,6 +98,45 @@ function fontOptions(): readonly (typeof SANS_FONTS)[number][] {
   return SANS_FONTS.filter((f) => f.id !== "file");
 }
 
+const UNLOCKED_FEATURES = [
+  {
+    icon: CLOUD_SVG,
+    title: "Cloud sync",
+    desc: "Settings across devices",
+  },
+  {
+    icon: FRIENDS_SVG,
+    title: "Friends",
+    desc: "Levels, wallets & status",
+  },
+  {
+    icon: MARKS_SVG,
+    title: "Marks",
+    desc: "Past projects & grades",
+  },
+  {
+    icon: CALENDAR_SVG.replace("<svg", '<svg fill="currentColor"'),
+    title: "Calendar",
+    desc: "Your 42 events synced",
+  },
+  {
+    icon: MOBILE_SVG,
+    title: "Mobile app",
+    desc: "Eval push notifications",
+  },
+  {
+    icon: VISUALS_SVG.replace("<svg", '<svg fill="currentColor"'),
+    title: "Visuals sync",
+    desc: "Share avatar, banner, background & colors",
+  },
+] as const;
+
+const STUDENTS_FEATURE = {
+  icon: STUDENTS_SVG,
+  title: "Students",
+  desc: "Belgium campus directory",
+} as const;
+
 export async function openWelcome(): Promise<void> {
   document.getElementById(DIALOG_ID)?.remove();
   ensureGlobalStyle();
@@ -95,24 +151,35 @@ export async function openWelcome(): Promise<void> {
     busy: false,
     message: "",
     messageError: false,
+    appearanceOpen: false,
+    belgiumCampus: false,
   };
 
   async function refreshState() {
-    const [savedTheme, savedPreset, savedFont, login, token, autoPush] =
-      await Promise.all([
-        getConfig("BETTER_INTRA_THEME"),
-        getConfig("PROFILE_THEME_PRESET"),
-        getConfig("GENERAL_FONT"),
-        getCloudLogin(),
-        getConfig("CLOUD_TOKEN"),
-        getConfig("CLOUD_SYNC_ENABLED"),
-      ]);
+    const [
+      savedTheme,
+      savedPreset,
+      savedFont,
+      login,
+      token,
+      autoPush,
+      campusId,
+    ] = await Promise.all([
+      getConfig("BETTER_INTRA_THEME"),
+      getConfig("PROFILE_THEME_PRESET"),
+      getConfig("GENERAL_FONT"),
+      getCloudLogin(),
+      getConfig("CLOUD_TOKEN"),
+      getConfig("CLOUD_SYNC_ENABLED"),
+      getConfig("CLUSTERS_CAMPUS"),
+    ]);
     state.theme = (savedTheme as ThemeMode) || "dark";
     state.preset = savedPreset || CONFIG_DEFAULT.PROFILE_THEME_PRESET;
     state.font = savedFont || DEFAULT_GENERAL_FONT;
     state.connected = !!token && !!login;
     state.login = login;
     state.autoPush = autoPush === true;
+    state.belgiumCampus = campusId === "12";
   }
 
   await refreshState();
@@ -160,49 +227,52 @@ export async function openWelcome(): Promise<void> {
     return html`
       <div
         data-theme=${theme}
-        class="bg-base-100 text-base-content rounded-2xl shadow-2xl border border-base-300 overflow-hidden flex flex-col max-h-[92vh]"
+        class="bg-base-100 text-base-content rounded-2xl overflow-hidden flex flex-col max-h-[92vh]"
       >
         <div
-          class="p-6 sm:p-8 flex flex-col gap-6 flex-1 min-h-0 overflow-y-auto"
+          class="relative flex-none flex items-center justify-center gap-3 px-5 sm:px-6 py-4 border-b border-base-200 bg-base-100"
         >
-          <div
-            class="relative flex flex-col items-center text-center gap-2 pt-2"
-          >
-            <div class="flex items-center gap-3">
-              <span
-                class="size-14 shrink-0 [&_svg]:w-full [&_svg]:h-full"
-                style="color: var(--color-primary)"
-                >${unsafeHTML(ICON_SVG)}</span
-              >
-              <h2 class="text-2xl font-bold leading-tight">Better Intra</h2>
+          <div class="flex items-center gap-3">
+            <div class="size-8 flex items-center justify-center text-primary">
+              ${unsafeHTML(ICON_SVG)}
+            </div>
+            <div class="flex items-baseline gap-2">
+              <h2 class="font-bold text-xl tracking-tight">Better Intra</h2>
               <a
                 href="${HUB_INFO.github}/releases"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="btn btn-sm font-bold transition-all hover:scale-105 active:scale-95"
+                class="text-[14px] opacity-60 font-bold tracking-widest font-mono hover:opacity-100 transition-opacity"
               >
-                <span>v${HUB_INFO.version}</span>
+                v${HUB_INFO.version}
               </a>
             </div>
-            <button
-              type="button"
-              class="btn btn-sm btn-circle btn-ghost absolute right-0 top-0"
-              aria-label="Close"
-              @click=${() => close()}
-            >
-              <span class="size-4 [&_svg]:w-full [&_svg]:h-full"
-                >${unsafeHTML(X_SVG)}</span
-              >
-            </button>
           </div>
-
-          <section
-            class="rounded-xl border border-base-300 bg-base-200/50 p-5 flex flex-col gap-3"
+          <button
+            type="button"
+            class="btn btn-circle btn-ghost btn-sm absolute right-3 sm:right-4"
+            aria-label="Close"
+            @click=${() => close()}
           >
-            <h3 class="font-bold">42 account &amp; cloud sync</h3>
+            ${unsafeHTML(X_SVG.replace("<svg", '<svg width="22" height="22"'))}
+          </button>
+        </div>
+
+        <div
+          class="p-4 sm:p-5 flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto"
+        >
+          <section
+            class="bg-base-200 shadow-sm rounded-xl p-4 sm:p-5 flex flex-col gap-3"
+          >
+            ${!state.connected
+              ? html`<p class="text-sm opacity-60">
+                  Connect to sync settings across devices and unlock friends
+                  stats, marks, calendar and more.
+                </p>`
+              : ""}
             ${state.connected
               ? html`<div
-                    class="flex items-center justify-between gap-4 flex-wrap"
+                    class="bg-base-100 rounded-lg p-3 flex items-center justify-between gap-4 flex-wrap"
                   >
                     <p class="text-sm opacity-70">
                       Connected as
@@ -210,7 +280,7 @@ export async function openWelcome(): Promise<void> {
                     </p>
                     <button
                       type="button"
-                      class="btn btn-sm btn-primary font-bold"
+                      class="btn btn-primary h-12 px-6 font-bold"
                       ?disabled=${state.busy}
                       @click=${() => handleRestore()}
                     >
@@ -218,7 +288,7 @@ export async function openWelcome(): Promise<void> {
                     </button>
                   </div>
                   <label
-                    class="flex items-center justify-between gap-4 cursor-pointer"
+                    class="bg-base-100 rounded-lg p-3 flex items-center justify-between gap-4 cursor-pointer"
                   >
                     <div class="flex flex-col">
                       <span class="text-sm font-medium">Auto push</span>
@@ -229,116 +299,180 @@ export async function openWelcome(): Promise<void> {
                     </div>
                     <input
                       type="checkbox"
-                      class="toggle toggle-primary"
+                      class="toggle toggle-primary shrink-0"
                       .checked=${state.autoPush}
                       @change=${(e: Event) =>
                         setAutoPush((e.target as HTMLInputElement).checked)}
                     />
                   </label>`
-              : html`<p class="text-sm opacity-70">
-                    Connect to sync settings across devices and unlock friends
-                    stats, marks, calendar and more.
-                  </p>
-                  <div class="flex justify-start">
-                    <button
-                      type="button"
-                      class="btn btn-lg bg-[#00babc] text-white border-none hover:bg-[#1fd2d4] font-bold gap-3"
-                      ?disabled=${state.busy}
-                      @click=${() => handleConnect()}
-                    >
-                      <span>Connect with</span>
-                      <span
-                        class="size-6 flex items-center [&_polygon]:fill-current"
-                        >${unsafeHTML(FORTY_TWO_SVG)}</span
+              : html`<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    ${[
+                      ...UNLOCKED_FEATURES,
+                      ...(state.belgiumCampus ? [STUDENTS_FEATURE] : []),
+                    ].map(
+                      (f) => html`<div
+                        class="bg-base-100 rounded-lg p-2.5 flex items-center gap-2.5"
                       >
-                    </button>
-                  </div>`}
+                        <span
+                          class="size-8 shrink-0 rounded-lg bg-base-300/60 flex items-center justify-center text-primary [&_svg]:w-4 [&_svg]:h-4 [&_polygon]:fill-current"
+                          >${unsafeHTML(f.icon)}</span
+                        >
+                        <div class="flex flex-col min-w-0">
+                          <span class="text-xs font-semibold">${f.title}</span>
+                          <span class="text-[11px] opacity-60 leading-tight"
+                            >${f.desc}</span
+                          >
+                        </div>
+                      </div>`,
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-primary h-12 w-full px-6 font-bold flex items-center justify-center gap-2"
+                    ?disabled=${state.busy}
+                    @click=${() => handleConnect()}
+                  >
+                    <span>Connect with</span>
+                    <span
+                      class="size-6 flex items-center [&_polygon]:fill-current"
+                      >${unsafeHTML(FORTY_TWO_SVG)}</span
+                    >
+                  </button>`}
             ${state.message
-              ? html`<p
-                  class="text-xs font-medium ${state.messageError
-                    ? "text-error"
-                    : "text-success"}"
-                >
-                  ${state.message}
-                </p>`
+              ? html`<div class="flex justify-center">
+                  <span
+                    class="badge badge-lg font-semibold ${state.messageError
+                      ? "badge-error"
+                      : "badge-success"}"
+                  >
+                    ${state.message}
+                  </span>
+                </div>`
               : ""}
           </section>
 
           <section
-            class="rounded-xl border border-base-300 bg-base-200/50 p-5 flex flex-col gap-4"
+            class="bg-base-200 shadow-sm rounded-xl p-4 flex flex-col gap-3"
           >
-            <h3 class="font-bold">Appearance</h3>
-            <div class="flex flex-col gap-2">
-              <span class="text-sm font-medium">Accent color</span>
-              <div class="flex flex-wrap gap-1">
-                ${options.map((o) => {
-                  if ((o as { divider?: boolean }).divider) {
-                    return html`<div
-                      class="w-full h-px bg-base-300 my-1"
-                    ></div>`;
-                  }
-                  if (o.label && !(o as { value?: string }).value) {
-                    return html`<div
-                      class="w-full text-xs font-bold uppercase opacity-50 pt-1"
-                    >
-                      ${o.label}
-                    </div>`;
-                  }
-                  const hsl = (o as { color?: string }).color ?? "199 89% 48%";
-                  const selected =
-                    String((o as { value?: string }).value) ===
-                    String(state.preset);
-                  const lightness = parseInt(hsl.split(" ")[2] ?? "50");
-                  const textColor =
-                    lightness > 50 ? "hsl(0 0% 10%)" : "hsl(0 0% 100%)";
-                  return html`<button
-                    type="button"
-                    class="btn btn-sm flex-none"
-                    aria-label=${o.label}
-                    title=${o.label}
-                    style="background-color: hsl(${hsl}); color: ${textColor}; border: 2px solid ${selected
-                      ? "#fff"
-                      : "transparent"}; outline: ${selected
-                      ? `2px solid hsl(${hsl})`
-                      : "none"}; outline-offset: 2px;"
-                    @click=${() =>
-                      setPreset(String((o as { value?: string }).value))}
-                  >
-                    ${o.label}
-                  </button>`;
-                })}
+            <div class="flex items-start gap-3">
+              <span
+                class="size-8 shrink-0 rounded-lg bg-base-300/60 flex items-center justify-center text-primary [&_svg]:w-4 [&_svg]:h-4"
+                >${unsafeHTML(PRIVACY_SVG)}</span
+              >
+              <div class="flex flex-col gap-0.5 min-w-0">
+                <p class="text-xs opacity-60 leading-relaxed">
+                  Syncing is optional. Your settings and the data needed for
+                  connected features are stored on our Cloudflare Worker, keyed
+                  by a hash of your 42 login. Nothing is sold or shared with
+                  advertisers.
+                </p>
               </div>
             </div>
-            <div class="flex flex-col gap-2">
-              <span class="text-sm font-medium">Font</span>
-              <div class="flex flex-wrap gap-1">
-                ${fonts.map((f) => {
-                  const selected = f.id === state.font;
-                  const fontFamily = f.family
-                    ? `"${f.family}", system-ui, sans-serif`
-                    : "system-ui, sans-serif";
-                  return html`<button
-                    type="button"
-                    class="btn btn-sm flex-none"
-                    style="font-family: ${fontFamily}; font-size: 0.95rem; border: 2px solid ${selected
-                      ? "var(--color-primary)"
-                      : "transparent"};"
-                    @click=${() => setFont(f.id)}
-                  >
-                    ${f.label}
-                  </button>`;
-                })}
+            <a
+              class="badge badge-primary badge-lg font-semibold self-center"
+              href="${HUB_INFO.github}/blob/main/PRIVACY.md"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Privacy policy</a
+            >
+          </section>
+
+          <section class="bg-base-200 shadow-sm rounded-xl overflow-hidden">
+            <button
+              type="button"
+              class="w-full flex items-center justify-between gap-3 p-4 sm:p-5 text-left"
+              aria-expanded=${String(state.appearanceOpen)}
+              @click=${() => toggleAppearance()}
+            >
+              <div class="flex flex-col">
+                <span class="text-base font-medium">Appearance</span>
+                <span class="text-sm opacity-60 mt-1"
+                  >Accent color and font.</span
+                >
               </div>
-            </div>
+              <span
+                class="size-4 shrink-0 flex items-center justify-center transition-transform ${state.appearanceOpen
+                  ? "rotate-180"
+                  : ""} [&_svg]:w-full [&_svg]:h-full"
+                >${unsafeHTML(CHEVRON_DOWN_SVG)}</span
+              >
+            </button>
+            ${state.appearanceOpen
+              ? html`<div class="px-4 pb-4 sm:px-5 sm:pb-5 flex flex-col gap-4">
+                  <div class="bg-base-100 rounded-lg p-3 flex flex-col gap-2">
+                    <span class="text-sm font-medium">Accent color</span>
+                    <div class="flex flex-wrap gap-1">
+                      ${options.map((o) => {
+                        if ((o as { divider?: boolean }).divider) {
+                          return html`<div
+                            class="w-full h-px bg-base-300 my-1"
+                          ></div>`;
+                        }
+                        if (o.label && !(o as { value?: string }).value) {
+                          return html`<div
+                            class="w-full text-xs font-bold uppercase opacity-50 pt-1"
+                          >
+                            ${o.label}
+                          </div>`;
+                        }
+                        const hsl =
+                          (o as { color?: string }).color ?? "199 89% 48%";
+                        const selected =
+                          String((o as { value?: string }).value) ===
+                          String(state.preset);
+                        const lightness = parseInt(hsl.split(" ")[2] ?? "50");
+                        const textColor =
+                          lightness > 50 ? "hsl(0 0% 10%)" : "hsl(0 0% 100%)";
+                        return html`<button
+                          type="button"
+                          class="btn btn-sm flex-none"
+                          aria-label=${o.label}
+                          title=${o.label}
+                          style="background-color: hsl(${hsl}); color: ${textColor}; border: 2px solid ${selected
+                            ? "#fff"
+                            : "transparent"}; outline: ${selected
+                            ? `2px solid hsl(${hsl})`
+                            : "none"}; outline-offset: 2px;"
+                          @click=${() =>
+                            setPreset(String((o as { value?: string }).value))}
+                        >
+                          ${o.label}
+                        </button>`;
+                      })}
+                    </div>
+                  </div>
+                  <div class="bg-base-100 rounded-lg p-3 flex flex-col gap-2">
+                    <span class="text-sm font-medium">Font</span>
+                    <div class="flex flex-wrap gap-1">
+                      ${fonts.map((f) => {
+                        const selected = f.id === state.font;
+                        const fontFamily = f.family
+                          ? `"${f.family}", system-ui, sans-serif`
+                          : "system-ui, sans-serif";
+                        return html`<button
+                          type="button"
+                          class="btn btn-sm flex-none"
+                          style="font-family: ${fontFamily}; font-size: 0.95rem; border: 2px solid ${selected
+                            ? "var(--color-primary)"
+                            : "transparent"};"
+                          @click=${() => setFont(f.id)}
+                        >
+                          ${f.label}
+                        </button>`;
+                      })}
+                    </div>
+                  </div>
+                </div>`
+              : ""}
           </section>
         </div>
 
         <div
-          class="border-t border-base-300 bg-base-100 p-4 sm:px-8 flex items-center justify-between gap-3 flex-wrap shrink-0"
+          class="flex-none p-4 px-5 sm:px-6 border-t border-base-200 bg-base-200/50 flex items-center justify-between gap-3 flex-wrap"
         >
           <button
             type="button"
-            class="btn btn-ghost"
+            class="btn btn-ghost btn-sm sm:btn-md"
             @click=${() => openFullSettings()}
           >
             Open full settings
@@ -358,6 +492,11 @@ export async function openWelcome(): Promise<void> {
         </div>
       </div>
     `;
+  }
+
+  function toggleAppearance() {
+    state.appearanceOpen = !state.appearanceOpen;
+    update();
   }
 
   function setPreset(preset: string) {
@@ -466,8 +605,7 @@ export async function openWelcome(): Promise<void> {
     finished = true;
     chrome.storage.onChanged.removeListener(onStorage);
     void chrome.storage.local.remove(STATE_KEYS.WELCOME_ACTIVE_UNTIL);
-    document.documentElement.style.overflow = "";
-    document.body.style.overflow = "";
+    unlockPageScroll();
     dialog.close();
     dialog.remove();
     resolveClosed();
@@ -477,8 +615,7 @@ export async function openWelcome(): Promise<void> {
   dialog.appendChild(host);
   document.body.appendChild(dialog);
 
-  document.documentElement.style.overflow = "hidden";
-  document.body.style.overflow = "hidden";
+  lockPageScroll();
 
   void chrome.storage.local.set({
     [STATE_KEYS.WELCOME_ACTIVE_UNTIL]: Date.now() + 10 * 60 * 1000,

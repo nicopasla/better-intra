@@ -19,6 +19,8 @@ function mountProfileShell() {
 
 beforeEach(async () => {
   document.body.innerHTML = "";
+  window.history.replaceState(null, "", "/");
+  localStorage.clear();
   await chrome.storage.local.clear();
   vi.clearAllMocks();
 });
@@ -41,5 +43,27 @@ describe("maybeShowWelcome on the v3 profile", () => {
     await maybeShowWelcome();
 
     expect(openWelcome).not.toHaveBeenCalled();
+  });
+
+  it("opens when forced via ?ft_welcome=1 without pending welcome", async () => {
+    window.history.replaceState(null, "", "/?ft_welcome=1");
+
+    await maybeShowWelcome();
+
+    expect(openWelcome).toHaveBeenCalledTimes(1);
+    const store = await chrome.storage.local.get("PENDING_WELCOME");
+    expect(store.PENDING_WELCOME).toBeUndefined();
+  });
+
+  it("opens when forced via localStorage ft_welcome_debug", async () => {
+    localStorage.setItem("ft_welcome_debug", "1");
+
+    try {
+      await maybeShowWelcome();
+    } finally {
+      localStorage.removeItem("ft_welcome_debug");
+    }
+
+    expect(openWelcome).toHaveBeenCalledTimes(1);
   });
 });

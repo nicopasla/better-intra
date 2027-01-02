@@ -19,9 +19,28 @@ async function waitForProfileShell(timeoutMs = 2000): Promise<boolean> {
   return isProfileShellReady();
 }
 
+const DEBUG_FLAG = "ft_welcome_debug";
+
+/** Force the welcome screen: localStorage `ft_welcome_debug = "1"` or `?ft_welcome=1`. */
+function isDebugWelcomeForced(): boolean {
+  try {
+    if (localStorage.getItem(DEBUG_FLAG) === "1") return true;
+  } catch {
+    /* storage unavailable */
+  }
+  return new URLSearchParams(location.search).get("ft_welcome") === "1";
+}
+
 export async function maybeShowWelcome(): Promise<void> {
   try {
-    if (!IS_PROFILE_V3) return;
+    const forced = isDebugWelcomeForced();
+    if (!forced && !IS_PROFILE_V3) return;
+
+    if (forced) {
+      const { openWelcome } = await import("./welcome.ui.ts");
+      await openWelcome();
+      return;
+    }
 
     const { PENDING_WELCOME } = (await chrome.storage.local.get(
       STATE_KEYS.PENDING_WELCOME,

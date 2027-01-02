@@ -71,6 +71,7 @@ type Stats = {
   newLast30Days: number;
   newLast14Days: number;
   newLast7Days: number;
+  newLastYear?: number;
   history?: HistoryPoint[];
   countries: {
     country: string;
@@ -488,6 +489,11 @@ export function renderAboutPanel(): ReturnType<typeof html> {
                               label: "in 30 days",
                               value: s.newLast30Days,
                               color: "#38bdf8",
+                            },
+                            {
+                              label: "new last year",
+                              value: s.newLastYear ?? 0,
+                              color: "#f472b6",
                             },
                           ].map(
                             (w) => html`
